@@ -2801,30 +2801,6 @@ export function QuickSettingsPopover({
                     <Zap size={15} />
                     <span>
                       {t(
-                        'settings.general.openclawAuthOverwrite',
-                        '切换 Codex 时覆盖 OpenClaw 登录信息'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.openclaw_auth_overwrite_on_switch}
-                        onChange={(e) =>
-                          saveConfig({ openclaw_auth_overwrite_on_switch: e.target.checked })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
                         'settings.general.hermesAuthOverwrite',
                         '切换 Codex 时同步 Hermes'
                       )}

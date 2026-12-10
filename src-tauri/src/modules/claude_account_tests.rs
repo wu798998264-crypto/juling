@@ -207,26 +207,14 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
     }
 
     #[test]
-    fn claude_cli_user_config_switch_preserves_local_project_history_metadata() {
-        let projects = json!({
-            "/tmp/fixture-project": {
-                "lastSessionId": "saved-session",
-                "allowedTools": ["Read"]
-            }
-        });
-        let current = json!({
-            "oauthAccount": {"accountUuid": "old-account"},
-            "projects": projects
-        });
-        let new_account = json!({
-            "oauthAccount": {"accountUuid": "new-account"},
-            "projects": {"/tmp/unrelated-project": {}}
-        });
-
-        let switched = merge_claude_code_oauth_config(current, &new_account);
-
-        assert_eq!(switched["oauthAccount"]["accountUuid"], "new-account");
-        assert_eq!(switched["projects"], projects);
+    fn manual_import_claude_oauth_preflight_preserves_existing_profile() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join(".claude.json");
+        let existing = br#"{"projects":{"example":{}}}"#;
+        fs::write(&config, existing).unwrap();
+        let error = ClaudeCodeProfileAuthSnapshot::capture(dir.path(), true).err().unwrap();
+        assert!(error.contains("Claude Code"));
+        assert_eq!(fs::read(config).unwrap(), existing);
     }
 
     #[test]

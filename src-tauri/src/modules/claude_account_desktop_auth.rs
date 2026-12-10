@@ -165,95 +165,8 @@ fn launch_platform_desktop_auth_helper_with_args_and_progress(
     extra_args: &[(&str, &Path)],
     progress: Option<&ClaudeDesktopLoginProgressContext>,
 ) -> Result<u32, String> {
-    emit_desktop_login_progress(progress, "resolve-runtime", Some(2.0), None, None);
-    let helper_script = find_desktop_auth_helper_script()?;
-    let electron = find_electron_executable_for_desktop_auth(progress)?;
-    let helper_script_arg = electron_cli_path_arg(&helper_script);
-    let stdout_log = user_data_dir.join("claude_desktop_auth_helper.stdout.log");
-    let stderr_log = user_data_dir.join("claude_desktop_auth_helper.stderr.log");
-    let mut command = std::process::Command::new(electron);
-    logger::log_info(&format!(
-        "[Claude Auth] 启动 helper: script={}, mode={}, user_data_dir={}, status_file={}, export_file={}",
-        helper_script_arg,
-        mode,
-        user_data_dir.display(),
-        status_file.display(),
-        export_file.display()
-    ));
-    command
-        .arg(&helper_script_arg)
-        .arg("--user-data-dir")
-        .arg(user_data_dir)
-        .arg("--status-file")
-        .arg(status_file)
-        .arg("--export-file")
-        .arg(export_file)
-        .arg("--mode")
-        .arg(mode)
-        .arg("--probe-timeout-ms")
-        .arg("15000")
-        .env("ELECTRON_DISABLE_SECURITY_WARNINGS", "true")
-        .stdin(std::process::Stdio::null())
-        .stdout(
-            fs::File::create(&stdout_log)
-                .map(std::process::Stdio::from)
-                .unwrap_or_else(|_| std::process::Stdio::null()),
-        )
-        .stderr(
-            fs::File::create(&stderr_log)
-                .map(std::process::Stdio::from)
-                .unwrap_or_else(|_| std::process::Stdio::null()),
-        );
-    for (name, path) in extra_args {
-        command.arg(name).arg(path);
-    }
-    emit_desktop_login_progress(progress, "launch", Some(92.0), None, None);
-    command
-        .arg("--url")
-        .arg(if mode == "cookie_probe" || mode == "verify" {
-            "https://claude.ai/settings/usage"
-        } else {
-            "https://claude.ai/"
-        });
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("启动 Claude 授权窗口失败: {}", e))?;
-    let child_id = child.id();
-    std::thread::sleep(Duration::from_millis(300));
-    if let Some(status) = child
-        .try_wait()
-        .map_err(|e| format!("检查 Claude 授权窗口进程失败: {}", e))?
-    {
-        let stderr = fs::read_to_string(&stderr_log).unwrap_or_default();
-        let stdout = fs::read_to_string(&stdout_log).unwrap_or_default();
-        let detail = [stderr.trim(), stdout.trim()]
-            .into_iter()
-            .filter(|value| !value.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n");
-        return Err(format!(
-            "Claude 授权窗口启动后立即退出: {}{}",
-            status,
-            if detail.is_empty() {
-                "".to_string()
-            } else {
-                format!("；日志: {}", detail)
-            }
-        ));
-    }
-    logger::log_info(&format!(
-        "[Claude Auth] helper 已启动: pid={}, stdout={}, stderr={}",
-        child_id,
-        stdout_log.display(),
-        stderr_log.display()
-    ));
-    emit_desktop_login_progress(progress, "ready", Some(100.0), None, None);
-    Ok(child_id)
+    let _ = (user_data_dir, status_file, export_file, mode, extra_args, progress);
+    Err(crate::modules::official_client_login::message("Claude Desktop"))
 }
 
 #[cfg(target_os = "macos")]
@@ -585,199 +498,20 @@ fn import_desktop_profile_snapshot(
     save_account_and_index(account)
 }
 
-pub fn import_cli_from_local() -> Result<ClaudeAccount, String> {
-    let config_dir = get_default_claude_code_config_dir()?;
-    let credentials_raw = read_claude_code_credentials(&config_dir);
-    if credentials_oauth(&credentials_raw).is_none() {
-        return Err(
-            "未找到本机 Claude Code 登录信息，请先在 Claude Code 完成 OAuth 登录。".to_string(),
-        );
-    }
-
-    let config_path = get_claude_code_global_config_path(&config_dir)?;
-    let config_raw = read_config_file(&config_path)?
-        .ok_or_else(|| format!("未找到本机 Claude Code 配置文件: {}", config_path.display()))?;
-    if config_oauth_account(&config_raw).is_none() {
-        return Err(
-            "本机 Claude Code 配置缺少 oauthAccount，请先在 Claude Code 完成登录。".to_string(),
-        );
-    }
-
-    upsert_account_from_snapshots(credentials_raw, config_raw)
-}
-
-pub fn sync_cli_account_from_config_dir_if_same(
-    account_id: &str,
-    config_dir: &Path,
-) -> Result<Option<ClaudeAccount>, String> {
-    sync_cli_account_from_config_dir(
-        account_id,
-        config_dir,
-        CliCredentialSource::Explicit,
-        read_claude_code_credentials_for_sync,
-    )
-}
-
-fn sync_cli_account_from_config_dir(
-    account_id: &str,
-    config_dir: &Path,
-    source: CliCredentialSource,
-    read_credentials: impl FnOnce(&Path) -> Result<Value, String>,
-) -> Result<Option<ClaudeAccount>, String> {
-    let existing = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
-    if !matches!(
-        existing.auth_mode,
-        ClaudeAuthMode::OAuth | ClaudeAuthMode::SetupToken
-    ) {
-        return Ok(None);
-    }
-
-    let verified_config = if source != CliCredentialSource::Explicit {
-        let config_path = get_claude_code_global_config_path(config_dir)?;
-        let Some(config) = read_config_file(&config_path)? else {
-            return Ok(None);
-        };
-        if !source.matches_account(&existing, &config) {
-            return Ok(None);
-        }
-        Some(config)
-    } else {
-        None
-    };
-    let credentials_raw = read_credentials(config_dir)?;
-    if credentials_oauth(&credentials_raw).is_none() {
-        return Ok(None);
-    }
-    let existing = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
-    if !matches!(
-        existing.auth_mode,
-        ClaudeAuthMode::OAuth | ClaudeAuthMode::SetupToken
-    ) {
-        return Ok(None);
-    }
-    if !should_sync_cli_oauth_credentials(existing.claude_credentials_raw.as_ref(), &credentials_raw)
-    {
-        logger::log_info(&format!(
-            "[Claude CLI] 保留账号凭证：实例凭证为空、较旧或无法确认更新，account_id={}",
-            account_id
-        ));
-        return Ok(None);
-    }
-    let config_path = get_claude_code_global_config_path(config_dir)?;
-    let Some(config_raw) = read_config_file(&config_path)? else {
-        return Ok(None);
-    };
-    if config_oauth_account(&config_raw).is_none()
-        || verified_config.as_ref().is_some_and(|before| {
-            config_oauth_account(before) != config_oauth_account(&config_raw)
-                || !source.matches_account(&existing, &config_raw)
-        })
-    {
-        return Ok(None);
-    }
-
-    let incoming =
-        derive_account_from_snapshots(credentials_raw, config_raw, Some(existing.clone()))?;
-    if !cli_accounts_same_identity(&existing, &incoming) {
-        logger::log_warn(&format!(
-            "[Claude CLI] 跳过实例登录态同步：绑定账号与实例目录账号不一致，bind_id={}, config_dir={}",
-            account_id,
-            config_dir.display()
-        ));
-        return Ok(None);
-    }
-
-    if incoming.claude_credentials_raw == existing.claude_credentials_raw
-        && incoming.claude_config_raw == existing.claude_config_raw
-    {
-        return Ok(Some(existing));
-    }
-
-    if source == CliCredentialSource::BoundInstance
-        && !bound_cli_config_dirs(
-            &crate::modules::claude_instance::load_instance_store()?,
-            account_id,
-            get_default_claude_code_config_dir().ok(),
-        )
-        .contains(config_dir)
-    {
-        return Ok(None);
-    }
-
-    logger::log_info(&format!(
-        "[Claude CLI] 同步实例目录登录态到账号快照: account_id={}, config_dir={}",
-        account_id,
-        config_dir.display()
-    ));
-    update_oauth_account_if_current(account_id, &existing.claude_credentials_raw, |current| {
-        if source == CliCredentialSource::DefaultCli
-            && !incoming
-                .claude_config_raw
-                .as_ref()
-                .is_some_and(|config| source.matches_account(current, config))
-        {
-            return Ok(());
-        }
-        *current = derive_account_from_snapshots(
-            incoming.claude_credentials_raw.clone().unwrap_or(Value::Null),
-            incoming.claude_config_raw.clone().unwrap_or(Value::Null),
-            Some(current.clone()),
-        )?;
-        Ok(())
-    })
-    .map(Some)
-}
-
 pub fn start_desktop_login(
     app: Option<AppHandle>,
     progress_id: Option<String>,
 ) -> Result<ClaudeDesktopLoginStartResponse, String> {
-    let progress = app
-        .zip(progress_id.and_then(|value| normalize_non_empty(Some(&value))))
-        .map(|(app, progress_id)| ClaudeDesktopLoginProgressContext { app, progress_id });
-    emit_desktop_login_progress(progress.as_ref(), "start", Some(0.0), None, None);
-    let _ = cancel_desktop_login(None);
-    let login_id = generate_random_url_token(18);
-    let user_data_dir = get_desktop_login_root_dir()?.join(&login_id);
-    let status_file = user_data_dir.join(CLAUDE_DESKTOP_AUTH_STATUS_FILE);
-    let export_file = user_data_dir.join(CLAUDE_DESKTOP_AUTH_EXPORT_FILE);
-    remove_path_if_exists(&user_data_dir)?;
-    fs::create_dir_all(&user_data_dir)
-        .map_err(|e| format!("创建 Claude 登录 profile 失败: {}", e))?;
-    emit_desktop_login_progress(progress.as_ref(), "profile", Some(1.0), None, None);
-    let helper_pid = launch_platform_desktop_auth_helper_with_progress(
-        &user_data_dir,
-        &status_file,
-        &export_file,
-        "auth",
-        progress.as_ref(),
-    )?;
-    let pending = PendingClaudeDesktopLoginState {
-        login_id,
-        user_data_dir,
-        status_file,
-        export_file,
-        helper_pid: Some(helper_pid),
-        expires_at: now_ts() + CLAUDE_DESKTOP_LOGIN_TIMEOUT_SECONDS,
-        cancelled: false,
-    };
-    set_pending_desktop_login(Some(pending.clone()));
-    Ok(to_desktop_login_start_response(&pending))
+    let _ = (app, progress_id);
+    Err(crate::modules::official_client_login::message("Claude Desktop"))
 }
 
 pub fn complete_desktop_login(
     login_id: &str,
     account_name: Option<&str>,
 ) -> Result<ClaudeAccount, String> {
-    let pending = get_pending_desktop_login_for(login_id)?;
-    let export = wait_for_desktop_auth_export_logged_in(&pending.user_data_dir)?;
-    terminate_desktop_auth_helper(pending.helper_pid);
-    rewrite_desktop_cookies_with_exported_plaintext(&pending.user_data_dir, &export)?;
-    let account =
-        import_desktop_profile_snapshot(&pending.user_data_dir, account_name, "platform_login")?;
-    clear_pending_desktop_login_if_matches(login_id);
-    let _ = remove_path_if_exists(&pending.user_data_dir);
-    Ok(account)
+    let _ = (login_id, account_name);
+    Err(crate::modules::official_client_login::message("Claude Desktop"))
 }
 
 pub fn cancel_desktop_login(login_id: Option<&str>) -> Result<(), String> {
@@ -809,38 +543,14 @@ pub fn cancel_desktop_login(login_id: Option<&str>) -> Result<(), String> {
 }
 
 pub fn open_desktop_verification_window(account_id: &str) -> Result<(), String> {
-    let account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
-    if account.auth_mode != ClaudeAuthMode::DesktopOAuth {
-        return Err("只有 Claude 登录账号需要打开验证窗口。".to_string());
-    }
-    let profile_dir = account
-        .desktop_profile_dir
-        .as_deref()
-        .and_then(|value| normalize_non_empty(Some(value)))
-        .map(PathBuf::from)
-        .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
-    ensure_desktop_verification_profile(&profile_dir)?;
-    let status_file = profile_dir.join("claude_desktop_verification_status.json");
-    let export_file = desktop_auth_export_path(&profile_dir);
-    let _ = remove_path_if_exists(&status_file);
-    let helper_pid = launch_platform_desktop_auth_helper_with_args(
-        &profile_dir,
-        &status_file,
-        &export_file,
-        "verify",
-        &[],
-    )?;
-    logger::log_info(&format!(
-        "[Claude Auth] verification helper 已启动: account_id={}, pid={}",
-        account_id, helper_pid
-    ));
-    Ok(())
+    let _ = (account_id);
+    Err(crate::modules::official_client_login::message("Claude Desktop"))
 }
 
 fn parse_import_item(value: &Value) -> Result<ClaudeAccount, String> {
     if is_desktop_oauth_json_import(value) {
         return Err(
-            "Claude 普通登录态依赖本机 profile 快照，不支持 JSON 导入，请重新登录 Desktop 或改用 Claude Gateway。"
+            "Claude Desktop 网页会话不支持 JSON 导入。请在官方客户端登录，或导入聚灵导出的 Gateway 配置。"
                 .to_string(),
         );
     }
@@ -2628,72 +2338,25 @@ fn managed_env_keys_for_settings(settings_path: &Path) -> BTreeSet<String> {
 
 pub(super) struct ClaudeCodeProfileAuthSnapshot {
     managed_env_keys: BTreeSet<String>,
-    #[cfg(target_os = "macos")]
-    keychain: Option<Option<Value>>,
 }
 
 impl ClaudeCodeProfileAuthSnapshot {
-    pub(super) fn capture(config_dir: &Path, _writes_oauth: bool) -> Result<Self, String> {
+    pub(super) fn capture(config_dir: &Path, writes_oauth: bool) -> Result<Self, String> {
+        if writes_oauth {
+            return Err(crate::modules::official_client_login::message("Claude Code"));
+        }
         let settings_path = get_claude_code_settings_path(config_dir);
         let managed_env_keys = read_settings_managed_env_keys()
             .remove(&managed_env_store_key(&settings_path))
-            .unwrap_or_default().into_iter().collect();
-        Ok(Self {
-            managed_env_keys,
-            #[cfg(target_os = "macos")]
-            keychain: _writes_oauth.then(|| read_claude_code_keychain_credentials(config_dir)).transpose()?,
-        })
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        Ok(Self { managed_env_keys })
     }
 
     pub(super) fn restore(self, config_dir: &Path) -> Result<(), String> {
-        #[cfg(target_os = "macos")]
-        if let Some(saved) = self.keychain {
-            match saved {
-                Some(credentials) => write_claude_code_keychain_credentials(config_dir, &credentials)?,
-                None => {
-                    delete_claude_code_keychain_credentials(config_dir);
-                    if read_claude_code_keychain_credentials(config_dir)?.is_some() {
-                        return Err("Claude Code profile keychain rollback failed".into());
-                    }
-                }
-            }
-        }
         record_settings_managed_env_keys(&get_claude_code_settings_path(config_dir), self.managed_env_keys)
     }
-}
-
-fn clear_api_key_env_from_claude_code_settings(config_dir: &Path) -> Result<(), String> {
-    let settings_path = get_claude_code_settings_path(config_dir);
-    let recorded_keys = read_settings_managed_env_keys();
-    let has_recorded_keys = recorded_keys.contains_key(&managed_env_store_key(&settings_path));
-    if !settings_path.exists() {
-        if has_recorded_keys {
-            record_settings_managed_env_keys(&settings_path, BTreeSet::new())?;
-        }
-        return Ok(());
-    }
-
-    let keys = managed_env_keys_for_settings(&settings_path);
-    if keys.is_empty() {
-        return Ok(());
-    }
-
-    let mut settings = read_config_file(&settings_path)?.unwrap_or_else(|| json!({}));
-    if !settings.is_object() {
-        settings = json!({});
-    }
-
-    if let Some(env_object) = settings
-        .get_mut("env")
-        .and_then(|value| value.as_object_mut())
-    {
-        for key in &keys {
-            env_object.remove(key);
-        }
-    }
-
-    write_config_file(&settings_path, &settings)?;
-    record_settings_managed_env_keys(&settings_path, BTreeSet::new())
 }
 
 pub(crate) fn build_api_key_cli_env_map(
@@ -2767,222 +2430,6 @@ fn inject_api_key_to_claude_code_settings(
     record_settings_managed_env_keys(&settings_path, managed_keys)
 }
 
-#[cfg(target_os = "macos")]
-fn claude_code_keychain_service_name(config_dir: &Path) -> String {
-    let env_config_dir = std::env::var("CLAUDE_CONFIG_DIR")
-        .ok()
-        .and_then(|value| normalize_non_empty(Some(&value)));
-    let default_unscoped_dir = env_config_dir.is_none()
-        && dirs::home_dir()
-            .map(|home| home.join(".claude") == config_dir)
-            .unwrap_or(false);
-    let hash_suffix = if default_unscoped_dir {
-        String::new()
-    } else {
-        let value = config_dir.to_string_lossy();
-        let digest = Sha256::digest(value.as_bytes());
-        let hex = hex_encode(&digest);
-        format!("-{}", &hex[..8])
-    };
-    format!(
-        "{}{}{}",
-        CLAUDE_CODE_KEYCHAIN_SERVICE_PREFIX, CLAUDE_CODE_KEYCHAIN_CREDENTIALS_SUFFIX, hash_suffix
-    )
-}
-
-#[cfg(target_os = "macos")]
-fn claude_code_keychain_account_name() -> String {
-    std::env::var("USER")
-        .ok()
-        .and_then(|value| normalize_non_empty(Some(&value)))
-        .or_else(|| {
-            std::env::var("LOGNAME")
-                .ok()
-                .and_then(|value| normalize_non_empty(Some(&value)))
-        })
-        .unwrap_or_else(|| "claude-code-user".to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn read_claude_code_keychain_credentials(config_dir: &Path) -> Result<Option<Value>, String> {
-    let service = claude_code_keychain_service_name(config_dir);
-    let account = claude_code_keychain_account_name();
-    let output = crate::modules::process_timeout::output_with_timeout(
-        std::process::Command::new("security").args([
-            "find-generic-password",
-            "-a",
-            account.as_str(),
-            "-w",
-            "-s",
-            service.as_str(),
-        ]),
-        Duration::from_secs(3),
-    )
-    .map_err(|error| format!("读取 Claude Code Keychain 失败: {}", error))?;
-    if output.status.code() == Some(44) {
-        return Ok(None);
-    }
-    if !output.status.success() {
-        return Err(format!("读取 Claude Code Keychain 失败: {}", output.status));
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    serde_json::from_str(text.trim())
-        .map(Some)
-        .map_err(|error| format!("解析 Claude Code Keychain 失败: {}", error))
-}
-
-#[cfg(target_os = "macos")]
-fn write_claude_code_keychain_credentials(
-    config_dir: &Path,
-    credentials: &Value,
-) -> Result<(), String> {
-    let service = claude_code_keychain_service_name(config_dir);
-    let account = claude_code_keychain_account_name();
-    let content = serde_json::to_string(credentials)
-        .map_err(|e| format!("序列化 Claude Code Keychain credentials 失败: {}", e))?;
-    let hex_content = hex_encode(content.as_bytes());
-    let output = crate::modules::process_timeout::output_with_timeout(
-        std::process::Command::new("security").args([
-            "add-generic-password",
-            "-U",
-            "-a",
-            account.as_str(),
-            "-s",
-            service.as_str(),
-            "-X",
-            hex_content.as_str(),
-        ]),
-        Duration::from_secs(3),
-    )
-    .map_err(|e| format!("调用 macOS Keychain 失败: {}", e))?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let message = stderr.trim();
-    Err(format!(
-        "写入 macOS Keychain 失败: {}",
-        if message.is_empty() {
-            "unknown error"
-        } else {
-            message
-        }
-    ))
-}
-
-#[cfg(target_os = "macos")]
-fn delete_claude_code_keychain_credentials(config_dir: &Path) {
-    let service = claude_code_keychain_service_name(config_dir);
-    let account = claude_code_keychain_account_name();
-    let _ = crate::modules::process_timeout::output_with_timeout(
-        std::process::Command::new("security").args([
-            "delete-generic-password",
-            "-a",
-            account.as_str(),
-            "-s",
-            service.as_str(),
-        ]),
-        Duration::from_secs(3),
-    );
-}
-
-fn read_plaintext_claude_code_credentials(config_dir: &Path) -> Option<Value> {
-    read_config_file(&get_claude_code_credentials_path(config_dir))
-        .ok()
-        .flatten()
-}
-
-fn read_claude_code_credentials(config_dir: &Path) -> Value {
-    #[cfg(target_os = "macos")]
-    if let Ok(Some(value)) = read_claude_code_keychain_credentials(config_dir) {
-        return value;
-    }
-    read_plaintext_claude_code_credentials(config_dir).unwrap_or_else(|| json!({}))
-}
-
-fn write_plaintext_claude_code_credentials(
-    config_dir: &Path,
-    credentials: &Value,
-) -> Result<(), String> {
-    write_config_file(&get_claude_code_credentials_path(config_dir), credentials)
-}
-
-fn write_claude_code_credentials(config_dir: &Path, credentials: &Value) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        match write_claude_code_keychain_credentials(config_dir, credentials) {
-            Ok(()) => {
-                let _ = remove_path_if_exists(&get_claude_code_credentials_path(config_dir));
-                return Ok(());
-            }
-            Err(error) => {
-                logger::log_warn(&format!(
-                    "[Claude Code] Keychain 写入失败，回退到 .credentials.json: {}",
-                    error
-                ));
-                write_plaintext_claude_code_credentials(config_dir, credentials)?;
-                delete_claude_code_keychain_credentials(config_dir);
-                return Ok(());
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        write_plaintext_claude_code_credentials(config_dir, credentials)
-    }
-}
-
-fn merge_claude_code_oauth_config(mut target: Value, snapshot: &Value) -> Value {
-    if !target.is_object() {
-        target = json!({});
-    }
-    if let Some(target_object) = target.as_object_mut() {
-        if let Some(oauth_account) = snapshot.get("oauthAccount").cloned() {
-            target_object.insert("oauthAccount".to_string(), oauth_account);
-        }
-        target_object.insert("hasCompletedOnboarding".to_string(), Value::Bool(true));
-    }
-    target
-}
-
-fn inject_oauth_account_to_claude_code(
-    account: &ClaudeAccount,
-    config_dir: Option<&Path>,
-) -> Result<(), String> {
-    let config_dir = get_effective_claude_code_config_dir(config_dir)?;
-    let credentials_snapshot = account
-        .claude_credentials_raw
-        .as_ref()
-        .ok_or_else(|| "Claude OAuth 账号缺少 credentials 快照".to_string())?;
-    let oauth_credentials = credentials_snapshot
-        .get("claudeAiOauth")
-        .cloned()
-        .ok_or_else(|| "Claude OAuth 账号 credentials 缺少 claudeAiOauth".to_string())?;
-    let config_snapshot = account
-        .claude_config_raw
-        .as_ref()
-        .ok_or_else(|| "Claude OAuth 账号缺少 config 快照".to_string())?;
-    if config_snapshot.get("oauthAccount").is_none() {
-        return Err("Claude OAuth 账号 config 缺少 oauthAccount".to_string());
-    }
-
-    let mut credentials = read_claude_code_credentials(&config_dir);
-    if !credentials.is_object() {
-        credentials = json!({});
-    }
-    if let Some(object) = credentials.as_object_mut() {
-        object.insert("claudeAiOauth".to_string(), oauth_credentials);
-    }
-    write_claude_code_credentials(&config_dir, &credentials)?;
-
-    let global_config_path = get_claude_code_global_config_path(&config_dir)?;
-    let target_config = read_config_file(&global_config_path)?.unwrap_or_else(|| json!({}));
-    let merged_config = merge_claude_code_oauth_config(target_config, config_snapshot);
-    write_config_file(&global_config_path, &merged_config)?;
-    Ok(())
-}
-
 pub fn inject_to_claude_config(
     account_id: &str,
     config_dir: Option<&Path>,
@@ -3004,40 +2451,7 @@ pub fn inject_to_claude_config(
         return Ok(None);
     }
     if account.auth_mode == ClaudeAuthMode::DesktopOAuth {
-        if config_dir.is_some() {
-            return Err("Claude 登录态不能写入旧配置目录，请使用 Claude 实例。".to_string());
-        }
-        let snapshot_dir = account
-            .desktop_profile_dir
-            .as_deref()
-            .and_then(|value| normalize_non_empty(Some(value)))
-            .map(PathBuf::from)
-            .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
-        let target_dir = get_default_claude_desktop_user_data_dir()?;
-        quit_claude_desktop_for_profile_write()?;
-        backup_current_desktop_profile(&target_dir)?;
-        restore_default_desktop_gateway_official_config()?;
-        restore_desktop_profile_snapshot(&snapshot_dir, &target_dir, account.account_uuid.as_deref())?;
-        restore_default_desktop_gateway_official_config()?;
-        #[cfg(target_os = "macos")]
-        let sync_warning = if crate::modules::config::get_user_config().claude_share_code_sessions_on_switch {
-            desktop_code_sessions::sync_before_launch(&target_dir, &account).err()
-                .map(|error| {
-                    let message = format!("同步 Code 会话列表失败：{error}");
-                    logger::log_warn(&format!("[Claude Switch] {message}"));
-                    message
-                })
-        } else {
-            None
-        };
-        #[cfg(not(target_os = "macos"))]
-        let sync_warning = None;
-
-        let mut updated = account.clone();
-        updated.last_used = now_ts_ms();
-        save_account_and_index(updated)?;
-        launch_default_claude_desktop()?;
-        return Ok(sync_warning);
+        return Err(crate::modules::official_client_login::message("Claude Desktop"));
     }
     if account.auth_mode == ClaudeAuthMode::ApiKey {
         inject_api_key_to_claude_code_settings(&account, config_dir)?;
@@ -3046,15 +2460,7 @@ pub fn inject_to_claude_config(
         save_account_and_index(updated)?;
         return Ok(None);
     }
-    let config_dir_path = get_effective_claude_code_config_dir(config_dir)?;
-    clear_api_key_env_from_claude_code_settings(&config_dir_path)?;
-    inject_oauth_account_to_claude_code(&account, config_dir)?;
-
-    update_oauth_account_if_current(account_id, &account.claude_credentials_raw, |current| {
-        current.last_used = now_ts_ms();
-        Ok(())
-    })?;
-    Ok(None)
+    Err(crate::modules::official_client_login::message("Claude Code"))
 }
 
 pub fn inject_to_claude(account_id: &str) -> Result<Option<String>, String> {
@@ -3094,8 +2500,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
                     .as_deref()
                     .and_then(|value| normalize_non_empty(Some(value)))
                 {
-                    let snapshot_path = PathBuf::from(snapshot_dir);
-                    if snapshot_path.exists() {
+                    if let Some(snapshot_path) = owned_desktop_snapshot(&get_desktop_profiles_dir()?, Path::new(&snapshot_dir)) {
                         fs::remove_dir_all(&snapshot_path).map_err(|e| {
                             format!(
                                 "删除 Claude 快照失败: path={}, error={}",
@@ -3382,7 +2787,7 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
         return save_account_and_index(account);
     }
     if account.auth_mode == ClaudeAuthMode::DesktopOAuth {
-        let snapshot_dir = resolve_valid_desktop_profile_dir(&mut account)?;
+        let snapshot_dir = resolve_valid_desktop_profile_dir(&account)?;
         let local_profile_applied = apply_desktop_local_profile(&mut account, &snapshot_dir);
         let web_profile_result = fetch_desktop_web_profile_silent(&snapshot_dir).await;
         match web_profile_result {
@@ -3447,50 +2852,16 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
         return save_account_and_index(account);
     }
 
-    if account.auth_mode == ClaudeAuthMode::OAuth
-        && account
-            .claude_credentials_raw
-            .as_ref()
-            .is_some_and(token_is_expired)
-    {
-        account = read_cli_oauth_before_refresh(account_id).await?;
-        if account.auth_mode != ClaudeAuthMode::OAuth {
-            return Ok(account);
-        }
-    }
-
     let mut credentials = account
         .claude_credentials_raw
         .clone()
         .ok_or_else(|| "Claude 账号缺少 credentials 快照".to_string())?;
 
     if token_is_expired(&credentials) {
-        let mut result = refresh_oauth_credentials(&credentials).await;
-        if account.auth_mode == ClaudeAuthMode::OAuth
-            && result.as_ref().is_err_and(|error| error.contains("\"invalid_grant\""))
-        {
-            account = read_cli_oauth_before_refresh(account_id).await?;
-            if account.auth_mode != ClaudeAuthMode::OAuth {
-                return Ok(account);
-            }
-            let Some(newer) = account.claude_credentials_raw.as_ref() else {
-                return Ok(account);
-            };
-            if *newer != credentials {
-                let refresh_token_changed =
-                    credentials_refresh_token(newer) != credentials_refresh_token(&credentials);
-                credentials = newer.clone();
-                if !token_is_expired(&credentials) {
-                    result = Ok(None);
-                } else if refresh_token_changed {
-                    result = refresh_oauth_credentials(&credentials).await;
-                }
-            }
-        }
-        match result {
+        match refresh_oauth_credentials(&credentials).await {
             Ok(Some(refreshed)) => {
                 // Persist rotated credentials before the separate usage request can
-                // fail or time out, and update bound CLI instances off the async runtime.
+                // fail or time out.
                 account = update_oauth_account_if_current(
                     account_id, &account.claude_credentials_raw, |current| {
                         current.claude_credentials_raw = Some(refreshed.clone());
@@ -3501,7 +2872,6 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
                     return Ok(account);
                 }
                 credentials = refreshed;
-                schedule_cli_oauth_credential_sync(&account.id);
             }
             Ok(None) => {}
             Err(error) => {
@@ -3552,9 +2922,7 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
             account.usage_updated_at = Some(now_ts_ms());
         }
     }
-    let account = save_oauth_quota_result(&account)?;
-    schedule_cli_oauth_credential_sync(&account.id);
-    Ok(account)
+    save_oauth_quota_result(&account)
 }
 
 pub async fn refresh_all_quotas() -> Result<Vec<(String, Result<ClaudeAccount, String>)>, String> {

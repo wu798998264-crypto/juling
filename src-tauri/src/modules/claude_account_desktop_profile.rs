@@ -1393,35 +1393,6 @@ fn restore_default_desktop_gateway_official_config() -> Result<(), String> {
     Ok(())
 }
 
-pub fn restore_desktop_account_to_profile(
-    account_id: &str,
-    target_dir: &Path,
-    backup_existing: bool,
-) -> Result<(), String> {
-    let account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
-    if account.auth_mode != ClaudeAuthMode::DesktopOAuth {
-        return Err("绑定账号不是 Claude 登录态，无法写入 Claude profile。".to_string());
-    }
-    let snapshot_dir = account
-        .desktop_profile_dir
-        .as_deref()
-        .and_then(|value| normalize_non_empty(Some(value)))
-        .map(PathBuf::from)
-        .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
-
-    if backup_existing {
-        let _backup_dir = backup_current_desktop_profile(target_dir)?;
-    }
-    remove_desktop_gateway_profile_config(target_dir)?;
-    restore_desktop_profile_snapshot(&snapshot_dir, target_dir, account.account_uuid.as_deref())?;
-    remove_desktop_gateway_profile_config(target_dir)?;
-
-    let mut updated = account.clone();
-    updated.last_used = now_ts_ms();
-    save_account_and_index(updated)?;
-    Ok(())
-}
-
 pub fn restore_desktop_gateway_account_to_profile(
     account_id: &str,
     target_dir: &Path,
@@ -1431,8 +1402,16 @@ pub fn restore_desktop_gateway_account_to_profile(
     if account.auth_mode != ClaudeAuthMode::DesktopGateway {
         return Err("绑定账号不是 Claude Gateway 类型。".to_string());
     }
-    if backup_existing {
-        let _backup_dir = backup_current_desktop_profile(target_dir)?;
+    if backup_existing && target_dir.exists() {
+        let scope = crate::modules::backup_storage::scope_for_path(target_dir);
+        let backup = crate::modules::backup_storage::behavior_backup_dir("claude", &scope, &now_ts_ms().to_string())?;
+        for name in [CLAUDE_DESKTOP_CONFIG_FILE_NAME, CLAUDE_DESKTOP_CONFIG_LIBRARY_DIR] {
+            let source = target_dir.join(name);
+            if source.exists() {
+                copy_path_overwrite(&source, &backup.join(name))?;
+            }
+        }
+        let _ = crate::modules::backup_storage::prune_behavior_backups("claude", &scope);
     }
     write_desktop_gateway_profile(&account, target_dir)?;
 

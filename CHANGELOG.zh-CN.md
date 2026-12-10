@@ -10,7 +10,9 @@
 
 ## [1.5.10] - 2026-12-10
 
-- WorkBuddy 国内版和国际版、CodeBuddy 国内版和国际版、GitHub Copilot 的桌面切号改为提示在官方客户端登录。聚灵继续管理已导入的账号、标签和额度。
+- Claude Desktop 在浏览器打开官方登录页，Gateway 配置可从导出文件添加。Claude Code 在聚灵中使用独立 OAuth 授权，桌面切号请在官方客户端完成。Codex 切号时已停用向 OpenClaw 复制登录信息的选项。
+- ZCode 支持导入聚灵导出的账号 JSON 或手动选择的 API Key 配置。加密会话请在 ZCode 官方客户端登录。
+- WorkBuddy 国内版和国际版、CodeBuddy 国内版和国际版、Windsurf、Qoder 和 GitHub Copilot 的桌面切号改为提示在官方客户端登录。聚灵继续管理已导入的账号、标签和额度。
 - Antigravity 用量按记录发生时的本地日期统计，跨午夜或切换时区后刷新缓存。
 - 从公开版 1.5.0 升级也会获得 1.5.3 节列出的改动。Google、Gemini 和 Antigravity 新登录需要单独配置聚灵的 OAuth 客户端凭据。
 - Windows 从关闭确认框收起到托盘时保留已开启的定时额度刷新，恢复主窗口时恢复正常的 WebView2 内存目标。

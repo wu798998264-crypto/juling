@@ -41,12 +41,12 @@ test('portable keeps mapped resources and excludes the retired Go proxy', () => 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'juling-resource-layout-'));
   fs.mkdirSync(path.join(root, 'native-menu-icons'), {recursive:true});
   fs.mkdirSync(path.join(root, 'scripts'), {recursive:true});
-  for (const name of ['juling.exe', 'juling-cliproxy.exe', 'native-menu-icons/codex.svg', 'scripts/claude-desktop-auth-helper.cjs']) {
+  for (const name of ['juling.exe', 'juling-cliproxy.exe', 'native-menu-icons/codex.svg', 'scripts/resource-fixture.cjs']) {
     fs.writeFileSync(path.join(root, name), 'test');
   }
   const files = collectPortableFiles({releaseDir:root, executablePath:path.join(root,'juling.exe')});
   assert.deepEqual(files.map(file=>file.archivePath), [
-    'juling.exe', 'native-menu-icons/codex.svg', 'scripts/claude-desktop-auth-helper.cjs',
+    'juling.exe', 'native-menu-icons/codex.svg', 'scripts/resource-fixture.cjs',
   ]);
 });
 

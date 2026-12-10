@@ -78,7 +78,6 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../scripts/claude-desktop-auth-helper.cjs": "scripts/claude-desktop-auth-helper.cjs",
       "../src/assets/icons/antigravity-menu.png": "native-menu-icons/antigravity-menu.png",
       "../src/assets/icons/claude.png": "native-menu-icons/claude.png",
       "../src/assets/icons/codebuddy.png": "native-menu-icons/codebuddy.png",

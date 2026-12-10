@@ -159,27 +159,8 @@ pub async fn refresh_all_qoder_tokens(app: AppHandle) -> Result<i32, String> {
 
 #[tauri::command]
 pub async fn inject_qoder_account(app: AppHandle, account_id: String) -> Result<String, String> {
-    let result = super::qoder_instance::start_qoder_instance(
-        "__default__".to_string(),
-        Some(account_id.clone()),
-    )
-    .await;
-    if let Err(error) = result {
-        if error.starts_with("APP_PATH_NOT_FOUND:") {
-            let _ = app.emit(
-                "app:path_missing",
-                serde_json::json!({ "app": "qoder", "retry": {
-                    "kind": "switchAccount", "accountId": account_id
-                } }),
-            );
-        }
-        if error.starts_with("QODER_SWITCH_LAUNCH_FAILED:") {
-            let _ = crate::modules::tray::update_tray_menu(&app);
-        }
-        return Err(error);
-    }
-    let _ = crate::modules::tray::update_tray_menu(&app);
-    Ok(account_id)
+    let _ = (app, account_id);
+    Err(crate::modules::official_client_login::message("Qoder"))
 }
 
 #[tauri::command]

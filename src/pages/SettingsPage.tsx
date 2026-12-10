@@ -721,7 +721,6 @@ export function useSettingsPageController() {
   const [traeLaunchCandidates, setTraeLaunchCandidates] = useState<AppLaunchCandidate[]>([]);
   const [opencodeSyncOnSwitch, setOpencodeSyncOnSwitch] = useState(false);
   const [opencodeAuthOverwriteOnSwitch, setOpencodeAuthOverwriteOnSwitch] = useState(false);
-  const [openclawAuthOverwriteOnSwitch, setOpenclawAuthOverwriteOnSwitch] = useState(false);
   const [hermesAuthOverwriteOnSwitch, setHermesAuthOverwriteOnSwitch] = useState(false);
   const [codexLaunchOnSwitch, setCodexLaunchOnSwitch] = useState(true);
   const [codexCliAutoRefreshOnSwitch, setCodexCliAutoRefreshOnSwitch] = useState(false);
@@ -1230,7 +1229,7 @@ export function useSettingsPageController() {
       zed_app_path: zedAppPath,
       opencode_sync_on_switch: opencodeSyncOnSwitch,
       opencode_auth_overwrite_on_switch: opencodeAuthOverwriteOnSwitch,
-      openclaw_auth_overwrite_on_switch: openclawAuthOverwriteOnSwitch,
+      openclaw_auth_overwrite_on_switch: false,
       hermes_auth_overwrite_on_switch: hermesAuthOverwriteOnSwitch,
       codex_launch_on_switch: codexLaunchOnSwitch,
       codex_cli_auto_refresh_on_switch: isMacOS ? codexCliAutoRefreshOnSwitch : undefined,
@@ -1483,7 +1482,6 @@ export function useSettingsPageController() {
     zedAppPath,
     opencodeSyncOnSwitch,
     opencodeAuthOverwriteOnSwitch,
-    openclawAuthOverwriteOnSwitch,
     hermesAuthOverwriteOnSwitch,
     codexLaunchOnSwitch,
     codexCliAutoRefreshOnSwitch,
@@ -1846,7 +1844,6 @@ export function useSettingsPageController() {
       setZedQuotaAlertThreshold(String(config.zed_quota_alert_threshold ?? 20));
       setOpencodeSyncOnSwitch(config.opencode_sync_on_switch ?? false);
       setOpencodeAuthOverwriteOnSwitch(config.opencode_auth_overwrite_on_switch ?? false);
-      setOpenclawAuthOverwriteOnSwitch(config.openclaw_auth_overwrite_on_switch ?? false);
       setHermesAuthOverwriteOnSwitch(config.hermes_auth_overwrite_on_switch ?? false);
       setCodexLaunchOnSwitch(config.codex_launch_on_switch ?? true);
       setCodexCliAutoRefreshOnSwitch(config.codex_cli_auto_refresh_on_switch ?? false);
@@ -3483,7 +3480,6 @@ export function useSettingsPageController() {
     needsRestart,
     networkSaving,
     normalizeNumberInput,
-    openclawAuthOverwriteOnSwitch,
     opencodeAppPath,
     opencodeAuthOverwriteOnSwitch,
     opencodeSyncOnSwitch,
@@ -3637,7 +3633,6 @@ export function useSettingsPageController() {
     setMenuBarAntigravityMetricDraft,
     setMenuBarQuotaDraftShowPrefix,
     setMenuBarQuotaEnabled,
-    setOpenclawAuthOverwriteOnSwitch,
     setOpencodeAppPath,
     setOpencodeAuthOverwriteOnSwitch,
     setOpencodeSyncOnSwitch,

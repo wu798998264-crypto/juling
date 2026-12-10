@@ -1979,22 +1979,11 @@ pub async fn clear_codex_batch_delete(job_id: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Shared OpenCode / OpenClaw / Hermes projections after a successful Codex switch.
+/// Shared OpenCode / Hermes projections after a successful Codex switch.
 /// Failures are best-effort (warn only), matching the interactive switch path.
 fn apply_codex_switch_auth_projections(account: &CodexAccount, user_config: &config::UserConfig) {
     if user_config.opencode_auth_overwrite_on_switch {
         opencode_auth::schedule_codex_account_sync();
-    }
-
-    if user_config.openclaw_auth_overwrite_on_switch {
-        match openclaw_auth::replace_openai_codex_entry_from_codex(account) {
-            Ok(()) => {}
-            Err(e) => {
-                logger::log_warn(&format!("OpenClaw auth 同步失败: {}", e));
-            }
-        }
-    } else {
-        logger::log_info("已关闭切换 Codex 时覆盖 OpenClaw 登录信息");
     }
 
     if user_config.hermes_auth_overwrite_on_switch {
