@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.5.10] - 2026-12-10
 
+- Desktop account switching for both editions of WorkBuddy and CodeBuddy, and for GitHub Copilot, now directs you to sign in in the official client. Imported accounts, tags and quota views remain available in Juling.
 - Group Antigravity usage by the local date at the time of each event. Refresh cached totals after midnight or a time zone change.
 - Upgrading from the public 1.5.0 release also includes the changes listed under 1.5.3. New Google, Gemini and Antigravity sign-ins require separately configured Juling OAuth client credentials.
 - Keep scheduled quota refreshes active when closing to the Windows tray from the confirmation dialog. Restore the normal WebView2 memory target when reopening the window.

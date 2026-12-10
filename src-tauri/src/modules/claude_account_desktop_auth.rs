@@ -2994,12 +2994,6 @@ pub fn inject_to_claude_config(
             return Ok(None);
         }
         quit_claude_desktop_for_profile_write()?;
-        #[cfg(target_os = "macos")]
-        if let Err(error) = get_default_claude_desktop_user_data_dir()
-            .and_then(|target_dir| write_back_default_desktop_login(&target_dir, None))
-        {
-            logger::log_warn(&format!("[Claude Switch] 回写原账号登录态失败: {error}"));
-        }
         write_default_desktop_gateway_profile(&account)?;
         crate::modules::claude_instance::ensure_claude_launch_path_configured()?;
         launch_default_claude_desktop()?;
@@ -3021,17 +3015,7 @@ pub fn inject_to_claude_config(
             .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
         let target_dir = get_default_claude_desktop_user_data_dir()?;
         quit_claude_desktop_for_profile_write()?;
-        let backup = backup_current_desktop_profile(&target_dir)?;
-        #[cfg(target_os = "macos")]
-        if let Some(backup) = backup {
-            if let Err(error) = write_back_default_desktop_login(&target_dir, Some(&backup)) {
-                logger::log_warn(&format!(
-                    "[Claude Switch] 回写原账号登录态失败，已保留切换前备份: {error}"
-                ));
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
-        let _ = backup;
+        backup_current_desktop_profile(&target_dir)?;
         restore_default_desktop_gateway_official_config()?;
         restore_desktop_profile_snapshot(&snapshot_dir, &target_dir, account.account_uuid.as_deref())?;
         restore_default_desktop_gateway_official_config()?;

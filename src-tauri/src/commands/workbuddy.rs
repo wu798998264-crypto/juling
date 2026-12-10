@@ -4,7 +4,7 @@ use crate::modules::codebuddy_cn_oauth;
 use tauri::{AppHandle, Emitter};
 
 use crate::models::workbuddy::{WorkbuddyAccount, WorkbuddyOAuthStartResponse};
-use crate::modules::{config, logger, process, workbuddy_account, workbuddy_oauth};
+use crate::modules::{logger, workbuddy_account, workbuddy_oauth};
 
 async fn refresh_workbuddy_account_after_login(account: WorkbuddyAccount) -> WorkbuddyAccount {
     let account_id = account.id.clone();
@@ -223,93 +223,8 @@ pub async fn inject_workbuddy_to_vscode(
     app: AppHandle,
     account_id: String,
 ) -> Result<String, String> {
-    let started_at = Instant::now();
-    logger::log_info(&format!(
-        "[WorkBuddy Switch] 开始切换账号：account_id={}",
-        account_id
-    ));
-
-    let account = workbuddy_account::load_account(&account_id)
-        .ok_or_else(|| format!("WorkBuddy account not found: {}", account_id))?;
-
-    let launch_warning = match super::workbuddy_instance::start_workbuddy_instance_with_account(
-        "__default__",
-        Some(&account_id),
-    )
-    .await
-    {
-        Ok(_) => None,
-        Err(err) => {
-            if let Some(path) = err.strip_prefix(process::WORKBUDDY_NODE_PATH_PREFIX) {
-                let _ = app.emit(
-                    "app:path_missing",
-                    serde_json::json!({
-                        "app": "workbuddy",
-                        "invalidWorkbuddyPath": path,
-                        "retry": { "kind": "switchAccount", "accountId": account_id }
-                    }),
-                );
-                return Err(process::format_workbuddy_app_path_error(
-                    err,
-                    &config::get_user_config().language,
-                ));
-            }
-            if err.starts_with("APP_PATH_NOT_FOUND:") || err.contains("启动 WorkBuddy 失败") {
-                logger::log_warn(&format!("WorkBuddy 默认实例启动失败：{}", err));
-                // 保持既有行为：即使应用路径异常，认证切换仍然落盘。由于此时无法
-                // 确认官方进程已退出，不在这里执行可能较慢的会话目录合并。
-                let account_to_write = account.clone();
-                let write_result = tauri::async_runtime::spawn_blocking(move || {
-                    workbuddy_account::write_account_to_default_client(&account_to_write)
-                })
-                .await
-                .map_err(|error| format!("WorkBuddy 账号切换后台任务失败: {}", error));
-                if err.starts_with("APP_PATH_NOT_FOUND:") {
-                    let _ = app.emit(
-                        "app:path_missing",
-                        serde_json::json!({ "app": "workbuddy", "retry": { "kind": "default" } }),
-                    );
-                }
-                write_result??;
-                Some(err)
-            } else {
-                return Err(err);
-            }
-        }
-    };
-
-    if let Err(err) = crate::modules::workbuddy_instance::update_default_settings(
-        Some(Some(account_id.clone())),
-        None,
-        Some(false),
-    ) {
-        logger::log_warn(&format!("更新 WorkBuddy 默认实例绑定账号失败：{}", err));
-    }
-    crate::modules::provider_current_state::set_current_account_id(
-        "workbuddy",
-        Some(account_id.as_str()),
-    )?;
-    workbuddy_account::touch_last_used(&account_id)?;
-    let _ = crate::modules::tray::update_tray_menu(&app);
-
-    if let Some(err) = launch_warning {
-        logger::log_warn(&format!(
-            "[WorkBuddy Switch] 切号完成但启动失败：account_id={}, email={}, elapsed={}ms, error={}",
-            account.id,
-            account.email,
-            started_at.elapsed().as_millis(),
-            err
-        ));
-        Ok(format!("切换完成，但 WorkBuddy 启动失败：{}", err))
-    } else {
-        logger::log_info(&format!(
-            "[WorkBuddy Switch] 切号成功：account_id={}, email={}, elapsed={}ms",
-            account.id,
-            account.email,
-            started_at.elapsed().as_millis()
-        ));
-        Ok(format!("切换完成：{}", account.email))
-    }
+    let _ = (app, account_id);
+    Err(crate::modules::official_client_login::message("WorkBuddy"))
 }
 
 #[tauri::command]
