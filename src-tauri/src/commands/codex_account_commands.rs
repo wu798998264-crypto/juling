@@ -2317,7 +2317,7 @@ async fn save_codex_oauth_tokens(
     } else if let Some(proxy_url) = persisted_proxy {
         codex_account::upsert_account_with_proxy(tokens, proxy_url)?
     } else {
-        codex_account::upsert_account(tokens)?
+        codex_account::upsert_independent_oauth_account(tokens)?
     };
 
     // 旧官方客户端可能仍持有同一账号的旧 auth.json。普通新增授权使用刚落库的

@@ -211,83 +211,8 @@ fn load_local_oauth_snapshot_from_auth_file(
     Some(snapshot)
 }
 
-#[cfg(all(target_os = "macos", not(test)))]
-fn is_codex_keychain_item_not_found(status: std::process::ExitStatus, stderr: &str) -> bool {
-    let lower = stderr.to_ascii_lowercase();
-    status.code() == Some(44)
-        || lower.contains("could not be found")
-        || lower.contains("errsecitemnotfound")
-        || lower.contains("specified item could not be found")
-}
-
-#[cfg(all(target_os = "macos", not(test)))]
-fn read_codex_keychain_auth_file_from_dir(
-    base_dir: &Path,
-) -> Result<Option<CodexAuthFile>, String> {
-    let keychain_account = build_codex_keychain_account(base_dir);
-    let output = std::process::Command::new("security")
-        .arg("find-generic-password")
-        .arg("-s")
-        .arg(CODEX_KEYCHAIN_SERVICE)
-        .arg("-a")
-        .arg(&keychain_account)
-        .arg("-w")
-        .output()
-        .map_err(|e| format!("执行 security 命令失败: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if is_codex_keychain_item_not_found(output.status, &stderr) {
-            return Ok(None);
-        }
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        return Err(format!(
-            "读取 Codex keychain 失败: status={}, stderr={}, stdout={}",
-            output.status,
-            if stderr.trim().is_empty() {
-                "<empty>"
-            } else {
-                stderr.trim()
-            },
-            if stdout.trim().is_empty() {
-                "<empty>"
-            } else {
-                stdout.trim()
-            }
-        ));
-    }
-
-    let secret = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if secret.is_empty() {
-        return Ok(None);
-    }
-
-    let auth_file: CodexAuthFile = serde_json::from_str(&secret)
-        .map_err(|e| format!("解析 Codex keychain JSON 失败: {}", e))?;
-    Ok(Some(auth_file))
-}
-
-#[cfg(all(target_os = "macos", test))]
-fn read_codex_keychain_auth_file_from_dir(
-    _base_dir: &Path,
-) -> Result<Option<CodexAuthFile>, String> {
-    Ok(None)
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn read_codex_keychain_auth_file_from_dir(
-    _base_dir: &Path,
-) -> Result<Option<CodexAuthFile>, String> {
-    Ok(None)
-}
-
-#[cfg(target_os = "windows")]
-fn read_codex_keychain_auth_file_from_dir(
-    base_dir: &Path,
-) -> Result<Option<CodexAuthFile>, String> {
-    windows_auth_store::read(base_dir)?
-        .map(|value| serde_json::from_value(value).map_err(|e| e.to_string()))
-        .transpose()
+fn read_codex_keychain_auth_file_from_dir(_dir: &Path) -> Result<Option<CodexAuthFile>, String> {
+    Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -346,39 +271,31 @@ where
 
 /// One authoritative raw-store selection for OAuth, API keys and identity logins.
 pub(crate) fn read_configured_codex_auth_value(base_dir: &Path) -> Result<Option<serde_json::Value>, String> {
-    let read_file = || -> Result<Option<serde_json::Value>, String> {
-        match fs::read(base_dir.join("auth.json")) {
-            Ok(raw) => serde_json::from_slice(&raw)
-                .map(Some)
-                .map_err(|e| e.to_string()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(error.to_string()),
-        }
-    };
-    let read_keyring = || {
-        read_codex_keychain_auth_file_from_dir(base_dir).and_then(|auth| {
-            auth.map(|auth| serde_json::to_value(auth).map_err(|e| e.to_string()))
-                .transpose()
-        })
-    };
-    match codex_auth_credentials_store_mode(base_dir) {
-        CodexAuthCredentialsStoreMode::File => read_file(),
-        CodexAuthCredentialsStoreMode::Keyring => read_keyring(),
-        CodexAuthCredentialsStoreMode::Auto => match read_keyring() {
-            Ok(Some(auth)) => Ok(Some(auth)),
-            Ok(None) | Err(_) => read_file(),
-        },
-        CodexAuthCredentialsStoreMode::Ephemeral => Ok(None),
+    if !base_dir.join("auth.json").exists() || codex_auth_credentials_store_mode(base_dir) == CodexAuthCredentialsStoreMode::Ephemeral {
+        return Ok(None);
     }
+    let profile = crate::modules::codex_temp_login::owned_login_profile(base_dir)
+        .map_err(|_| INDEPENDENT_CODEX_LOGIN_REQUIRED.to_string())?;
+    let file = profile.join("auth.json");
+    if !fs::symlink_metadata(&file).map_err(|e| e.to_string())?.is_file() {
+        return Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into());
+    }
+    let raw = fs::read(file).map_err(|e| e.to_string())?;
+    serde_json::from_slice(&raw).map(Some).map_err(|e| e.to_string())
 }
 
 fn load_local_oauth_snapshot_from_official_store(
     base_dir: &Path,
 ) -> Option<LocalCodexOAuthSnapshot> {
-    load_local_oauth_snapshot_from_official_store_with_keychain_reader(
-        base_dir,
-        read_codex_keychain_auth_file_from_dir,
-    )
+    let profile = crate::modules::codex_temp_login::owned_login_profile(base_dir).ok()?;
+    if codex_auth_credentials_store_mode(&profile) != CodexAuthCredentialsStoreMode::File {
+        return None;
+    }
+    let auth = profile.join("auth.json");
+    if !fs::symlink_metadata(&auth).ok()?.is_file() || auth.canonicalize().ok()?.parent() != Some(profile.canonicalize().ok()?.as_path()) {
+        return None;
+    }
+    read_codex_auth_file_from_dir(&profile).and_then(load_local_oauth_snapshot_from_auth_file)
 }
 
 /// 读取官方 app-server 登录完成后写入的 OAuth 凭据。

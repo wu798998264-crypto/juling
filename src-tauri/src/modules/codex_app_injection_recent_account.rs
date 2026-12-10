@@ -246,25 +246,13 @@ pub(super) fn profile_gateway(
     let Some(base_url) = provider.get("base_url").and_then(toml_edit::Item::as_str) else {
         return Ok(None);
     };
-    let mut bearer = provider
+    let bearer = provider
         .get("experimental_bearer_token")
         .or_else(|| provider.get("api_key"))
         .and_then(toml_edit::Item::as_str)
         .map(str::trim)
         .filter(|key| !key.is_empty())
         .map(str::to_string);
-    if bearer.is_none() {
-        if let Some(auth) = read_small_file(&profile.join("auth.json"))? {
-            let auth: serde_json::Value = serde_json::from_str(&auth)
-                .map_err(|error| format!("recent-account auth metadata unavailable: {error}"))?;
-            bearer = auth
-                .get("OPENAI_API_KEY")
-                .and_then(serde_json::Value::as_str)
-                .map(str::trim)
-                .filter(|key| !key.is_empty())
-                .map(str::to_string);
-        }
-    }
     let Some(bearer) = bearer else {
         return Ok(None);
     };

@@ -557,6 +557,9 @@ async fn run_session_flow(app: &AppHandle, session_id: &str) -> SessionOutcome {
         }
 
         let dir = profile_dir.clone();
+        if dir.join("secrets/codex_auth.age").is_file() {
+            return SessionOutcome::Failed("官方客户端采用加密登录存储。请在聚灵中选择浏览器授权或设备码登录。".into());
+        }
         if tauri::async_runtime::spawn_blocking(move || official_login_credentials_ready(&dir))
             .await
             .unwrap_or(false)

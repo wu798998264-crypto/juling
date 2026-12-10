@@ -5,11 +5,14 @@ pub(super) fn import_from_login_profile(path: &Path) -> Result<CodexAccount, Str
     let profile = crate::modules::codex_temp_login::owned_login_profile(path)?;
     let snapshot = load_local_oauth_snapshot_from_official_store(&profile)
         .ok_or_else(|| "CODEX_TEMP_LOGIN_INCOMPLETE".to_string())?;
-    let account = upsert_account_with_import_hints(
+    let account = upsert_account_with_hints_and_reauth_target(
         snapshot.tokens,
         snapshot.account_id,
         snapshot.organization_id,
         snapshot.subscription_active_until,
+        None,
+        None,
+        true,
     )?;
     crate::modules::codex_local_access::notify_account_credentials_updated(&account);
     Ok(account)
@@ -1026,16 +1029,6 @@ fn extract_codex_import_candidate_from_value(
     })
 }
 
-async fn upsert_account_from_refresh_token(
-    refresh_token: String,
-    note_update: CodexAccountNoteUpdate,
-) -> Result<CodexAccount, String> {
-    let tokens = codex_oauth::refresh_access_token(&refresh_token).await?;
-    let mut account = upsert_account(tokens)?;
-    save_account_note_update_if_present(&mut account, note_update)?;
-    Ok(account)
-}
-
 fn upsert_account_from_access_token(
     access_token: String,
     account_note: Option<String>,
@@ -1242,10 +1235,7 @@ async fn import_codex_candidate(
             access_token,
             hints,
         } => upsert_account_from_access_token_with_hints(access_token, hints),
-        CodexJsonImportCandidate::RefreshToken {
-            refresh_token,
-            note_update,
-        } => upsert_account_from_refresh_token(refresh_token, note_update).await,
+        CodexJsonImportCandidate::RefreshToken { .. } => Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into()),
     }
 }
 
@@ -2496,18 +2486,7 @@ async fn codex_batch_import_draft_from_value(
 
     if let Some(candidate) = extract_codex_import_candidate_from_value(&value) {
         return match candidate {
-            CodexJsonImportCandidate::RefreshToken {
-                refresh_token,
-                note_update,
-            } => {
-                let tokens = codex_oauth::refresh_access_token(&refresh_token).await?;
-                Ok(Some(CodexBatchImportDraft::FullToken {
-                    tokens,
-                    account_id_hint: None,
-                    subscription_active_until_hint: None,
-                    note_update,
-                }))
-            }
+            CodexJsonImportCandidate::RefreshToken { .. } => Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into()),
             other => Ok(Some(codex_batch_import_draft_from_candidate(other))),
         };
     }
