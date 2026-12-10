@@ -18,7 +18,7 @@
 
 🇺🇸 English · 🇨🇳 简体中文 · 繁體中文 · 🇯🇵 日本語 · 🇩🇪 Deutsch · 🇪🇸 Español · 🇫🇷 Français · 🇮🇹 Italiano · 🇰🇷 한국어 · 🇧🇷 Português · 🇷🇺 Русский · 🇹🇷 Türkçe · 🇵🇱 Polski · 🇨🇿 Čeština · 🇸🇦 العربية · 🇻🇳 Tiếng Việt · 🇮🇩 Bahasa Indonesia
 
-**当前发行**：Windows 10/11 x64。macOS/Linux 源码保留，但本次未发行对应安装包。
+Windows 和 macOS 安装包可从[聚灵最新正式版](https://github.com/wu798998264-crypto/juling/releases/latest)下载。
 
 **验证范围**：构建、自动化回归、安装及第三方服务的验收边界见对应发行说明。
 
@@ -348,13 +348,13 @@ Grok CLI 默认实例通常直接沿用官方 `~/.grok` 目录，启动时不设
 
 ### 选项 A: 手动下载 (推荐)
 
-前往 [GitHub Releases](https://github.com/wu798998264-crypto/juling/releases/tag/v1.3.79) 下载本轮 v1.3.79 的 Windows x64 安装包：
+打开[聚灵发行页](https://github.com/wu798998264-crypto/juling/releases/latest)，按系统和处理器选择安装包。
 
 *   **Windows**: `.exe`（推荐，与默认自动更新渠道一致）、中文 `.msi`，或 `x64-portable.zip`（解压即用，无需安装）
 
 Windows 便携包解压后直接运行其中的 `聚灵.exe`（或同名主程序）。系统需要 Windows 10/11 的 Microsoft Edge WebView2 Runtime；账号和配置仍按当前 Windows 用户目录保存，不会随 ZIP 文件夹自动迁移。
 
-本轮不提供 macOS/Linux 安装包，也不通过 Homebrew 提供 v1.3.79。
+macOS 的 Apple 芯片机型可选 `aarch64.dmg`，Intel 机型可选 `x64.dmg`，通用包 `universal.dmg` 适用于两种机型。
 
 ### 历史／开发参考：Homebrew 与 macOS
 

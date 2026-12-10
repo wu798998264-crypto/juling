@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.5.10] - 2026-12-10
 
+- Group Antigravity usage by the local date at the time of each event. Refresh cached totals after midnight or a time zone change.
+- Keep scheduled quota refreshes active when closing to the Windows tray from the confirmation dialog. Restore the normal WebView2 memory target when reopening the window.
 - Add an account through provider sign-in or by choosing an exported file. Upgrading retires the automatic local-account import preference.
 - Codex quota history rolls over at midnight. Usage charts handle quiet periods more accurately. Custom benchmark prompts can be pinned. Filter recycled Codex accounts by name, email, or plan.
 - Account lists distinguish partial and full selections. Filters and close dialogs improve keyboard navigation, and tag editing respects IME composition.

@@ -884,6 +884,8 @@ pub fn run() {
                                     ));
                                 }
                             } else {
+                                #[cfg(target_os = "windows")]
+                                modules::process_memory::sync_main_webview_memory_target(window.app_handle());
                                 let _ = modules::tray::update_tray_menu(window.app_handle());
                                 if preserve_for_menu_bar {
                                     info!("[Window] 主窗口已隐藏到托盘，保留 WebView 以刷新菜单栏额度");

@@ -16,7 +16,7 @@ const RANGE_CHANGED_EVENT = 'agtools:antigravity-token-usage-range-changed';
 const queryBundleCache = new Map<string, DashboardBundleResponse>();
 const presetSummaryCache = new Map<
   AntigravityUsageRangePreset,
-  DashboardBundleResponse
+  { calendarKey: string; bundle: DashboardBundleResponse }
 >();
 let lastSyncedAtMs = 0;
 let inFlightIncrementalSync: {
@@ -113,11 +113,15 @@ export function currentTzOffsetMinutes(): number {
   return -new Date().getTimezoneOffset();
 }
 
-function withDefaultTz(query?: DashboardQueryRequest): DashboardQueryRequest {
-  return {
-    tzOffsetMinutes: currentTzOffsetMinutes(),
-    ...query,
-  };
+function queryCalendarKey(query: DashboardQueryRequest): string {
+  const now = new Date();
+  if (query.tzOffsetMinutes != null) {
+    const minutes = Math.max(-840, Math.min(840, query.tzOffsetMinutes));
+    const date = new Date(now.getTime() + minutes * 60_000).toISOString().slice(0, 10);
+    return `fixed:${minutes}:${date}`;
+  }
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return `local:${zone}:${now.getTimezoneOffset()}:${now.toDateString()}`;
 }
 
 function buildQueryKey(q: DashboardQueryRequest): string {
@@ -130,7 +134,7 @@ function buildQueryKey(q: DashboardQueryRequest): string {
     q.workspace ?? '',
     q.kind ?? '',
     q.search ?? '',
-    q.tzOffsetMinutes ?? 0,
+    queryCalendarKey(q),
     q.sort ?? 'lastModifiedTime',
     q.order ?? 'desc',
     q.page ?? 1,
@@ -159,23 +163,24 @@ function recordBundleInCache(
     queryBundleCache.clear();
   }
   queryBundleCache.set(key, bundle);
-  if (isUnfilteredPresetQuery(q)) {
+  if (q.tzOffsetMinutes == null && isUnfilteredPresetQuery(q)) {
     const preset = normalizeAntigravityUsageRange(q.preset);
-    presetSummaryCache.set(preset, bundle);
+    presetSummaryCache.set(preset, { calendarKey: queryCalendarKey(q), bundle });
   }
 }
 
 export function peekCachedAntigravityTokenUsage(
   query?: DashboardQueryRequest,
 ): DashboardBundleResponse | null {
-  const effectiveQuery = withDefaultTz(query);
+  const effectiveQuery = query ?? {};
   return queryBundleCache.get(buildQueryKey(effectiveQuery)) ?? null;
 }
 
 export function peekCachedAntigravitySummaryByPreset(
   preset: AntigravityUsageRangePreset,
 ): DashboardBundleResponse | null {
-  return presetSummaryCache.get(preset) ?? null;
+  const cached = presetSummaryCache.get(preset);
+  return cached?.calendarKey === queryCalendarKey({ preset }) ? cached.bundle : null;
 }
 
 export function hasRecentAntigravityTokenSync(maxAgeMs = 4_000): boolean {
@@ -185,13 +190,15 @@ export function hasRecentAntigravityTokenSync(maxAgeMs = 4_000): boolean {
 export async function queryAntigravityTokenUsage(
   query?: DashboardQueryRequest,
 ): Promise<DashboardBundleResponse> {
-  const effectiveQuery = withDefaultTz(query);
+  const effectiveQuery = query ?? {};
+  const calendarKey = queryCalendarKey(effectiveQuery);
   const res = await invoke<DashboardBundleResponse>(
     'antigravity_query_token_usage',
     {
       query: effectiveQuery,
     },
   );
+  if (calendarKey !== queryCalendarKey(effectiveQuery)) return queryAntigravityTokenUsage(effectiveQuery);
   recordBundleInCache(effectiveQuery, res);
   if (lastSyncedAtMs === 0) {
     lastSyncedAtMs = Date.now();
@@ -203,7 +210,8 @@ export async function syncAntigravityTokenUsage(
   rebuild = false,
   query?: DashboardQueryRequest,
 ): Promise<DashboardBundleResponse> {
-  const effectiveQuery = withDefaultTz(query);
+  const effectiveQuery = query ?? {};
+  const calendarKey = queryCalendarKey(effectiveQuery);
   const key = buildQueryKey(effectiveQuery);
 
   if (!rebuild && inFlightIncrementalSync) {
@@ -225,6 +233,7 @@ export async function syncAntigravityTokenUsage(
     );
     queryBundleCache.clear();
     presetSummaryCache.clear();
+    if (calendarKey !== queryCalendarKey(effectiveQuery)) return queryAntigravityTokenUsage(effectiveQuery);
     recordBundleInCache(effectiveQuery, res);
     lastSyncedAtMs = Date.now();
     return res;
@@ -260,7 +269,8 @@ export async function setAntigravityTokenUsageDataDir(
   customDir: string | null,
   query?: DashboardQueryRequest,
 ): Promise<DashboardBundleResponse> {
-  const effectiveQuery = withDefaultTz(query);
+  const effectiveQuery = query ?? {};
+  const calendarKey = queryCalendarKey(effectiveQuery);
   const res = await invoke<DashboardBundleResponse>(
     'antigravity_set_token_usage_data_dir',
     {
@@ -270,6 +280,7 @@ export async function setAntigravityTokenUsageDataDir(
   );
   queryBundleCache.clear();
   presetSummaryCache.clear();
+  if (calendarKey !== queryCalendarKey(effectiveQuery)) return queryAntigravityTokenUsage(effectiveQuery);
   recordBundleInCache(effectiveQuery, res);
   lastSyncedAtMs = Date.now();
   return res;
@@ -287,7 +298,7 @@ export async function setAntigravityRehydrateEnabled(
       bundle.settings.rehydrate = status;
     }
   });
-  presetSummaryCache.forEach((bundle) => {
+  presetSummaryCache.forEach(({ bundle }) => {
     if (bundle.settings) {
       bundle.settings.rehydrate = status;
     }

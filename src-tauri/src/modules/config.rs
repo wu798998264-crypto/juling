@@ -2803,6 +2803,15 @@ pub fn init_server_status(actual_port: u16, auth_token: String) -> Result<(), St
 #[cfg(test)]
 mod tests {
     #[test]
+    fn manual_import_discards_legacy_scan_preference() {
+        let mut old = serde_json::to_value(super::UserConfig::default()).unwrap();
+        old["auto_import_from_local_enabled"] = serde_json::Value::Bool(true);
+        let loaded: super::UserConfig = serde_json::from_value(old).unwrap();
+        let saved = serde_json::to_value(loaded).unwrap();
+        assert!(saved.get("auto_import_from_local_enabled").is_none());
+    }
+
+    #[test]
     fn antigravity_desktop_path_migrates_once_without_overwriting_an_explicit_setting() {
         use serde_json::json;
 

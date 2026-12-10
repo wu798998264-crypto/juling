@@ -29,7 +29,8 @@ test('the close dialog offers system minimize when the tray is hidden and allows
   let trayVisible = false;
   const harness = loadHookModule(new URL('./CloseConfirmDialog.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
-    '../hooks/useEscClose': { useEscClose: () => {} },
+    '../hooks/useEscClose': { useEscCloseTopmost() {} },
+    '../hooks/useModalFocusTrap': { useModalFocusTrap() {} },
     '@tauri-apps/api/core': {
       invoke: async (command: string, args: { action: string }) => {
         assert.equal(command, 'handle_window_close');

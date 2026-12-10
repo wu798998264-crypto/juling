@@ -40,7 +40,7 @@ import {
 import { formatGoogleValidationUrl } from '../utils/googleValidationUrl'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
-import { open as openFileDialog } from '@tauri-apps/plugin-dialog'
+import { selectAccountImportFiles } from '../services/selectAccountImportFiles'
 import { useModalErrorState } from '../components/ModalErrorMessage'
 import { useEscClose } from '../hooks/useEscClose'
 import { useMfaCountdown } from '../hooks/useMfaCountdown'
@@ -1953,12 +1953,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const handleImportFromFiles = async () => {
     let unlistenProgress: UnlistenFn | undefined
     try {
-      const selected = await openFileDialog({
-        multiple: true,
-        filters: [{ name: 'JSON', extensions: ['json'] }],
-      })
-      if (!selected || (Array.isArray(selected) && selected.length === 0)) return
-      const paths = Array.isArray(selected) ? selected : [selected]
+      const paths = await selectAccountImportFiles()
+      if (!paths.length) return
       setImporting(true)
       setAddStatus('loading')
       setAddMessage(t('modals.import.importingFiles', { count: paths.length }))

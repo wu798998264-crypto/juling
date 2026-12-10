@@ -1,3 +1,4 @@
+import { selectAccountImportFiles } from '../services/selectAccountImportFiles';
 import { resolveOpenAIUsageConfig, resolveAccountUsageBaseUrl, isOpenAIOfficialUsageAccount } from '../utils/openaiOfficialUsage';
 import { prepareCodexServiceJoins } from "../utils/codexServiceJoin";
 import { scrollElementIntoView } from "../utils/reducedMotion";
@@ -1660,14 +1661,8 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
 
     const handleImportFromFiles = async () => {
       try {
-        const selected = await openFileDialog({
-          multiple: true,
-          filters: [{ name: "JSON", extensions: ["json"] }],
-        });
-        if (!selected || (Array.isArray(selected) && selected.length === 0)) {
-          return;
-        }
-        const paths = Array.isArray(selected) ? selected : [selected];
+        const paths = await selectAccountImportFiles();
+        if (!paths.length) return;
         setBatchImportTargetGroupId(
           resolveValidCodexGroupId(codexAddTargetGroupId),
         );
