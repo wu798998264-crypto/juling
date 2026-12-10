@@ -127,7 +127,6 @@ export function WorkbuddyAccountsPage() {
     },
     dataService: {
       importFromJson: workbuddyService.importWorkbuddyFromJson,
-      importFromLocal: workbuddyService.importWorkbuddyFromLocal,
       addWithToken: workbuddyService.addWorkbuddyAccountWithToken,
       exportAccounts: workbuddyService.exportWorkbuddyAccounts,
       injectToVSCode: workbuddyService.injectWorkbuddyToVSCode,

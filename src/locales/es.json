@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modelo diferente: solicitado {{requested}}, recibido {{responded}}.",
     "providerSearch": "Buscar proveedor o nombre de clave",
     "providerEmpty": "No hay proveedores coincidentes",
-    "providerClear": "Borrar selección"
+    "providerClear": "Borrar selección",
+    "savePromptFailed": "No se pudo guardar la pregunta personalizada. Inténtalo de nuevo.",
+    "unpinPrompt": "Desfijar pregunta",
+    "replacePinnedPrompt": "Reemplazar la pregunta fijada",
+    "pinPrompt": "Fijar pregunta personalizada"
   },
   "common": {
     "collapseAll": "Contraer todo",
@@ -379,7 +383,9 @@
       "count": "{{count}} cuentas",
       "exportHint": "Exporta un archivo JSON que se puede volver a importar. Contiene credenciales de las cuentas; guárdelo de forma segura. Cancelar el guardado o un fallo de exportación no eliminará las cuentas.",
       "exported": "Cuentas exportadas.",
-      "confirmTitle": "¿Eliminar cuentas para siempre?"
+      "confirmTitle": "¿Eliminar cuentas para siempre?",
+      "allPlans": "Todos los planes",
+      "matchCount": "Se muestran {{visible}} de {{total}}"
     },
     "requestProxy": {
       "value": "Servidor proxy: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Ruta de inicio de TraeWork CN",
       "reducedMotion": "Reducir animación",
       "reducedMotionDesc": "Reduce fundidos, transiciones de modal, sombras, desenfoque y desplazamiento suave; solo deja la carga esencial",
-      "autoImportFromLocal": "Importar cuentas locales auto",
-      "autoImportFromLocalDesc": "Al activar, escanea e importa inicios locales; luego al cambiar de cuenta en el cliente oficial. Puede pedir permiso del llavero.",
-      "autoImportFromLocalScanning": "Escaneando cuentas locales… puedes desactivar cuando quieras",
-      "autoImportFromLocalScanDone": "Listo: {{scanned}} halladas, {{imported}} importadas",
-      "autoImportFromLocalScanEmpty": "Listo: sin inicios importables",
-      "autoImportFromLocalScanPartial": "Listo: fallos parciales",
-      "autoImportFromLocalScanFailed": "Error de escaneo: {{error}}",
-      "autoImportFromLocalScanCancelled": "Desactivado; se ignorará el escaneo en curso",
       "startupPage": "Página de inicio",
       "startupPageDesc": "Página al arranque en frío. «Recordar última» restaura la página anterior.",
       "startupPageLast": "Recordar última",
@@ -9982,5 +9980,10 @@
         "description": "Envía nombres de proyectos y modelos, títulos de conversaciones y estado de tareas a T3 Connect. Al desactivarlo, se deshabilitan las actividades en directo y los avisos sin conexión en el móvil."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Entrada sin caché",
+    "other": "Otros",
+    "tokensByType": "Tokens por tipo"
   }
 }

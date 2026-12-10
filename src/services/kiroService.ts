@@ -38,9 +38,6 @@ export async function importKiroFromJson(jsonContent: string): Promise<KiroAccou
 }
 
 /** 从本机 Kiro 客户端导入当前登录账号 */
-export async function importKiroFromLocal(): Promise<KiroAccount[]> {
-  return await invoke('import_kiro_from_local');
-}
 
 /** 导出 Kiro 账号 */
 export async function exportKiroAccounts(accountIds: string[]): Promise<string> {

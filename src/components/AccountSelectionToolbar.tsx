@@ -8,10 +8,13 @@ import type { UsePlatformAccountGroupsReturn } from '../hooks/usePlatformAccount
 export interface AccountSelectionToolbarProps {
   selectedCount: number;
   allSelected: boolean;
+  /** Whether any account covered by onToggleSelectAll is selected. */
+  hasSelectedInScope: boolean;
   disabled?: boolean;
   onToggleSelectAll: () => void;
   onClearSelection: () => void;
   actions?: ReactNode;
+  alwaysActions?: ReactNode;
   children?: ReactNode;
 
   /** 通用平台分组 Hook 返回对象，传入后自动在中间渲染分组 Tabs，并在操作栏追加加入/移出分组按钮及自动挂载弹窗 */
@@ -25,10 +28,12 @@ export interface AccountSelectionToolbarProps {
 export function AccountSelectionToolbar({
   selectedCount,
   allSelected,
+  hasSelectedInScope,
   disabled = false,
   onToggleSelectAll,
   onClearSelection,
   actions,
+  alwaysActions,
   children,
   grouping,
   accounts,
@@ -36,6 +41,7 @@ export function AccountSelectionToolbar({
 }: AccountSelectionToolbarProps) {
   const { t } = useTranslation();
   const hasSelection = selectedCount > 0;
+  const partiallySelected = !disabled && !allSelected && hasSelectedInScope;
 
   const middleContent = children ?? (grouping ? (
     <PlatformGroupTabs
@@ -84,6 +90,9 @@ export function AccountSelectionToolbar({
           <label className="codex-overview-select-all">
             <input
               type="checkbox"
+              ref={(input) => {
+                if (input) input.indeterminate = partiallySelected;
+              }}
               checked={allSelected}
               disabled={disabled}
               onChange={onToggleSelectAll}
@@ -110,8 +119,11 @@ export function AccountSelectionToolbar({
             {middleContent}
           </div>
         )}
-        {hasSelection && (
-          <div className="codex-overview-selection-actions">{resolvedActions}</div>
+        {(hasSelection || alwaysActions) && (
+          <div className="codex-overview-selection-actions">
+            {alwaysActions}
+            {hasSelection && resolvedActions}
+          </div>
         )}
       </div>
 

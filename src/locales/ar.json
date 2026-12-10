@@ -190,7 +190,11 @@
     "providerModelMismatch": "النموذج مختلف: المطلوب {{requested}}، المستلم {{responded}}.",
     "providerSearch": "ابحث عن مزوّد أو اسم مفتاح",
     "providerEmpty": "لا توجد مزوّدات مطابقة",
-    "providerClear": "مسح التحديد"
+    "providerClear": "مسح التحديد",
+    "savePromptFailed": "تعذّر حفظ السؤال المخصص. حاول مرة أخرى.",
+    "unpinPrompt": "إلغاء تثبيت السؤال",
+    "replacePinnedPrompt": "استبدال السؤال المثبت",
+    "pinPrompt": "تثبيت السؤال المخصص"
   },
   "common": {
     "collapseAll": "طي الكل",
@@ -379,7 +383,9 @@
       "count": "{{count}} حسابًا",
       "exportHint": "يُصدّر ملف JSON يمكن استيراده مجددًا ويحتوي على بيانات اعتماد الحسابات؛ احفظه بأمان. لن تُحذف الحسابات عند إلغاء الحفظ أو فشل التصدير.",
       "exported": "تم تصدير الحسابات.",
-      "confirmTitle": "إزالة الحسابات نهائيًا؟"
+      "confirmTitle": "إزالة الحسابات نهائيًا؟",
+      "allPlans": "كل الاشتراكات",
+      "matchCount": "عرض {{visible}} من {{total}}"
     },
     "requestProxy": {
       "value": "الوكيل: {{name}}",
@@ -1606,14 +1612,6 @@
       "traeSoloCnAppPath": "مسار تشغيل TraeWork CN",
       "reducedMotion": "تقليل الحركة",
       "reducedMotionDesc": "يقلل التلاشي وانتقالات النوافذ والظلال والضبابية والتمرير السلس، ويبقي فقط ملاحظات التحميل الضرورية",
-      "autoImportFromLocal": "استيراد الحسابات المحلية تلقائياً",
-      "autoImportFromLocalDesc": "عند التفعيل يُمسح ويُستورد تسجيل الدخول المحلي فوراً، ثم عند تبديل الحساب في العميل الرسمي. قد يُطلب إذن سلسلة المفاتيح.",
-      "autoImportFromLocalScanning": "جارٍ فحص الحسابات المحلية… يمكن الإيقاف في أي وقت",
-      "autoImportFromLocalScanDone": "اكتمل: عُثر على {{scanned}}، استُورد {{imported}}",
-      "autoImportFromLocalScanEmpty": "اكتمل: لا يوجد تسجيل دخول للاستيراد",
-      "autoImportFromLocalScanPartial": "اكتمل: فشل جزئي؛ يمكن الاستيراد يدوياً",
-      "autoImportFromLocalScanFailed": "فشل الفحص: {{error}}",
-      "autoImportFromLocalScanCancelled": "تم الإيقاف؛ سيتم تجاهل الفحص الجاري",
       "startupPage": "صفحة البدء",
       "startupPageDesc": "الصفحة عند التشغيل البارد. «تذكر الأخيرة» يستعيد الصفحة السابقة.",
       "startupPageLast": "تذكر الأخيرة",
@@ -9982,5 +9980,10 @@
         "description": "يرسل أسماء المشاريع وعناوين المحادثات وأسماء النماذج وحالة المهام إلى T3 Connect. يوقف تعطيله الأنشطة المباشرة وإشعارات الهاتف في وضع عدم الاتصال."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "إدخال غير مخبأ",
+    "other": "أخرى",
+    "tokensByType": "الرموز حسب النوع"
   }
 }

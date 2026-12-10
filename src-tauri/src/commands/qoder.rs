@@ -25,26 +25,6 @@ pub fn import_qoder_from_json(json_content: String) -> Result<Vec<QoderAccount>,
 }
 
 #[tauri::command]
-pub async fn import_qoder_from_local(app: AppHandle) -> Result<Vec<QoderAccount>, String> {
-    let account = tauri::async_runtime::spawn_blocking(|| {
-        let account = qoder_account::import_from_local()?;
-        if account.is_some() {
-            qoder_account::reconcile_current_account()?;
-        }
-        Ok::<_, String>(account)
-    })
-    .await
-    .map_err(|error| format!("QODER_IMPORT_WORKER_FAILED: {}", error))??;
-    match account {
-        Some(account) => {
-            let _ = crate::modules::tray::update_tray_menu(&app);
-            Ok(vec![account])
-        }
-        None => Err("未找到本地 Qoder 登录信息".to_string()),
-    }
-}
-
-#[tauri::command]
 pub async fn qoder_oauth_login_start() -> Result<QoderOAuthStartResponse, String> {
     let started_at = Instant::now();
     logger::log_info("[Qoder OAuth] start 命令触发");

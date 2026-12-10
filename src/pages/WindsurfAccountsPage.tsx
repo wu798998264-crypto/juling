@@ -347,7 +347,6 @@ export function WindsurfAccountsPage() {
     },
     dataService: {
       importFromJson: windsurfService.importWindsurfFromJson,
-      importFromLocal: windsurfService.importWindsurfFromLocal,
       addWithToken: windsurfService.addWindsurfAccountWithToken,
       exportAccounts: windsurfService.exportWindsurfAccounts,
       injectToVSCode: windsurfService.injectWindsurfToVSCode,
@@ -376,7 +375,7 @@ export function WindsurfAccountsPage() {
     canOpenExportSavedDirectory, openExportSavedDirectory, copyExportSavedPath, exportPathCopied,
     showAddModal, addTab, addStatus, addMessage, tokenInput, setTokenInput,
     importing, openAddModal, closeAddModal, setAddStatus, setAddMessage,
-    handleTokenImport, handleImportJsonFile, handleImportFromLocal, handlePickImportFile, importFileInputRef,
+    handleTokenImport, handleImportJsonFile, handlePickImportFile, importFileInputRef,
     oauthUrl, oauthUrlCopied, oauthUserCode, oauthUserCodeCopied, oauthMeta,
     oauthPrepareError, oauthCompleteError, oauthPolling, oauthTimedOut,
     oauthManualCallbackInput, setOauthManualCallbackInput,
@@ -1450,6 +1449,7 @@ export function WindsurfAccountsPage() {
         <AccountSelectionToolbar
           selectedCount={selected.size}
           allSelected={isAllPaginatedSelected}
+          hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
           onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -1606,10 +1606,6 @@ export function WindsurfAccountsPage() {
             )}
             {addTab === 'import' && (
               <div className="add-section">
-                <p className="section-desc">{t('windsurf.import.localDesc', '支持从本机 Windsurf 客户端或 JSON 文件导入账号数据。')}</p>
-                <button className="btn btn-secondary btn-full" onClick={() => handleImportFromLocal?.()} disabled={importing}>
-                  {importing ? <RefreshCw size={16} className="loading-spinner" /> : <Database size={16} />}{t('windsurf.import.localClient', '从本机 Windsurf 导入')}</button>
-                <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>{t('common.shared.import.orJson', '或从 JSON 文件导入')}</div>
                 <input ref={importFileInputRef} type="file" accept="application/json" style={{ display: 'none' }}
                   onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; void handleImportJsonFile(file); }} />
                 <button className="btn btn-primary btn-full" onClick={handlePickImportFile} disabled={importing}>

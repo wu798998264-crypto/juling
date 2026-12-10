@@ -28,9 +28,6 @@ export async function importT3codeFromFile(path: string): Promise<T3CodeAccount[
   return await invoke('import_t3code_from_file', { path });
 }
 
-export async function importT3codeFromLocal(): Promise<T3CodeAccount[]> {
-  return await invoke('import_t3code_from_local');
-}
 
 export async function importT3codeToken(
   token: string,

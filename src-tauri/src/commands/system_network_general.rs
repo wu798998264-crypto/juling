@@ -341,7 +341,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         floating_card_background_opacity: config::normalize_floating_card_background_opacity(user_config.floating_card_background_opacity),
         app_auto_launch_enabled,
         token_keeper_enabled: user_config.token_keeper_enabled,
-        auto_import_from_local_enabled: user_config.auto_import_from_local_enabled,
         antigravity_startup_wakeup_enabled: user_config.antigravity_startup_wakeup_enabled,
         antigravity_startup_wakeup_delay_seconds: sanitize_startup_wakeup_delay_seconds(
             user_config.antigravity_startup_wakeup_delay_seconds,
@@ -572,7 +571,6 @@ pub fn patch_general_config(
 
     let mut language_changed = false;
     let mut token_keeper_enabled_changed = false;
-    let mut auto_import_from_local_enabled_changed = false;
     let mut floating_always_on_top_changed = false;
     let mut tray_visibility_changed = false;
     #[cfg(target_os = "macos")]
@@ -583,7 +581,6 @@ pub fn patch_general_config(
     let patch_result = config::patch_user_config(|current| {
         let previous_language = current.language.clone();
         let previous_token_keeper_enabled = current.token_keeper_enabled;
-        let previous_auto_import_from_local_enabled = current.auto_import_from_local_enabled;
         let previous_floating_always_on_top = current.floating_card_always_on_top;
         let previous_show_tray_icon = current.show_tray_icon;
         #[cfg(target_os = "macos")]
@@ -603,8 +600,6 @@ pub fn patch_general_config(
         language_changed = previous_language != current.language;
         token_keeper_enabled_changed =
             previous_token_keeper_enabled != current.token_keeper_enabled;
-        auto_import_from_local_enabled_changed =
-            previous_auto_import_from_local_enabled != current.auto_import_from_local_enabled;
         floating_always_on_top_changed =
             previous_floating_always_on_top != current.floating_card_always_on_top;
         tray_visibility_changed = previous_show_tray_icon != current.show_tray_icon;
@@ -645,12 +640,6 @@ pub fn patch_general_config(
         modules::provider_token_keeper::notify_config_changed(
             app.clone(),
             new_config.token_keeper_enabled,
-        );
-    }
-
-    if auto_import_from_local_enabled_changed {
-        modules::auto_local_import::notify_config_changed(
-            new_config.auto_import_from_local_enabled,
         );
     }
 
@@ -707,14 +696,6 @@ pub fn patch_general_config(
         crate::apply_tray_visibility(&app, new_config.show_tray_icon)?;
     }
     Ok(())
-}
-
-/// 立即扫描并导入本机当前登录账号（开启「本机账号自动导入」后调用）。
-#[tauri::command]
-pub async fn scan_auto_local_import(
-    app: tauri::AppHandle,
-) -> Result<modules::auto_local_import::AutoLocalImportScanResult, String> {
-    modules::auto_local_import::scan_now(app).await
 }
 
 // --- Codex SSH sync (#1404 vertical slice) ---

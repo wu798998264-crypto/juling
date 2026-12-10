@@ -29,15 +29,6 @@ pub async fn import_workbuddy_ai_from_json(
 }
 
 #[tauri::command]
-pub async fn import_workbuddy_ai_from_local(
-    app: tauri::AppHandle,
-) -> Result<Vec<WorkbuddyAccount>, String> {
-    let saved = blocking(account::import_local).await?;
-    queue_credit_refresh(app, &saved);
-    Ok(vec![saved])
-}
-
-#[tauri::command]
 pub async fn export_workbuddy_ai_accounts(account_ids: Vec<String>) -> Result<String, String> {
     blocking(move || {
         let accounts = account_ids

@@ -34,30 +34,6 @@ pub fn import_trae_from_json(json_content: String) -> Result<Vec<TraeAccount>, S
 }
 
 #[tauri::command]
-pub async fn import_trae_from_local(
-    app: AppHandle,
-    platform_id: Option<String>,
-) -> Result<Vec<TraeAccount>, String> {
-    let platform = trae_account::TraePlatformKind::parse(platform_id.as_deref())?;
-    match trae_account::import_from_local_for_platform(platform)? {
-        Some(mut account) => {
-            match trae_account::refresh_account_async(account.id.as_str()).await {
-                Ok(refreshed) => account = refreshed,
-                Err(err) => {
-                    logger::log_warn(&format!(
-                        "[Trae Import] 本地导入后自动刷新配额失败: {}",
-                        err
-                    ));
-                }
-            }
-            let _ = crate::modules::tray::update_tray_menu(&app);
-            Ok(vec![account])
-        }
-        None => Err(format!("未找到本地 {} 登录信息", platform.display_name())),
-    }
-}
-
-#[tauri::command]
 pub async fn trae_oauth_login_start(
     platform_id: Option<String>,
 ) -> Result<TraeOAuthStartResponse, String> {

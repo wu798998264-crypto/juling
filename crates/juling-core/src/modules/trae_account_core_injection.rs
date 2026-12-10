@@ -570,35 +570,10 @@ pub(crate) fn resolve_current_account_id_for_platform(
     accounts: &[TraeAccount],
     platform: TraePlatformKind,
 ) -> Option<String> {
-    let payload = read_local_trae_auth_for_platform(platform).ok()??;
-    let normalized_user_id = normalize_non_empty(payload.user_id.as_deref());
-    let normalized_email = normalize_email(Some(payload.email.as_str()));
-
-    accounts
-        .iter()
-        .find(|account| {
-            if resolve_account_platform_kind(account) != platform {
-                return false;
-            }
-
-            if let (Some(existing), Some(incoming)) = (
-                normalize_non_empty(account.user_id.as_deref()),
-                normalized_user_id.clone(),
-            ) {
-                if existing == incoming {
-                    return true;
-                }
-            }
-
-            if let (Some(existing), Some(incoming)) = (
-                normalize_email(Some(account.email.as_str())),
-                normalized_email.clone(),
-            ) {
-                return existing == incoming;
-            }
-
-            false
-        })
+    let bound = crate::modules::trae_instance::load_default_settings_for_platform(platform)
+        .ok()?.bind_account_id?;
+    accounts.iter()
+        .find(|account| account.id == bound && resolve_account_platform_kind(account) == platform)
         .map(|account| account.id.clone())
 }
 

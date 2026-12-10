@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { CODEX_PELICAN_MAX_PROMPT_LENGTH } from '../types/codexPelican';
 import { ALL_PLATFORM_IDS, type PlatformId } from '../types/platform';
 import {
   CODEX_API_STATS_RANGE_STORAGE_KEY,
@@ -49,7 +50,13 @@ type SettingSpec = {
   portable?: false;
 };
 
+export const CODEX_PELICAN_PINNED_PROMPT_KEY = 'agtools.codex.pelican.pinned_prompt.v1';
+
 const settings = {
+  [CODEX_PELICAN_PINNED_PROMPT_KEY]: {
+    valid: value => value === '' || (value.length <= CODEX_PELICAN_MAX_PROMPT_LENGTH && value.trim().length > 0),
+    portable: false,
+  },
   [FLOATING_CARD_PLATFORM_STORAGE_KEY]: {
     valid: (value: string) => ALL_PLATFORM_IDS.includes(value as PlatformId),
     portable: false,

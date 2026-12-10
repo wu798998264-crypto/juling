@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use base64::{engine::general_purpose, Engine as _};
-use rusqlite::Connection;
 
 use crate::models::{DefaultInstanceSettings, InstanceProfileView};
 use crate::modules;
@@ -14,67 +12,10 @@ fn is_profile_initialized(user_data_dir: &str) -> bool {
 
 fn resolve_default_account_id(settings: &DefaultInstanceSettings) -> Option<String> {
     if settings.follow_local_account {
-        resolve_local_account_id().or_else(|| modules::get_current_account_id().ok().flatten())
+        modules::get_current_account_id().ok().flatten()
     } else {
         settings.bind_account_id.clone()
     }
-}
-
-fn resolve_local_account_id() -> Option<String> {
-    #[cfg(target_os = "windows")]
-    {
-        use modules::antigravity_legacy_instance::{resolve_auth_mode, AntigravityDesktopAuthMode};
-        match resolve_auth_mode() {
-            AntigravityDesktopAuthMode::SystemCredential => {
-                if let Ok(Some(system_credential)) =
-                    modules::antigravity_credential::read_antigravity_system_credential()
-                {
-                    if let Ok(accounts) = modules::list_accounts() {
-                        for account in accounts {
-                            if account.token.refresh_token == system_credential.refresh_token {
-                                return Some(account.id);
-                            }
-                        }
-                    }
-                }
-                None
-            }
-            AntigravityDesktopAuthMode::LegacyStateDb => resolve_local_account_id_from_db(),
-        }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        resolve_local_account_id_from_db()
-    }
-}
-
-fn resolve_local_account_id_from_db() -> Option<String> {
-    let default_dir = modules::antigravity_legacy_instance::get_default_user_data_dir().ok()?;
-    let db_path = default_dir
-        .join("User")
-        .join("globalStorage")
-        .join("state.vscdb");
-    let conn = Connection::open(&db_path).ok()?;
-    let state_data: String = conn
-        .query_row(
-            "SELECT value FROM ItemTable WHERE key = ?",
-            ["antigravityUnifiedStateSync.oauthToken"],
-            |row| row.get(0),
-        )
-        .ok()?;
-
-    let blob = general_purpose::STANDARD.decode(&state_data).ok()?;
-    let local_refresh_token =
-        match crate::utils::protobuf::extract_refresh_token_from_unified_oauth_token(&blob) {
-            Some(token) if !token.is_empty() => token,
-            _ => return None,
-        };
-
-    let accounts = modules::list_accounts().ok()?;
-    accounts
-        .into_iter()
-        .find(|account| account.token.refresh_token == local_refresh_token)
-        .map(|account| account.id)
 }
 
 #[tauri::command]

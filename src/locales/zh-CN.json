@@ -190,7 +190,11 @@
     "providerModelMismatch": "模型不一致：请求 {{requested}}，返回 {{responded}}。",
     "providerSearch": "搜索供应商或 Key 名称",
     "providerEmpty": "没有匹配的供应商",
-    "providerClear": "清空选择"
+    "providerClear": "清空选择",
+    "savePromptFailed": "自定义题目保存失败，请重试。",
+    "unpinPrompt": "取消固定题目",
+    "replacePinnedPrompt": "替换已固定题目",
+    "pinPrompt": "固定自定义题目"
   },
   "common": {
     "automation": {
@@ -395,7 +399,9 @@
       "count": "{{count}} 个账号",
       "exportHint": "导出为可重新导入的 JSON 文件，包含账号凭据，请妥善保管。取消保存或导出失败时不会删除账号。",
       "exported": "账号已导出。",
-      "confirmTitle": "永久移除账号？"
+      "confirmTitle": "永久移除账号？",
+      "allPlans": "全部套餐",
+      "matchCount": "显示 {{visible}} / 共 {{total}} 个账号"
     },
     "requestProxy": {
       "value": "代理：{{name}}",
@@ -1787,16 +1793,8 @@
       "antigravityLaunchOnSwitchDesc": "关闭后切号只写入 Antigravity 默认账号数据，不会关闭、启动或重启应用。",
       "tokenKeeper": "后台授权保活",
       "tokenKeeperDesc": "仅在授权快过期时分批刷新账号 Token，降低大量账号场景下的后台请求压力。",
-      "autoImportFromLocal": "本机账号自动导入",
-      "autoImportFromLocalDesc": "开启后会立即扫描本机客户端登录状态并导入当前账号；之后当官方客户端更换登录时自动导入。首次可能弹出系统钥匙串授权，请选择「始终允许」。",
       "reducedMotion": "减少动画",
       "reducedMotionDesc": "降低页面淡入、弹层过渡、阴影、模糊和平滑滚动，仅保留必要加载反馈",
-      "autoImportFromLocalScanning": "正在扫描本机账号，可随时关闭…",
-      "autoImportFromLocalScanDone": "扫描完成：发现 {{scanned}} 个本机登录，已导入 {{imported}} 个",
-      "autoImportFromLocalScanEmpty": "扫描完成：未发现可导入的本机登录",
-      "autoImportFromLocalScanPartial": "扫描完成：未成功导入，部分平台失败，可到账号页手动导入",
-      "autoImportFromLocalScanFailed": "扫描失败：{{error}}",
-      "autoImportFromLocalScanCancelled": "已关闭，后台扫描将忽略结果",
       "startupPage": "启动默认页",
       "startupPageDesc": "应用冷启动时打开的页面；选“记住上次”则恢复上次离开时的页面",
       "startupPageLast": "记住上次",
@@ -9982,5 +9980,10 @@
         "description": "向 T3 Connect 中继发送项目名、对话标题、模型名和任务状态。关闭后，手机锁屏动态和离线通知会停用。"
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "未缓存输入",
+    "other": "其他",
+    "tokensByType": "按类型分布"
   }
 }

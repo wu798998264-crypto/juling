@@ -49,7 +49,9 @@ pub fn prepare_account_switch(
             .filter(|value| !value.is_empty())
             .ok_or("目标 WorkBuddy 账号缺少 UID，无法共享本地会话")?;
 
-        if let Some(current) = workbuddy_account::import_payload_from_local_prepared()? {
+        if let Some(current) = crate::modules::provider_current_state::get_current_account_id("workbuddy")?
+            .and_then(|id| workbuddy_account::load_account(&id))
+        {
             let source_uid = current
                 .uid
                 .as_deref()

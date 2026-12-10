@@ -166,7 +166,6 @@ export function GrokAccountsPage() {
     },
     dataService: {
       importFromJson: grokService.importGrokFromJson,
-      importFromLocal: grokService.importGrokFromLocal,
       exportAccounts: grokService.exportGrokAccounts,
       injectToVSCode: grokService.switchGrokAccount,
       addWithToken: (apiKey) =>

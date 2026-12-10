@@ -160,25 +160,9 @@ fn read_cli_oauth_before_refresh_blocking(
             }
         }
     };
-    let default_is_bound = match crate::modules::claude_instance::load_instance_store() {
-        Ok(store) => {
-            let dirs = bound_cli_config_dirs(&store, account_id, default_dir.clone());
-            for config_dir in &dirs {
-                read_source(config_dir, CliCredentialSource::BoundInstance);
-            }
-            default_dir.as_ref().is_some_and(|dir| dirs.contains(dir))
-        }
-        Err(error) => {
-            logger::log_warn(&format!(
-                "[Claude CLI] 刷新前读取实例配置失败: account_id={}, error={error}",
-                account_id
-            ));
-            false
-        }
-    };
-    // The official CLI can rotate its credentials without a Juling instance binding.
-    if let Some(config_dir) = default_dir.as_deref().filter(|_| !default_is_bound) {
-        read_source(config_dir, CliCredentialSource::DefaultCli);
+    let store = crate::modules::claude_instance::load_instance_store()?;
+    for config_dir in bound_cli_config_dirs(&store, account_id, default_dir) {
+        read_source(&config_dir, CliCredentialSource::BoundInstance);
     }
     load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())
 }

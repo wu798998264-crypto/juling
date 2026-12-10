@@ -346,6 +346,8 @@ fn apply_startup_minimized(app: &tauri::AppHandle) {
         (window.minimize(), "最小化")
     };
 
+    #[cfg(target_os = "windows")]
+    modules::process_memory::sync_main_webview_memory_target(app);
     match result {
         Ok(()) => logger::log_info(&format!("[Window] 启动后已自动{}主窗口", action_label)),
         Err(err) => logger::log_warn(&format!("[Window] 启动后自动最小化失败: {}", err)),
@@ -692,7 +694,6 @@ pub fn run() {
             }
 
             modules::provider_token_keeper::ensure_started(app.handle().clone());
-            modules::auto_local_import::ensure_started(app.handle().clone());
             // 官方客户端临时登录会留下一次性 profile，成功/失败/取消都会清理；
             // 这里额外启动巡检，兜住异常退出后残留的临时目录与钥匙串条目。
             modules::codex_temp_login::ensure_cleanup_loop_started();
@@ -901,6 +902,8 @@ pub fn run() {
                                 err
                             ));
                             let _ = window.hide();
+                            #[cfg(target_os = "windows")]
+                            modules::process_memory::sync_main_webview_memory_target(window.app_handle());
                             modules::process_memory::trim_idle_process_memory();
                         } else {
                             info!("[Window] 窗口已关闭到托盘");
@@ -918,8 +921,16 @@ pub fn run() {
                     }
                 }
             }
+            #[cfg(target_os = "windows")]
+            WindowEvent::Focused(true) if window.label() == "main" => {
+                modules::process_memory::sync_main_webview_memory_target(window.app_handle());
+            }
             WindowEvent::Resized(_) | WindowEvent::Moved(_) => {
                 if window.label() == "main" {
+                    #[cfg(target_os = "windows")]
+                    if matches!(event, WindowEvent::Resized(_)) {
+                        modules::process_memory::sync_main_webview_memory_target(window.app_handle());
+                    }
                     modules::main_window_state::capture_and_save_from_window_handle_debounced(
                         window,
                     );
@@ -973,7 +984,6 @@ pub fn run() {
             commands::account::load_platform_account_groups,
             commands::account::save_platform_account_groups,
             commands::account::sync_current_from_client,
-            commands::account::sync_from_extension,
             // Device Commands
             // OAuth Commands
             commands::oauth::start_oauth_login,
@@ -982,8 +992,6 @@ pub fn run() {
             commands::oauth::submit_oauth_callback_url,
             commands::oauth::cancel_oauth_login,
             // Import/Export Commands
-            commands::import::import_from_old_tools,
-            commands::import::import_from_local,
             commands::import::import_from_json,
             commands::import::import_from_files,
             commands::import::export_accounts,
@@ -1008,7 +1016,6 @@ pub fn run() {
             commands::claude::claude_oauth_login_start,
             commands::claude::claude_oauth_login_complete,
             commands::claude::claude_oauth_login_cancel,
-            commands::claude::import_claude_cli_from_local,
             commands::claude::claude_desktop_login_start,
             commands::claude::claude_desktop_login_complete,
             commands::claude::claude_desktop_login_cancel,
@@ -1091,7 +1098,6 @@ pub fn run() {
             commands::system::get_general_config,
             commands::system::get_available_terminals,
             commands::system::patch_general_config,
-            commands::system::scan_auto_local_import,
             commands::system::codex_ssh_list_servers,
             commands::system::codex_ssh_upsert_server,
             commands::system::codex_ssh_delete_server,
@@ -1242,7 +1248,6 @@ pub fn run() {
             commands::codex::retry_failed_codex_batch_delete,
             commands::codex::clear_codex_batch_delete,
             commands::codex::import_codex_access_token_account,
-            commands::codex::import_codex_from_local,
             commands::codex::start_codex_temp_login,
             commands::codex::cancel_codex_temp_login,
             commands::codex::retry_codex_temp_login_import,
@@ -1469,7 +1474,6 @@ pub fn run() {
             commands::github_copilot::delete_github_copilot_account,
             commands::github_copilot::delete_github_copilot_accounts,
             commands::github_copilot::import_github_copilot_from_json,
-            commands::github_copilot::import_github_copilot_from_local,
             commands::github_copilot::export_github_copilot_accounts,
             commands::github_copilot::refresh_github_copilot_token,
             commands::github_copilot::refresh_all_github_copilot_tokens,
@@ -1495,7 +1499,6 @@ pub fn run() {
             commands::windsurf::delete_windsurf_account,
             commands::windsurf::delete_windsurf_accounts,
             commands::windsurf::import_windsurf_from_json,
-            commands::windsurf::import_windsurf_from_local,
             commands::windsurf::export_windsurf_accounts,
             commands::windsurf::refresh_windsurf_token,
             commands::windsurf::refresh_all_windsurf_tokens,
@@ -1514,7 +1517,6 @@ pub fn run() {
             commands::kiro::delete_kiro_account,
             commands::kiro::delete_kiro_accounts,
             commands::kiro::import_kiro_from_json,
-            commands::kiro::import_kiro_from_local,
             commands::kiro::export_kiro_accounts,
             commands::kiro::refresh_kiro_token,
             commands::kiro::refresh_all_kiro_tokens,
@@ -1531,7 +1533,6 @@ pub fn run() {
             commands::codebuddy::delete_codebuddy_account,
             commands::codebuddy::delete_codebuddy_accounts,
             commands::codebuddy::import_codebuddy_from_json,
-            commands::codebuddy::import_codebuddy_from_local,
             commands::codebuddy::export_codebuddy_accounts,
             commands::codebuddy::refresh_codebuddy_token,
             commands::codebuddy::refresh_all_codebuddy_tokens,
@@ -1564,7 +1565,6 @@ pub fn run() {
             commands::codebuddy_cn::delete_codebuddy_cn_account,
             commands::codebuddy_cn::delete_codebuddy_cn_accounts,
             commands::codebuddy_cn::import_codebuddy_cn_from_json,
-            commands::codebuddy_cn::import_codebuddy_cn_from_local,
             commands::codebuddy_cn::export_codebuddy_cn_accounts,
             commands::codebuddy_cn::refresh_codebuddy_cn_token,
             commands::codebuddy_cn::refresh_all_codebuddy_cn_tokens,
@@ -1580,7 +1580,6 @@ pub fn run() {
             commands::workbuddy_ai::list_workbuddy_ai_accounts,
             commands::workbuddy_ai::delete_workbuddy_ai_accounts,
             commands::workbuddy_ai::import_workbuddy_ai_from_json,
-            commands::workbuddy_ai::import_workbuddy_ai_from_local,
             commands::workbuddy_ai::export_workbuddy_ai_accounts,
             commands::workbuddy_ai::workbuddy_ai_oauth_login_start,
             commands::workbuddy_ai::workbuddy_ai_oauth_login_complete,
@@ -1597,7 +1596,6 @@ pub fn run() {
             commands::workbuddy::delete_workbuddy_account,
             commands::workbuddy::delete_workbuddy_accounts,
             commands::workbuddy::import_workbuddy_from_json,
-            commands::workbuddy::import_workbuddy_from_local,
             commands::workbuddy::export_workbuddy_accounts,
             commands::workbuddy::refresh_workbuddy_token,
             commands::workbuddy::refresh_all_workbuddy_tokens,
@@ -1632,7 +1630,6 @@ pub fn run() {
             commands::minimax_code::delete_minimax_code_account,
             commands::minimax_code::delete_minimax_code_accounts,
             commands::minimax_code::import_minimax_code_from_json,
-            commands::minimax_code::import_minimax_code_from_local,
             commands::minimax_code::export_minimax_code_accounts,
             commands::minimax_code::refresh_minimax_code_token,
             commands::minimax_code::refresh_all_minimax_code_tokens,
@@ -1699,7 +1696,6 @@ pub fn run() {
             commands::qoder::delete_qoder_account,
             commands::qoder::delete_qoder_accounts,
             commands::qoder::import_qoder_from_json,
-            commands::qoder::import_qoder_from_local,
             commands::qoder::qoder_oauth_login_start,
             commands::qoder::qoder_oauth_login_peek,
             commands::qoder::qoder_oauth_login_complete,
@@ -1715,7 +1711,6 @@ pub fn run() {
             commands::zed::delete_zed_account,
             commands::zed::delete_zed_accounts,
             commands::zed::import_zed_from_json,
-            commands::zed::import_zed_from_local,
             commands::zed::export_zed_accounts,
             commands::zed::refresh_zed_token,
             commands::zed::refresh_all_zed_tokens,
@@ -1738,7 +1733,6 @@ pub fn run() {
             commands::zcode::delete_zcode_accounts,
             commands::zcode::import_zcode_from_json,
             commands::zcode::import_zcode_from_file,
-            commands::zcode::import_zcode_from_local,
             commands::zcode::import_zcode_api_key,
             commands::zcode::export_zcode_accounts,
             commands::zcode::zcode_oauth_login_start,
@@ -1769,7 +1763,6 @@ pub fn run() {
             commands::t3code::delete_t3code_accounts,
             commands::t3code::import_t3code_from_json,
             commands::t3code::import_t3code_from_file,
-            commands::t3code::import_t3code_from_local,
             commands::t3code::import_t3code_token,
             commands::t3code::export_t3code_accounts,
             commands::t3code::refresh_t3code_account,
@@ -1818,7 +1811,6 @@ pub fn run() {
             commands::trae::delete_trae_account,
             commands::trae::delete_trae_accounts,
             commands::trae::import_trae_from_json,
-            commands::trae::import_trae_from_local,
             commands::trae::trae_oauth_login_start,
             commands::trae::trae_oauth_login_complete,
             commands::trae::trae_oauth_submit_callback_url,
@@ -1855,7 +1847,6 @@ pub fn run() {
             commands::cursor::delete_cursor_account,
             commands::cursor::delete_cursor_accounts,
             commands::cursor::import_cursor_from_json,
-            commands::cursor::import_cursor_from_local,
             commands::cursor::export_cursor_accounts,
             commands::cursor::refresh_cursor_token,
             commands::cursor::refresh_all_cursor_tokens,
@@ -1876,7 +1867,6 @@ pub fn run() {
             commands::grok::delete_grok_accounts,
             commands::grok::import_grok_from_json,
             commands::grok::add_grok_account_with_api_key,
-            commands::grok::import_grok_from_local,
             commands::grok::export_grok_accounts,
             commands::grok::grok_oauth_login_start,
             commands::grok::grok_oauth_login_complete,

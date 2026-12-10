@@ -190,7 +190,11 @@
     "providerModelMismatch": "モデル不一致：要求 {{requested}}、応答 {{responded}}。",
     "providerSearch": "プロバイダーやキー名を検索",
     "providerEmpty": "一致するプロバイダーがありません",
-    "providerClear": "選択を解除"
+    "providerClear": "選択を解除",
+    "savePromptFailed": "カスタム問題を保存できませんでした。もう一度お試しください。",
+    "unpinPrompt": "問題の固定を解除",
+    "replacePinnedPrompt": "固定した問題を置き換える",
+    "pinPrompt": "カスタム問題を固定"
   },
   "common": {
     "collapseAll": "すべて折りたたむ",
@@ -379,7 +383,9 @@
       "count": "{{count}} 件",
       "exportHint": "再インポート可能な JSON ファイルを出力します。アカウントの認証情報を含むため、安全に保管してください。保存をキャンセルした場合や出力に失敗した場合、アカウントは削除されません。",
       "exported": "アカウントを出力しました。",
-      "confirmTitle": "アカウントを完全に削除しますか？"
+      "confirmTitle": "アカウントを完全に削除しますか？",
+      "allPlans": "すべてのプラン",
+      "matchCount": "{{total}} 件中 {{visible}} 件を表示"
     },
     "requestProxy": {
       "value": "プロキシ：{{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN 起動パス",
       "reducedMotion": "アニメ軽減",
       "reducedMotionDesc": "フェード・モーダル遷移・影・ぼかし・スムーズスクロールを抑え、必要な読み込み表示のみ残します",
-      "autoImportFromLocal": "ローカルアカウント自動取り込み",
-      "autoImportFromLocalDesc": "有効にすると本機クライアントのログインを即時取り込み、以降は公式クライアントのログイン変更時に自動取り込みます。初回はキーチェーン許可が必要な場合があります。",
-      "autoImportFromLocalScanning": "ローカルアカウントをスキャン中…いつでもオフにできます",
-      "autoImportFromLocalScanDone": "完了：{{scanned}} 件検出、{{imported}} 件取り込み",
-      "autoImportFromLocalScanEmpty": "完了：取り込めるログインがありません",
-      "autoImportFromLocalScanPartial": "完了：一部失敗。アカウントページから手動取り込みできます",
-      "autoImportFromLocalScanFailed": "スキャン失敗：{{error}}",
-      "autoImportFromLocalScanCancelled": "オフにしました。進行中のスキャン結果は無視されます",
       "startupPage": "起動ページ",
       "startupPageDesc": "コールドスタート時に開くページ。「前回を記憶」で前回のページを復元します。",
       "startupPageLast": "前回を記憶",
@@ -9982,5 +9980,10 @@
         "description": "プロジェクト名、会話タイトル、モデル名、タスクの状態を T3 Connect に送信します。オフにすると、スマートフォンのライブアクティビティとオフライン通知が停止します。"
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "非キャッシュ入力",
+    "other": "その他",
+    "tokensByType": "種別ごとのトークン"
   }
 }

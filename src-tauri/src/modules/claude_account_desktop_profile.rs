@@ -553,141 +553,6 @@ fn read_desktop_auth_cookie_export(
     })
 }
 
-#[cfg(target_os = "macos")]
-fn read_claude_safe_storage_password() -> Result<String, String> {
-    for account in ["Claude", "Claude Key"] {
-        let output = std::process::Command::new("security")
-            .args([
-                "find-generic-password",
-                "-a",
-                account,
-                "-s",
-                "Claude Safe Storage",
-                "-w",
-            ])
-            .output()
-            .map_err(|e| format!("读取 Claude Safe Storage Keychain 失败: {}", e))?;
-        if output.status.success() {
-            let password = String::from_utf8_lossy(&output.stdout)
-                .trim_end_matches(['\r', '\n'])
-                .to_string();
-            if !password.is_empty() {
-                return Ok(password);
-            }
-        }
-    }
-    Err("未找到 Claude Safe Storage Keychain 密钥，无法解密 Claude Cookies。".to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn decrypt_chromium_v10_cookie(
-    host_key: &str,
-    encrypted_value: &[u8],
-    password: &str,
-) -> Result<String, String> {
-    const V10_PREFIX: &[u8] = b"v10";
-    if !encrypted_value.starts_with(V10_PREFIX) {
-        return Err("Claude Cookie 使用了暂不支持的加密格式。".to_string());
-    }
-    let mut key = [0u8; 16];
-    pbkdf2_hmac::<Sha1>(password.as_bytes(), b"saltysalt", 1003, &mut key);
-    let iv = [0x20u8; 16];
-    let mut buffer = encrypted_value[V10_PREFIX.len()..].to_vec();
-    let cipher = Aes128CbcDec::new_from_slices(&key, &iv)
-        .map_err(|e| format!("初始化 Claude Cookie 解密器失败: {}", e))?;
-    let mut plaintext = cipher
-        .decrypt_padded_mut::<Pkcs7>(&mut buffer)
-        .map_err(|e| format!("解密 Claude Cookie 失败: {}", e))?
-        .to_vec();
-
-    // Chromium DB schema >= 24 prefixes encrypted cookie plaintext with SHA256(host_key).
-    let host_digest = Sha256::digest(host_key.as_bytes());
-    if plaintext.len() > 32 && plaintext[..32] == host_digest[..] {
-        plaintext = plaintext[32..].to_vec();
-    }
-
-    if plaintext.iter().any(|byte| !(0x20..=0x7e).contains(byte)) {
-        return Err("解密后的 Claude Cookie 含有非法字符。".to_string());
-    }
-    String::from_utf8(plaintext).map_err(|e| format!("解析 Claude Cookie 失败: {}", e))
-}
-
-#[cfg(target_os = "macos")]
-fn read_decrypted_desktop_cookie_export(
-    profile_dir: &Path,
-) -> Result<ClaudeDesktopAuthCookieExport, String> {
-    let cookies_path = desktop_cookies_path(profile_dir);
-    if !cookies_path.exists() {
-        return Err(format!("Claude Cookies 不存在: {}", cookies_path.display()));
-    }
-    let password = read_claude_safe_storage_password()?;
-    let conn = open_desktop_cookie_snapshot(&cookies_path).map_err(|e| {
-        format!(
-            "读取 Claude Cookies 失败: path={}, error={}",
-            cookies_path.display(),
-            e
-        )
-    })?;
-    let mut stmt = conn
-        .prepare(
-            "select host_key, path, name, value, encrypted_value, expires_utc, is_secure, is_httponly \
-             from cookies \
-             where (host_key like '%claude.ai' or host_key like '%claude.com') \
-             and (length(value) > 0 or length(encrypted_value) > 0)",
-        )
-        .map_err(|e| format!("查询 Claude Cookies 失败: {}", e))?;
-    let rows = stmt
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, String>(2)?,
-                row.get::<_, String>(3)?,
-                row.get::<_, Vec<u8>>(4)?,
-                row.get::<_, i64>(5)?,
-                row.get::<_, i64>(6)?,
-                row.get::<_, i64>(7)?,
-            ))
-        })
-        .map_err(|e| format!("读取 Claude Cookies 失败: {}", e))?;
-
-    let mut cookies = Vec::new();
-    for row in rows {
-        let (domain, path, name, value, encrypted_value, expires_utc, is_secure, is_httponly) =
-            row.map_err(|e| format!("读取 Claude Cookie 行失败: {}", e))?;
-        if !is_claude_cookie_domain(&domain) {
-            continue;
-        }
-        let cookie_value = if !value.is_empty() {
-            value
-        } else if !encrypted_value.is_empty() {
-            decrypt_chromium_v10_cookie(&domain, &encrypted_value, &password)?
-        } else {
-            String::new()
-        };
-        if cookie_value.is_empty() {
-            continue;
-        }
-        cookies.push(ClaudeDesktopAuthCookie {
-            name,
-            value: cookie_value,
-            domain,
-            path,
-            secure: is_secure != 0,
-            http_only: is_httponly != 0,
-            expiration_date: chromium_cookie_expires_utc_to_unix_ms(expires_utc)
-                .map(|ms| ms as f64 / 1000.0),
-            same_site: None,
-        });
-    }
-    let export = ClaudeDesktopAuthCookieExport {
-        cookies,
-        web_profile: None,
-    };
-    ensure_desktop_auth_export_logged_in(&export)?;
-    Ok(export)
-}
-
 fn is_claude_cookie_domain(domain: &str) -> bool {
     let domain = domain.trim().trim_start_matches('.').to_ascii_lowercase();
     domain == "claude.ai"
@@ -944,59 +809,7 @@ where
     }
 }
 
-fn write_desktop_cookie_probe_file(
-    path: &Path,
-    export: &ClaudeDesktopAuthCookieExport,
-) -> Result<(), String> {
-    let content = serde_json::to_string_pretty(export)
-        .map_err(|e| format!("序列化 Claude Cookie 探测文件失败: {}", e))?;
-    atomic_write::write_string_atomic(path, &content)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
-    }
-    Ok(())
-}
-
-#[cfg(target_os = "macos")]
-fn probe_desktop_web_profile_with_decrypted_cookies(profile_dir: &Path) -> Result<Value, String> {
-    let cookie_export = read_decrypted_desktop_cookie_export(profile_dir)?;
-    let probe_root = get_desktop_login_root_dir()?
-        .join(format!("cookie_probe_{}", generate_random_url_token(18)));
-    let user_data_dir = probe_root.join("profile");
-    let status_file = user_data_dir.join(CLAUDE_DESKTOP_AUTH_STATUS_FILE);
-    let export_file = user_data_dir.join(CLAUDE_DESKTOP_AUTH_EXPORT_FILE);
-    let cookie_file = probe_root.join(CLAUDE_DESKTOP_COOKIE_EXPORT_FILE);
-    fs::create_dir_all(&user_data_dir)
-        .map_err(|e| format!("创建 Claude Cookie 探测目录失败: {}", e))?;
-    let result = (|| {
-        write_desktop_cookie_probe_file(&cookie_file, &cookie_export)?;
-        let helper_pid = launch_platform_desktop_auth_helper_with_args(
-            &user_data_dir,
-            &status_file,
-            &export_file,
-            "cookie_probe",
-            &[("--cookie-file", cookie_file.as_path())],
-        )?;
-        let result = wait_for_desktop_web_profile_export(&user_data_dir, Duration::from_secs(24))
-            .and_then(|export| {
-                export
-                    .web_profile
-                    .ok_or_else(|| "Claude 资料接口未返回数据".to_string())
-            });
-        terminate_desktop_auth_helper(Some(helper_pid));
-        result
-    })();
-    let _ = remove_path_if_exists(&probe_root);
-    result
-}
-
-#[cfg(not(target_os = "macos"))]
-fn probe_desktop_web_profile_with_decrypted_cookies(_profile_dir: &Path) -> Result<Value, String> {
-    Err("当前平台不支持解密 Claude Cookies。".to_string())
-}
-
+#[cfg(test)]
 fn stage_desktop_web_probe(profile_dir: &Path) -> Result<tempfile::TempDir, String> {
     let staged = tempfile::Builder::new()
         .prefix("juling-claude-probe-")
@@ -1025,74 +838,18 @@ fn stage_desktop_web_probe(profile_dir: &Path) -> Result<tempfile::TempDir, Stri
 }
 
 fn probe_desktop_web_profile(profile_dir: &Path) -> Result<Value, String> {
-    ensure_desktop_profile_logged_in(profile_dir)?;
-    let result = (|| {
-        // Chromium may refresh or replace cookies on startup. Keep its writes and
-        // the probe's status/export files away from the saved sign-in snapshot.
-        let staged = stage_desktop_web_probe(profile_dir)?;
-        let status_file = staged.path().join(CLAUDE_DESKTOP_AUTH_STATUS_FILE);
-        let export_file = desktop_auth_export_path(staged.path());
-        let helper_pid =
-            launch_platform_desktop_auth_helper(staged.path(), &status_file, &export_file, "probe")?;
-        let result = wait_for_desktop_web_profile_export(staged.path(), Duration::from_secs(18))
-            .and_then(|export| {
-                export
-                    .web_profile
-                    .ok_or_else(|| "Claude 资料接口未返回数据".to_string())
-            });
-        terminate_desktop_auth_helper(Some(helper_pid));
-        result
-    })();
-    match result {
-        Ok(profile)
-            if desktop_web_usage_to_quota(&profile).is_some()
-                || !desktop_web_profile_has_usage_error(&profile) =>
-        {
-            Ok(profile)
-        }
-        Ok(profile) => match probe_desktop_web_profile_with_decrypted_cookies(profile_dir) {
-            Ok(fallback) => Ok(fallback),
-            Err(error) => {
-                logger::log_warn(&format!(
-                    "[Claude] Cookie 页面上下文刷新失败，保留原始资料结果: {}",
-                    error
-                ));
-                Ok(profile)
-            }
-        },
-        Err(error) => match probe_desktop_web_profile_with_decrypted_cookies(profile_dir) {
-            Ok(fallback) => Ok(fallback),
-            Err(fallback_error) => Err(format!(
-                "{}；Cookie 页面上下文刷新也失败: {}",
-                error, fallback_error
-            )),
-        },
-    }
+    read_desktop_cookie_export_for_silent_refresh(profile_dir)?
+        .web_profile
+        .ok_or_else(|| "请通过官方登录重新授权以更新账号资料".to_string())
 }
 
 fn read_desktop_cookie_export_for_silent_refresh(
     profile_dir: &Path,
 ) -> Result<ClaudeDesktopAuthCookieExport, String> {
-    let mut errors = Vec::new();
-
-    #[cfg(target_os = "macos")]
-    match read_decrypted_desktop_cookie_export(profile_dir) {
-        Ok(export) => return Ok(export),
-        Err(error) => errors.push(format!("解密本地 Cookies 失败: {}", error)),
-    }
-
-    match read_desktop_auth_cookie_export(profile_dir)
-        .and_then(|export| ensure_desktop_auth_export_logged_in(&export).map(|_| export))
-    {
-        Ok(export) => Ok(export),
-        Err(error) => {
-            errors.push(format!("读取已导出 Cookies 失败: {}", error));
-            Err(format!(
-                "无法静默读取 Claude Cookies: {}",
-                errors.join("；")
-            ))
-        }
-    }
+    let export = read_desktop_auth_cookie_export(profile_dir)
+        .map_err(|_| "请通过官方登录重新授权以刷新额度".to_string())?;
+    ensure_desktop_auth_export_logged_in(&export)?;
+    Ok(export)
 }
 
 fn desktop_cookie_value(cookies: &[ClaudeDesktopAuthCookie], name: &str) -> Option<String> {

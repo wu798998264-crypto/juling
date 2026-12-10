@@ -190,7 +190,11 @@
     "providerModelMismatch": "모델 불일치: 요청 {{requested}}, 응답 {{responded}}.",
     "providerSearch": "공급자 또는 키 이름 검색",
     "providerEmpty": "일치하는 공급자가 없습니다",
-    "providerClear": "선택 해제"
+    "providerClear": "선택 해제",
+    "savePromptFailed": "사용자 지정 문제를 저장하지 못했습니다. 다시 시도하세요.",
+    "unpinPrompt": "문제 고정 해제",
+    "replacePinnedPrompt": "고정된 문제 교체",
+    "pinPrompt": "사용자 지정 문제 고정"
   },
   "common": {
     "collapseAll": "전체 접기",
@@ -379,7 +383,9 @@
       "count": "계정 {{count}}개",
       "exportHint": "다시 가져올 수 있는 JSON 파일로 내보냅니다. 계정 인증 정보가 포함되므로 안전하게 보관하세요. 저장을 취소하거나 내보내기에 실패하면 계정은 삭제되지 않습니다.",
       "exported": "계정을 내보냈습니다.",
-      "confirmTitle": "계정을 영구 삭제할까요?"
+      "confirmTitle": "계정을 영구 삭제할까요?",
+      "allPlans": "모든 요금제",
+      "matchCount": "{{total}}개 중 {{visible}}개 표시"
     },
     "requestProxy": {
       "value": "프록시: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN 실행 경로",
       "reducedMotion": "모션 줄이기",
       "reducedMotionDesc": "페이드·모달 전환·그림자·블러·부드러운 스크롤을 줄이고 필수 로딩 피드백만 유지합니다",
-      "autoImportFromLocal": "로컬 계정 자동 가져오기",
-      "autoImportFromLocalDesc": "켜면 로컬 클라이언트 로그인을 즉시 가져오고, 이후 공식 클라이언트 로그인 변경 시 자동 가져옵니다. 처음에는 키체인 권한이 필요할 수 있습니다.",
-      "autoImportFromLocalScanning": "로컬 계정 스캔 중… 언제든 끌 수 있습니다",
-      "autoImportFromLocalScanDone": "완료: {{scanned}}개 발견, {{imported}}개 가져옴",
-      "autoImportFromLocalScanEmpty": "완료: 가져올 로컬 로그인 없음",
-      "autoImportFromLocalScanPartial": "완료: 일부 실패. 계정 페이지에서 수동 가져오기 가능",
-      "autoImportFromLocalScanFailed": "스캔 실패: {{error}}",
-      "autoImportFromLocalScanCancelled": "꺼짐. 진행 중 스캔 결과는 무시됩니다",
       "startupPage": "시작 페이지",
       "startupPageDesc": "콜드 스타트 시 열 페이지. “마지막 기억”을 선택하면 이전 페이지를 복원합니다.",
       "startupPageLast": "마지막 기억",
@@ -9982,5 +9980,10 @@
         "description": "프로젝트 이름, 대화 제목, 모델 이름, 작업 상태를 T3 Connect로 보냅니다. 끄면 휴대폰의 실시간 현황과 오프라인 알림이 중지됩니다."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "비캐시 입력",
+    "other": "기타",
+    "tokensByType": "유형별 토큰"
   }
 }

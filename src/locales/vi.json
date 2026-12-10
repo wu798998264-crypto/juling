@@ -190,7 +190,11 @@
     "providerModelMismatch": "Mô hình khác: yêu cầu {{requested}}, nhận {{responded}}.",
     "providerSearch": "Tìm nhà cung cấp hoặc tên khóa",
     "providerEmpty": "Không có nhà cung cấp phù hợp",
-    "providerClear": "Bỏ chọn"
+    "providerClear": "Bỏ chọn",
+    "savePromptFailed": "Không thể lưu câu hỏi tùy chỉnh. Vui lòng thử lại.",
+    "unpinPrompt": "Bỏ ghim câu hỏi",
+    "replacePinnedPrompt": "Thay thế câu hỏi đã ghim",
+    "pinPrompt": "Ghim câu hỏi tùy chỉnh"
   },
   "common": {
     "collapseAll": "Thu gọn tất cả",
@@ -379,7 +383,9 @@
       "count": "{{count}} tài khoản",
       "exportHint": "Xuất tệp JSON có thể nhập lại, chứa thông tin xác thực tài khoản. Hãy lưu giữ an toàn. Hủy lưu hoặc xuất thất bại sẽ không xóa tài khoản.",
       "exported": "Đã xuất tài khoản.",
-      "confirmTitle": "Xóa tài khoản vĩnh viễn?"
+      "confirmTitle": "Xóa tài khoản vĩnh viễn?",
+      "allPlans": "Tất cả gói",
+      "matchCount": "Hiển thị {{visible}} trên {{total}}"
     },
     "requestProxy": {
       "value": "Ủy nhiệm: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Đường dẫn khởi động TraeWork CN",
       "reducedMotion": "Giảm chuyển động",
       "reducedMotionDesc": "Giảm fade, chuyển modal, bóng, blur và cuộn mượt; chỉ giữ phản hồi tải cần thiết",
-      "autoImportFromLocal": "Tự nhập tài khoản cục bộ",
-      "autoImportFromLocalDesc": "Bật sẽ quét và nhập đăng nhập cục bộ ngay; sau đó tự nhập khi client chính thức đổi tài khoản. Có thể hỏi quyền keychain.",
-      "autoImportFromLocalScanning": "Đang quét tài khoản cục bộ… có thể tắt bất cứ lúc nào",
-      "autoImportFromLocalScanDone": "Xong: tìm {{scanned}}, đã nhập {{imported}}",
-      "autoImportFromLocalScanEmpty": "Xong: không có đăng nhập để nhập",
-      "autoImportFromLocalScanPartial": "Xong: một số nền tảng lỗi",
-      "autoImportFromLocalScanFailed": "Quét thất bại: {{error}}",
-      "autoImportFromLocalScanCancelled": "Đã tắt; kết quả quét đang chạy sẽ bị bỏ qua",
       "startupPage": "Trang khởi động",
       "startupPageDesc": "Trang mở khi khởi động lạnh. “Nhớ lần trước” khôi phục trang trước đó.",
       "startupPageLast": "Nhớ lần trước",
@@ -9982,5 +9980,10 @@
         "description": "Gửi tên dự án, tiêu đề cuộc trò chuyện, tên mô hình và trạng thái tác vụ đến T3 Connect. Khi tắt, điện thoại sẽ dừng Hoạt động trực tiếp và thông báo ngoại tuyến."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Đầu vào không đệm",
+    "other": "Khác",
+    "tokensByType": "Token theo loại"
   }
 }

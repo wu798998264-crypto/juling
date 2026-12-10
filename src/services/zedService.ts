@@ -45,9 +45,6 @@ export async function importZedFromJson(jsonContent: string): Promise<ZedAccount
   return await invoke('import_zed_from_json', { jsonContent });
 }
 
-export async function importZedFromLocal(): Promise<ZedAccount[]> {
-  return await invoke('import_zed_from_local');
-}
 
 export async function exportZedAccounts(accountIds: string[]): Promise<string> {
   return await invoke('export_zed_accounts', { accountIds });

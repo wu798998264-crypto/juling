@@ -190,7 +190,11 @@
     "providerModelMismatch": "模型不一致：請求 {{requested}}，回傳 {{responded}}。",
     "providerSearch": "搜尋供應商或 Key 名稱",
     "providerEmpty": "沒有符合的供應商",
-    "providerClear": "清除選取"
+    "providerClear": "清除選取",
+    "savePromptFailed": "自訂題目儲存失敗，請重試。",
+    "unpinPrompt": "取消固定題目",
+    "replacePinnedPrompt": "替換已固定題目",
+    "pinPrompt": "固定自訂題目"
   },
   "common": {
     "collapseAll": "全部收起",
@@ -379,7 +383,9 @@
       "count": "{{count}} 個帳號",
       "exportHint": "匯出為可重新匯入的 JSON 檔案，內含帳號憑證，請妥善保管。取消儲存或匯出失敗時不會刪除帳號。",
       "exported": "帳號已匯出。",
-      "confirmTitle": "永久移除帳號？"
+      "confirmTitle": "永久移除帳號？",
+      "allPlans": "所有方案",
+      "matchCount": "顯示 {{visible}} / 共 {{total}} 個帳號"
     },
     "requestProxy": {
       "value": "代理：{{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN 啟動路徑",
       "reducedMotion": "減少動畫",
       "reducedMotionDesc": "降低頁面淡入、彈層過渡、陰影、模糊與平滑捲動，僅保留必要載入回饋",
-      "autoImportFromLocal": "本機帳號自動匯入",
-      "autoImportFromLocalDesc": "開啟後會立即掃描本機用戶端登入並匯入目前帳號；之後官方用戶端更換登入時自動匯入。首次可能跳出鑰匙圈授權，請選擇「永遠允許」。",
-      "autoImportFromLocalScanning": "正在掃描本機帳號，可隨時關閉…",
-      "autoImportFromLocalScanDone": "掃描完成：發現 {{scanned}} 個本機登入，已匯入 {{imported}} 個",
-      "autoImportFromLocalScanEmpty": "掃描完成：未發現可匯入的本機登入",
-      "autoImportFromLocalScanPartial": "掃描完成：未成功匯入，部分平台失敗，可到帳號頁手動匯入",
-      "autoImportFromLocalScanFailed": "掃描失敗：{{error}}",
-      "autoImportFromLocalScanCancelled": "已關閉，背景掃描將忽略結果",
       "startupPage": "啟動預設頁",
       "startupPageDesc": "應用冷啟動時開啟的頁面；選「記住上次」則恢復上次離開時的頁面",
       "startupPageLast": "記住上次",
@@ -9982,5 +9980,10 @@
         "description": "向 T3 Connect 中繼傳送專案名稱、對話標題、模型名稱和工作狀態。關閉後，手機鎖定畫面即時動態和離線通知會停用。"
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "未快取輸入",
+    "other": "其他",
+    "tokensByType": "依類型分布"
   }
 }

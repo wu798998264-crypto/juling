@@ -175,7 +175,6 @@ fn cli_sync_before_quota_refresh_adopts_rotation_only_from_still_bound_identity(
     let mut store = crate::modules::claude_instance::load_instance_store().unwrap();
     store.instances.clear();
     crate::modules::claude_instance::save_instance_store(&store).unwrap();
-    let rotated_again = credentials("newer", "newer-refresh", Some(now_ts_ms() + 7_200_000));
     fs::write(&config_path, other_org.to_string()).unwrap();
     let unchanged = read_cli_oauth_before_refresh_blocking(
         &account.id,
@@ -185,11 +184,10 @@ fn cli_sync_before_quota_refresh_adopts_rotation_only_from_still_bound_identity(
     .unwrap();
     assert_eq!(unchanged.claude_credentials_raw, Some(rotated));
     fs::write(&config_path, config.to_string()).unwrap();
-    let adopted = read_cli_oauth_before_refresh_blocking(&account.id, Some(dir), |_| {
-        Ok(rotated_again.clone())
-    })
-    .unwrap();
-    assert_eq!(adopted.claude_credentials_raw, Some(rotated_again));
+    let after = read_cli_oauth_before_refresh_blocking(&account.id, Some(dir), |_| {
+        panic!("an unbound CLI profile must never be read")
+    }).unwrap();
+    assert_eq!(after.claude_credentials_raw, unchanged.claude_credentials_raw);
 }
 
 #[test]

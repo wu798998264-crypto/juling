@@ -567,6 +567,9 @@ fn sync_account_from_authority_dir_if_current(
     account: &mut CodexAccount,
     base_dir: &Path,
 ) -> Result<bool, String> {
+    if read_managed_projection_account_id_from_dir(base_dir).as_deref() != Some(account.id.as_str()) {
+        return Ok(false);
+    }
     let Some(snapshot) = load_local_oauth_snapshot_from_official_store(base_dir) else {
         crate::modules::codex_auth_diagnostic::log_event(
             "authority_snapshot_missing",
@@ -661,6 +664,7 @@ pub(crate) fn sync_account_from_runtime_authority_dirs(
         load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
     let mut candidates = runtime_dirs
         .iter()
+        .filter(|dir| read_managed_projection_account_id_from_dir(dir).as_deref() == Some(account_id))
         .filter_map(|dir| {
             let snapshot = load_local_oauth_snapshot_from_official_store(dir)?;
             local_oauth_snapshot_matches_account(&snapshot, &account).then_some((dir, snapshot))

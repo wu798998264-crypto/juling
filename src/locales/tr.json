@@ -190,7 +190,11 @@
     "providerModelMismatch": "Model farklı: istenen {{requested}}, dönen {{responded}}.",
     "providerSearch": "Sağlayıcı veya anahtar adı ara",
     "providerEmpty": "Eşleşen sağlayıcı yok",
-    "providerClear": "Seçimi temizle"
+    "providerClear": "Seçimi temizle",
+    "savePromptFailed": "Özel soru kaydedilemedi. Tekrar deneyin.",
+    "unpinPrompt": "Sorunun sabitlemesini kaldır",
+    "replacePinnedPrompt": "Sabitlenmiş soruyu değiştir",
+    "pinPrompt": "Özel soruyu sabitle"
   },
   "common": {
     "collapseAll": "Tümünü daralt",
@@ -379,7 +383,9 @@
       "count": "{{count}} hesap",
       "exportHint": "Yeniden içe aktarılabilen bir JSON dosyası oluşturur. Hesap kimlik bilgileri içerir; güvenli saklayın. Kaydetme iptal edilirse veya dışa aktarma başarısız olursa hesaplar silinmez.",
       "exported": "Hesaplar dışa aktarıldı.",
-      "confirmTitle": "Hesaplar kalıcı olarak kaldırılsın mı?"
+      "confirmTitle": "Hesaplar kalıcı olarak kaldırılsın mı?",
+      "allPlans": "Tüm planlar",
+      "matchCount": "{{total}} hesaptan {{visible}} tanesi gösteriliyor"
     },
     "requestProxy": {
       "value": "Vekil: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN başlatma yolu",
       "reducedMotion": "Hareketi azalt",
       "reducedMotionDesc": "Solmalar, modal geçişleri, gölgeler, bulanıklık ve yumuşak kaydırmayı azaltır; yalnızca gerekli yükleme geribildirimini bırakır",
-      "autoImportFromLocal": "Yerel hesap otomatik içe aktarma",
-      "autoImportFromLocalDesc": "Açılınca yerel oturumları tarayıp içe aktarır; sonra resmi istemcide hesap değişince otomatik aktarır. Anahtar zinciri izni istenebilir.",
-      "autoImportFromLocalScanning": "Yerel hesaplar taranıyor… istediğiniz zaman kapatabilirsiniz",
-      "autoImportFromLocalScanDone": "Bitti: {{scanned}} bulundu, {{imported}} aktarıldı",
-      "autoImportFromLocalScanEmpty": "Bitti: aktarılabilir oturum yok",
-      "autoImportFromLocalScanPartial": "Bitti: kısmi hatalar",
-      "autoImportFromLocalScanFailed": "Tarama başarısız: {{error}}",
-      "autoImportFromLocalScanCancelled": "Kapatıldı; süren tarama yok sayılacak",
       "startupPage": "Başlangıç sayfası",
       "startupPageDesc": "Soğuk başlangıçta açılacak sayfa. “Sonuncuyu hatırla” önceki sayfayı geri yükler.",
       "startupPageLast": "Sonuncuyu hatırla",
@@ -9982,5 +9980,10 @@
         "description": "Proje adlarını, konuşma başlıklarını, model adlarını ve görev durumunu T3 Connect’e gönderir. Kapatıldığında telefondaki canlı etkinlikler ve çevrimdışı bildirimler durur."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Önbelleksiz giriş",
+    "other": "Diğer",
+    "tokensByType": "Türe göre jetonlar"
   }
 }

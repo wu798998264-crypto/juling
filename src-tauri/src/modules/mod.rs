@@ -37,7 +37,6 @@ pub mod atomic_write;
 #[path = "../../../crates/juling-core/src/modules/automation_protocol.rs"]
 pub(crate) mod automation_protocol;
 pub(crate) mod automation;
-pub mod auto_local_import;
 pub mod backup_directory_recovery;
 pub mod backup_storage;
 pub mod claude_account;

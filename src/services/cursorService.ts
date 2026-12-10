@@ -40,9 +40,6 @@ export async function importCursorFromJson(jsonContent: string): Promise<CursorA
   return await invoke('import_cursor_from_json', { jsonContent });
 }
 
-export async function importCursorFromLocal(): Promise<CursorAccount[]> {
-  return await invoke('import_cursor_from_local');
-}
 
 export async function exportCursorAccounts(accountIds: string[]): Promise<string> {
   return await invoke('export_cursor_accounts', { accountIds });

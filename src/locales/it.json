@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modello diverso: richiesto {{requested}}, ricevuto {{responded}}.",
     "providerSearch": "Cerca fornitore o nome chiave",
     "providerEmpty": "Nessun fornitore corrispondente",
-    "providerClear": "Azzera selezione"
+    "providerClear": "Azzera selezione",
+    "savePromptFailed": "Impossibile salvare la domanda personalizzata. Riprova.",
+    "unpinPrompt": "Rimuovi il fissaggio della domanda",
+    "replacePinnedPrompt": "Sostituisci la domanda fissata",
+    "pinPrompt": "Fissa la domanda personalizzata"
   },
   "common": {
     "collapseAll": "Comprimi tutto",
@@ -379,7 +383,9 @@
       "count": "{{count}} account",
       "exportHint": "Esporta un file JSON che può essere reimportato. Contiene le credenziali degli account: conservalo al sicuro. Annullare il salvataggio o un errore di esportazione non elimina gli account.",
       "exported": "Account esportati.",
-      "confirmTitle": "Rimuovere gli account per sempre?"
+      "confirmTitle": "Rimuovere gli account per sempre?",
+      "allPlans": "Tutti i piani",
+      "matchCount": "Mostrati {{visible}} di {{total}}"
     },
     "requestProxy": {
       "value": "Server proxy: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Percorso di avvio TraeWork CN",
       "reducedMotion": "Riduci animazioni",
       "reducedMotionDesc": "Riduce dissolvenze, transizioni di modal, ombre, sfocatura e scorrimento fluido; lascia solo il feedback di caricamento essenziale",
-      "autoImportFromLocal": "Import auto account locali",
-      "autoImportFromLocalDesc": "All’attivazione scansiona e importa i login locali; poi al cambio account nel client ufficiale. Può chiedere il portachiavi.",
-      "autoImportFromLocalScanning": "Scansione account locali… puoi disattivare in qualsiasi momento",
-      "autoImportFromLocalScanDone": "Fatto: {{scanned}} trovati, {{imported}} importati",
-      "autoImportFromLocalScanEmpty": "Fatto: nessun login importabile",
-      "autoImportFromLocalScanPartial": "Fatto: errori parziali",
-      "autoImportFromLocalScanFailed": "Scansione non riuscita: {{error}}",
-      "autoImportFromLocalScanCancelled": "Disattivato; la scansione in corso sarà ignorata",
       "startupPage": "Pagina di avvio",
       "startupPageDesc": "Pagina all'avvio a freddo. «Ricorda l'ultima» ripristina la pagina precedente.",
       "startupPageLast": "Ricorda l'ultima",
@@ -9982,5 +9980,10 @@
         "description": "Invia nomi di progetti e modelli, titoli delle conversazioni e stato delle attività a T3 Connect. Disattivandolo si spengono le attività in tempo reale e le notifiche offline sul telefono."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Input non in cache",
+    "other": "Altro",
+    "tokensByType": "Token per tipo"
   }
 }

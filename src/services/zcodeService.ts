@@ -33,9 +33,6 @@ export async function importZcodeFromFile(path: string): Promise<ZcodeAccount[]>
   return await invoke('import_zcode_from_file', { path });
 }
 
-export async function importZcodeFromLocal(): Promise<ZcodeAccount[]> {
-  return await invoke('import_zcode_from_local');
-}
 
 export async function importZcodeApiKey(
   apiKey: string,

@@ -432,68 +432,6 @@ fn merge_account_group(group: Vec<WindsurfAccount>) -> WindsurfAccount {
 
 include!("../../../crates/juling-core/src/modules/windsurf_account_identity.rs");
 
-fn merge_local_auth_status_into_account(account: &mut WindsurfAccount) {
-    let account_api_key = account
-        .windsurf_api_key
-        .clone()
-        .or_else(|| {
-            if account.github_access_token.starts_with("sk-ws-") {
-                Some(account.github_access_token.clone())
-            } else {
-                None
-            }
-        })
-        .and_then(|value| {
-            let trimmed = value.trim();
-            if trimmed.is_empty() {
-                None
-            } else {
-                Some(trimmed.to_string())
-            }
-        });
-    let Some(account_api_key) = account_api_key else {
-        return;
-    };
-
-    let local_auth_status = match read_local_auth_status() {
-        Ok(Some(value)) => value,
-        _ => return,
-    };
-    let local_api_key = pick_string_from_object(Some(&local_auth_status), &["apiKey", "api_key"]);
-    if local_api_key.as_deref() != Some(account_api_key.as_str()) {
-        return;
-    }
-
-    let mut merged = account
-        .windsurf_auth_status_raw
-        .clone()
-        .unwrap_or_else(|| serde_json::json!({}));
-    if !merged.is_object() {
-        merged = serde_json::json!({});
-    }
-
-    if let (Some(target), Some(source)) = (merged.as_object_mut(), local_auth_status.as_object()) {
-        for (key, value) in source {
-            if value.is_null() {
-                continue;
-            }
-            target.insert(key.clone(), value.clone());
-        }
-    }
-
-    account.windsurf_auth_status_raw = Some(merged.clone());
-    if account.windsurf_api_server_url.is_none() {
-        account.windsurf_api_server_url =
-            pick_string_from_object(Some(&merged), &["apiServerUrl", "api_server_url"]);
-    }
-    if account.github_email.is_none() {
-        account.github_email = pick_string_from_object(Some(&merged), &["email"]);
-    }
-    if account.github_name.is_none() {
-        account.github_name = pick_string_from_object(Some(&merged), &["name"]);
-    }
-}
-
 fn apply_payload(account: &mut WindsurfAccount, payload: WindsurfOAuthCompletePayload) {
     account.github_login = normalize_login(&payload);
     account.github_id = payload.github_id;
@@ -634,10 +572,6 @@ pub fn list_accounts() -> Vec<WindsurfAccount> {
         .accounts
         .iter()
         .filter_map(|summary| load_account(&summary.id))
-        .map(|mut account| {
-            merge_local_auth_status_into_account(&mut account);
-            account
-        })
         .collect()
 }
 
@@ -648,10 +582,6 @@ pub fn list_accounts_checked() -> Result<Vec<WindsurfAccount>, String> {
         .accounts
         .iter()
         .filter_map(|summary| load_account(&summary.id))
-        .map(|mut account| {
-            merge_local_auth_status_into_account(&mut account);
-            account
-        })
         .collect();
     if !index.accounts.is_empty() && accounts.is_empty() {
         return Err("账号索引存在，但详情暂时无法读取".into());
@@ -754,7 +684,6 @@ async fn refresh_account_token_once(account_id: &str) -> Result<WindsurfAccount,
         "[Windsurf Refresh] 开始刷新账号: id={}, login={}",
         account.id, account.github_login
     ));
-    merge_local_auth_status_into_account(&mut account);
     let mut payload = match windsurf_oauth::refresh_payload_for_account(&account).await {
         Ok(value) => value,
         Err(err) => {
@@ -1146,49 +1075,6 @@ fn average_quota_percentage(metrics: &[(String, i32)]) -> f64 {
 }
 
 pub(crate) fn resolve_current_account_id(accounts: &[WindsurfAccount]) -> Option<String> {
-    if let Ok(Some(local_auth_status)) = read_local_auth_status() {
-        let local_api_key =
-            pick_string_from_object(Some(&local_auth_status), &["apiKey", "api_key"])
-                .and_then(|value| normalize_non_empty(Some(value.as_str())));
-        let local_email = pick_string_from_object(Some(&local_auth_status), &["email"])
-            .and_then(|value| normalize_email(Some(value.as_str())));
-        let local_login_hint = read_local_login_hint()
-            .and_then(|value| normalize_non_empty(Some(value.as_str())))
-            .map(|value| value.to_lowercase());
-
-        if let Some(account_id) = accounts
-            .iter()
-            .find(|account| {
-                if let (Some(existing), Some(incoming)) = (
-                    resolve_account_api_key(account).as_ref(),
-                    local_api_key.as_ref(),
-                ) {
-                    if existing == incoming {
-                        return true;
-                    }
-                }
-
-                if let (Some(existing), Some(incoming)) = (
-                    resolve_account_email(account).as_ref(),
-                    local_email.as_ref(),
-                ) {
-                    if existing == incoming {
-                        return true;
-                    }
-                }
-
-                if let Some(incoming) = local_login_hint.as_ref() {
-                    return account.github_login.eq_ignore_ascii_case(incoming);
-                }
-
-                false
-            })
-            .map(|account| account.id.clone())
-        {
-            return Some(account_id);
-        }
-    }
-
     if let Ok(settings) = crate::modules::windsurf_instance::load_default_settings() {
         if let Some(bind_id) = settings.bind_account_id {
             let trimmed = bind_id.trim();

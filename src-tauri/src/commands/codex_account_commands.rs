@@ -2104,23 +2104,6 @@ fn resolve_codex_local_import_dir(instance_id: Option<&str>) -> Result<PathBuf, 
 /// 从官方 Codex 本机凭据存储导入账号（auth.json / macOS Keychain）
 ///
 /// `instance_id` 为空表示默认实例；传入多开实例 ID 时读取该实例 profile 目录下的凭据。
-#[tauri::command]
-pub async fn import_codex_from_local(
-    app: AppHandle,
-    instance_id: Option<String>,
-) -> Result<CodexAccount, String> {
-    let base_dir = resolve_codex_local_import_dir(instance_id.as_deref())?;
-    logger::log_info(&format!(
-        "Codex 获取本地账号: instance_id={}, profile_dir={}",
-        instance_id.as_deref().unwrap_or("<default>"),
-        base_dir.display()
-    ));
-    let account = codex_account::import_from_local_at(&base_dir)?;
-    reactivate_imported_current_if_needed(std::slice::from_ref(&account)).await;
-    schedule_imported_codex_quota_refresh(&app, std::slice::from_ref(&account));
-    Ok(account)
-}
-
 /// 从 JSON 字符串导入账号
 #[tauri::command]
 pub async fn import_codex_from_json(

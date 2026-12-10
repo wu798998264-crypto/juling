@@ -1,5 +1,3 @@
-use base64::{engine::general_purpose, Engine as _};
-use rusqlite::Connection;
 use std::path::Path;
 
 use crate::models::{DefaultInstanceSettings, InstanceProfileView};
@@ -13,35 +11,10 @@ fn is_profile_initialized(user_data_dir: &str) -> bool {
 
 fn resolve_default_account_id(settings: &DefaultInstanceSettings) -> Option<String> {
     if settings.follow_local_account {
-        resolve_local_account_id()
+        modules::get_current_account_id().ok().flatten()
     } else {
         settings.bind_account_id.clone()
     }
-}
-
-fn resolve_local_account_id() -> Option<String> {
-    let db_path = modules::db::get_db_path().ok()?;
-    let conn = Connection::open(&db_path).ok()?;
-    let state_data: String = conn
-        .query_row(
-            "SELECT value FROM ItemTable WHERE key = ?",
-            ["antigravityUnifiedStateSync.oauthToken"],
-            |row| row.get(0),
-        )
-        .ok()?;
-
-    let blob = general_purpose::STANDARD.decode(&state_data).ok()?;
-    let local_refresh_token =
-        match crate::utils::protobuf::extract_refresh_token_from_unified_oauth_token(&blob) {
-            Some(token) if !token.is_empty() => token,
-            _ => return None,
-        };
-
-    let accounts = modules::list_accounts().ok()?;
-    accounts
-        .into_iter()
-        .find(|account| account.token.refresh_token == local_refresh_token)
-        .map(|account| account.id)
 }
 
 #[tauri::command]

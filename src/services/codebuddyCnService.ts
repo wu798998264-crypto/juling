@@ -25,9 +25,6 @@ export async function importCodebuddyCnFromJson(jsonContent: string): Promise<Co
   return await invoke('import_codebuddy_cn_from_json', { jsonContent });
 }
 
-export async function importCodebuddyCnFromLocal(): Promise<CodebuddyAccount[]> {
-  return await invoke('import_codebuddy_cn_from_local');
-}
 
 export async function exportCodebuddyCnAccounts(accountIds: string[]): Promise<string> {
   return await invoke('export_codebuddy_cn_accounts', { accountIds });

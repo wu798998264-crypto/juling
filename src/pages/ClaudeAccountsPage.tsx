@@ -793,7 +793,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   const [desktopAccountNameInput, setDesktopAccountNameInput] = useState('');
   const [desktopStarting, setDesktopStarting] = useState(false);
   const [desktopCompleting, setDesktopCompleting] = useState(false);
-  const [cliImportingLocal, setCliImportingLocal] = useState(false);
   const [oauthLogin, setOauthLogin] = useState<ClaudeOAuthStartResponse | null>(null);
   const [oauthCallbackInput, setOauthCallbackInput] = useState('');
   const [oauthEmailHint, setOauthEmailHint] = useState('');
@@ -1467,25 +1466,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
       setAddModalError(String(error).replace(/^Error:\s*/, ''));
     } finally {
       setImporting(false);
-    }
-  };
-
-  const handleImportCliFromLocal = async () => {
-    setCliImportingLocal(true);
-    setAddModalError(null);
-    try {
-      const account = await claudeService.importClaudeCliFromLocal();
-      await store.fetchAccounts();
-      setMessage({
-        text: t('claude.cli.localSuccess', '已导入本机 Claude Code 登录态：{{name}}', {
-          name: account.email,
-        }),
-      });
-      closeAddModal();
-    } catch (error) {
-      setAddModalError(String(error).replace(/^Error:\s*/, ''));
-    } finally {
-      setCliImportingLocal(false);
     }
   };
 
@@ -2786,7 +2766,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     apiKeyImporting ||
     desktopStarting ||
     desktopCompleting ||
-    cliImportingLocal ||
     oauthStarting ||
     oauthCompleting;
 
@@ -2957,6 +2936,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
             <AccountSelectionToolbar
               selectedCount={selectedVisibleIds.length}
               allSelected={isAllFilteredSelected}
+              hasSelectedInScope={selectedVisibleIds.length > 0}
               disabled={filteredIds.length === 0}
               onToggleSelectAll={toggleSelectAllFiltered}
               onClearSelection={clearSelection}
@@ -3969,36 +3949,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
               )}
               {addTab === 'import' && (
                 <div className="add-section">
-                  {!isDesktopSubPlatform && (
-                    <div className="add-method-card">
-                      <div className="method-icon">
-                        <Terminal size={20} />
-                      </div>
-                      <div>
-                        <h3>{t('claude.cli.localTitle', '导入当前 Claude Code')}</h3>
-                        <p>
-                          {t(
-                            'claude.cli.localDesc',
-                            '读取本机 Claude Code 当前 OAuth 登录态，复制为本工具本地账号快照。',
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() => void handleImportCliFromLocal()}
-                        disabled={addModalBusy}
-                      >
-                        {cliImportingLocal ? (
-                          <RefreshCw size={14} className="loading-spinner" />
-                        ) : (
-                          <Download size={14} />
-                        )}
-                        {cliImportingLocal
-                          ? t('common.loading', '加载中...')
-                          : t('claude.desktopOAuth.localAction', '导入')}
-                      </button>
-                    </div>
-                  )}
                   <div className="form-group">
                     <label>{t('claude.import.jsonLabel', 'JSON 数据')}</label>
                     <textarea

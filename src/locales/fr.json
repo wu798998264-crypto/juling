@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modèle différent : demandé {{requested}}, reçu {{responded}}.",
     "providerSearch": "Rechercher un fournisseur ou une clé",
     "providerEmpty": "Aucun fournisseur correspondant",
-    "providerClear": "Effacer la sélection"
+    "providerClear": "Effacer la sélection",
+    "savePromptFailed": "Impossible d’enregistrer la question personnalisée. Réessayez.",
+    "unpinPrompt": "Désépingler la question",
+    "replacePinnedPrompt": "Remplacer la question épinglée",
+    "pinPrompt": "Épingler la question personnalisée"
   },
   "common": {
     "collapseAll": "Tout réduire",
@@ -379,7 +383,9 @@
       "count": "{{count}} comptes",
       "exportHint": "Exporte un fichier JSON réimportable contenant les identifiants des comptes. Conservez-le en lieu sûr. Annuler l’enregistrement ou un échec d’exportation ne supprime aucun compte.",
       "exported": "Comptes exportés.",
-      "confirmTitle": "Supprimer définitivement les comptes ?"
+      "confirmTitle": "Supprimer définitivement les comptes ?",
+      "allPlans": "Toutes les offres",
+      "matchCount": "{{visible}} sur {{total}} affichés"
     },
     "requestProxy": {
       "value": "Proxy : {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Chemin de lancement TraeWork CN",
       "reducedMotion": "Réduire les animations",
       "reducedMotionDesc": "Réduit fondus, transitions de modales, ombres, flou et défilement fluide ; conserve le retour de chargement essentiel",
-      "autoImportFromLocal": "Import auto des comptes locaux",
-      "autoImportFromLocalDesc": "À l’activation, scanne et importe les connexions locales, puis à chaque changement dans le client officiel. Autorisez le trousseau si demandé.",
-      "autoImportFromLocalScanning": "Analyse des comptes locaux… désactivable à tout moment",
-      "autoImportFromLocalScanDone": "Terminé : {{scanned}} trouvés, {{imported}} importés",
-      "autoImportFromLocalScanEmpty": "Terminé : aucune connexion locale",
-      "autoImportFromLocalScanPartial": "Terminé : échecs partiels",
-      "autoImportFromLocalScanFailed": "Échec de l’analyse : {{error}}",
-      "autoImportFromLocalScanCancelled": "Désactivé ; le scan en cours sera ignoré",
       "startupPage": "Page de démarrage",
       "startupPageDesc": "Page ouverte au démarrage à froid. « Mémoriser la dernière » restaure la page précédente.",
       "startupPageLast": "Mémoriser la dernière",
@@ -9982,5 +9980,10 @@
         "description": "Envoie les noms des projets et des modèles, les titres des conversations et l’état des tâches à T3 Connect. Désactiver ce réglage coupe les activités en direct et les notifications hors connexion sur le téléphone."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Entrée non mise en cache",
+    "other": "Autres",
+    "tokensByType": "Jetons par type"
   }
 }

@@ -190,7 +190,11 @@
     "providerModelMismatch": "Model berbeda: diminta {{requested}}, diterima {{responded}}.",
     "providerSearch": "Cari penyedia atau nama kunci",
     "providerEmpty": "Tidak ada penyedia yang cocok",
-    "providerClear": "Hapus pilihan"
+    "providerClear": "Hapus pilihan",
+    "savePromptFailed": "Pertanyaan khusus gagal disimpan. Coba lagi.",
+    "unpinPrompt": "Lepas sematan pertanyaan",
+    "replacePinnedPrompt": "Ganti pertanyaan yang disematkan",
+    "pinPrompt": "Sematkan pertanyaan khusus"
   },
   "common": {
     "collapseAll": "Ciutkan semua",
@@ -379,7 +383,9 @@
       "count": "{{count}} akun",
       "exportHint": "Mengekspor berkas JSON yang dapat diimpor kembali. Berkas berisi kredensial akun; simpan dengan aman. Membatalkan penyimpanan atau ekspor yang gagal tidak akan menghapus akun.",
       "exported": "Akun diekspor.",
-      "confirmTitle": "Hapus akun secara permanen?"
+      "confirmTitle": "Hapus akun secara permanen?",
+      "allPlans": "Semua paket",
+      "matchCount": "Menampilkan {{visible}} dari {{total}}"
     },
     "requestProxy": {
       "value": "Proksi: {{name}}",
@@ -1606,14 +1612,6 @@
       "traeSoloCnAppPath": "Jalur peluncuran TraeWork CN",
       "reducedMotion": "Kurangi animasi",
       "reducedMotionDesc": "Kurangi fade, transisi modal, bayangan, blur, dan gulir halus; hanya sisakan umpan balik muat yang perlu",
-      "autoImportFromLocal": "Impor otomatis akun lokal",
-      "autoImportFromLocalDesc": "Saat diaktifkan, langsung pindai dan impor login lokal; lalu saat klien resmi ganti akun. Mungkin minta izin keychain.",
-      "autoImportFromLocalScanning": "Memindai akun lokal… bisa dimatikan kapan saja",
-      "autoImportFromLocalScanDone": "Selesai: {{scanned}} ditemukan, {{imported}} diimpor",
-      "autoImportFromLocalScanEmpty": "Selesai: tidak ada login lokal",
-      "autoImportFromLocalScanPartial": "Selesai: sebagian gagal",
-      "autoImportFromLocalScanFailed": "Pindai gagal: {{error}}",
-      "autoImportFromLocalScanCancelled": "Dimatikan; hasil pindai yang berjalan akan diabaikan",
       "startupPage": "Halaman awal",
       "startupPageDesc": "Halaman saat cold start. “Ingat terakhir” memulihkan halaman sebelumnya.",
       "startupPageLast": "Ingat terakhir",
@@ -9982,5 +9980,10 @@
         "description": "Mengirim nama proyek, judul percakapan, nama model, dan status tugas ke T3 Connect. Menonaktifkannya akan mematikan Aktivitas Langsung dan notifikasi luring di ponsel."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Input tanpa cache",
+    "other": "Lainnya",
+    "tokensByType": "Token per jenis"
   }
 }

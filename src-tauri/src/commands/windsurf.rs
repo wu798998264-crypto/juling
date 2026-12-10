@@ -73,22 +73,6 @@ pub fn import_windsurf_from_json(json_content: String) -> Result<Vec<WindsurfAcc
 }
 
 #[tauri::command]
-pub async fn import_windsurf_from_local(app: AppHandle) -> Result<Vec<WindsurfAccount>, String> {
-    let auth_status = windsurf_account::read_local_auth_status()?.ok_or_else(|| {
-        "未在本机 Windsurf 客户端中找到登录信息（windsurfAuthStatus）".to_string()
-    })?;
-    let mut payload = windsurf_oauth::build_payload_from_local_auth_status(auth_status).await?;
-    if payload.github_login.trim().is_empty() {
-        if let Some(hint) = windsurf_account::read_local_login_hint() {
-            payload.github_login = hint;
-        }
-    }
-    let account = windsurf_account::upsert_account(payload)?;
-    let _ = crate::modules::tray::update_tray_menu(&app);
-    Ok(vec![account])
-}
-
-#[tauri::command]
 pub fn export_windsurf_accounts(account_ids: Vec<String>) -> Result<String, String> {
     windsurf_account::export_accounts(&account_ids)
 }

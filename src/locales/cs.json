@@ -190,7 +190,11 @@
     "providerModelMismatch": "Jiný model: požadován {{requested}}, obdržen {{responded}}.",
     "providerSearch": "Hledat poskytovatele nebo název klíče",
     "providerEmpty": "Žádní odpovídající poskytovatelé",
-    "providerClear": "Zrušit výběr"
+    "providerClear": "Zrušit výběr",
+    "savePromptFailed": "Vlastní otázku se nepodařilo uložit. Zkuste to znovu.",
+    "unpinPrompt": "Odepnout otázku",
+    "replacePinnedPrompt": "Nahradit připnutou otázku",
+    "pinPrompt": "Připnout vlastní otázku"
   },
   "common": {
     "collapseAll": "Sbalit vše",
@@ -379,7 +383,9 @@
       "count": "Účty: {{count}}",
       "exportHint": "Exportuje soubor JSON, který lze znovu importovat. Obsahuje přihlašovací údaje účtů; uchovejte jej v bezpečí. Zrušení uložení ani neúspěšný export účty nesmaže.",
       "exported": "Účty byly exportovány.",
-      "confirmTitle": "Trvale odstranit účty?"
+      "confirmTitle": "Trvale odstranit účty?",
+      "allPlans": "Všechna předplatná",
+      "matchCount": "Zobrazeno {{visible}} z {{total}}"
     },
     "requestProxy": {
       "value": "Proxy server: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Spouštěcí cesta TraeWork CN",
       "reducedMotion": "Méně animací",
       "reducedMotionDesc": "Sníží mizení, přechody modalů, stíny, rozostření a plynulé rolování; ponechá jen nezbytnou zpětnou vazbu načítání",
-      "autoImportFromLocal": "Automatický import místních účtů",
-      "autoImportFromLocalDesc": "Po zapnutí hned naskenuje a importuje místní přihlášení; poté při změně v oficiálním klientu. Může požádat o klíčěnku.",
-      "autoImportFromLocalScanning": "Skenuji místní účty… lze kdykoli vypnout",
-      "autoImportFromLocalScanDone": "Hotovo: {{scanned}} nalezeno, {{imported}} importováno",
-      "autoImportFromLocalScanEmpty": "Hotovo: žádná importovatelná přihlášení",
-      "autoImportFromLocalScanPartial": "Hotovo: částečné chyby",
-      "autoImportFromLocalScanFailed": "Skenování selhalo: {{error}}",
-      "autoImportFromLocalScanCancelled": "Vypnuto; probíhající sken se ignoruje",
       "startupPage": "Úvodní stránka",
       "startupPageDesc": "Stránka při studeném startu. „Zapamatovat poslední“ obnoví předchozí stránku.",
       "startupPageLast": "Zapamatovat poslední",
@@ -9982,5 +9980,10 @@
         "description": "Odesílá názvy projektů, konverzací a modelů a stav úloh do T3 Connect. Vypnutí zastaví živé aktivity a oznámení při odpojení telefonu."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Necachovaný vstup",
+    "other": "Ostatní",
+    "tokensByType": "Tokeny podle typu"
   }
 }

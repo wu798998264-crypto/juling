@@ -690,6 +690,8 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     show_macos_application(app);
 
     window.show().map_err(|err| err.to_string())?;
+    #[cfg(target_os = "windows")]
+    process_memory::sync_main_webview_memory_target(app);
     window.unminimize().map_err(|err| err.to_string())?;
 
     // The window event loop focuses only a visible window. A separate deferred

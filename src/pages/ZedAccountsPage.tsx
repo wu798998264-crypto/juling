@@ -214,7 +214,6 @@ export function ZedAccountsPage() {
       importFromJson: zedService.importZedFromJson,
       exportAccounts: zedService.exportZedAccounts,
       injectToVSCode: zedService.injectZedAccount,
-      importFromLocal: zedService.importZedFromLocal,
     },
     getDisplayEmail: getZedAccountDisplayEmail,
     resolveOauthSuccessMessage: () =>
@@ -307,7 +306,6 @@ export function ZedAccountsPage() {
     openAddModal,
     closeAddModal,
     handleTokenImport,
-    handleImportFromLocal,
     handleImportJsonFile,
     handlePickImportFile,
     importFileInputRef,
@@ -1226,6 +1224,7 @@ export function ZedAccountsPage() {
         <AccountSelectionToolbar
           selectedCount={selected.size}
           allSelected={isAllPaginatedSelected}
+          hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
           onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -1538,24 +1537,6 @@ export function ZedAccountsPage() {
 
               {isMacOS && addTab === 'import' && (
                 <div className="add-section">
-                  <p className="section-desc">
-                    {t('zed.import.localDesc', '支持从本机 Zed 当前登录状态或导出的 JSON 文件导入账号数据。')}
-                  </p>
-                  <button
-                    className="btn btn-secondary btn-full"
-                    onClick={() => handleImportFromLocal?.()}
-                    disabled={importing}
-                  >
-                    {importing ? (
-                      <RefreshCw size={16} className="loading-spinner" />
-                    ) : (
-                      <Database size={16} />
-                    )}
-                    {t('common.shared.addModal.import', '本地导入')}
-                  </button>
-                  <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>
-                    {t('common.shared.import.orJson', '或从 JSON 文件导入')}
-                  </div>
                   <input
                     ref={importFileInputRef}
                     type="file"

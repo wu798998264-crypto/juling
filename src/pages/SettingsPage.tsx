@@ -185,7 +185,6 @@ interface GeneralConfig {
   floating_card_always_on_top?: boolean;
   app_auto_launch_enabled?: boolean;
   token_keeper_enabled?: boolean;
-  auto_import_from_local_enabled?: boolean;
   opencode_app_path: string;
   antigravity_app_path: string;
   antigravity_legacy_app_path: string;
@@ -611,10 +610,6 @@ export function useSettingsPageController() {
   const [floatingCardAlwaysOnTop, setFloatingCardAlwaysOnTop] = useState(false);
   const [appAutoLaunchEnabled, setAppAutoLaunchEnabled] = useState(false);
   const [tokenKeeperEnabled, setTokenKeeperEnabled] = useState(true);
-  const [autoImportFromLocalEnabled, setAutoImportFromLocalEnabled] = useState(false);
-  const [autoImportScanStatus, setAutoImportScanStatus] = useState('');
-  const [autoImportScanBusy, setAutoImportScanBusy] = useState(false);
-  const autoImportScanSeqRef = useRef(0);
   const [errorReportingEnabled, setErrorReportingEnabled] = useState(true);
   const [errorReportingSaving, setErrorReportingSaving] = useState(false);
   const [opencodeAppPath, setOpencodeAppPath] = useState('');
@@ -1196,7 +1191,6 @@ export function useSettingsPageController() {
       floating_card_always_on_top: floatingCardAlwaysOnTop,
       app_auto_launch_enabled: appAutoLaunchEnabled,
       token_keeper_enabled: tokenKeeperEnabled,
-      auto_import_from_local_enabled: autoImportFromLocalEnabled,
       opencode_app_path: opencodeAppPath,
       antigravity_app_path: antigravityAppPath,
       antigravity_legacy_app_path: antigravityLegacyAppPath,
@@ -1446,7 +1440,6 @@ export function useSettingsPageController() {
     floatingCardAlwaysOnTop,
     appAutoLaunchEnabled,
     tokenKeeperEnabled,
-    autoImportFromLocalEnabled,
     generalLoaded,
     generalConfigHydrationRevision,
     language,
@@ -1780,7 +1773,6 @@ export function useSettingsPageController() {
       setFloatingCardAlwaysOnTop(config.floating_card_always_on_top ?? false);
       setAppAutoLaunchEnabled(config.app_auto_launch_enabled ?? false);
       setTokenKeeperEnabled(config.token_keeper_enabled ?? true);
-      setAutoImportFromLocalEnabled(config.auto_import_from_local_enabled ?? false);
       setOpencodeAppPath(config.opencode_app_path || '');
       setAntigravityAppPath(config.antigravity_app_path || '');
       setAntigravityLegacyAppPath(config.antigravity_legacy_app_path || '');
@@ -3318,10 +3310,6 @@ export function useSettingsPageController() {
     antigravitySeamlessSwitchUnlocked,
     appAutoLaunchEnabled,
     appVersion,
-    autoImportFromLocalEnabled,
-    autoImportScanBusy,
-    autoImportScanSeqRef,
-    autoImportScanStatus,
     autoInstall,
     autoInstallLoaded,
     autoInstallTouchedRef,
@@ -3544,9 +3532,6 @@ export function useSettingsPageController() {
     setAntigravityDualSwitchNoRestartEnabled,
     setAntigravityLaunchOnSwitch,
     setAppAutoLaunchEnabled,
-    setAutoImportFromLocalEnabled,
-    setAutoImportScanBusy,
-    setAutoImportScanStatus,
     setAutoInstall,
     setAutoRefresh,
     setAutoRefreshCustomMode,

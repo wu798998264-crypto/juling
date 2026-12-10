@@ -1,7 +1,7 @@
-name: Verify 1.5.3 integration
+name: Verify Juling integration
 on:
   push:
-    branches: [codex/juling-1-5-3-uptake]
+    branches: ['codex/juling-*-uptake']
 permissions:
   contents: read
 jobs:
@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suite in codex_native_api::images::http_tests modules::codex_session_usage modules::antigravity_token_usage large_compression_tests t3code_privacy new_antigravity_model_tests chat_unknown_field_http_tests request_compat::tests codex_native_api::chat::tests apikey_fun_gemini_cli per_account_concurrency_overrides native_concurrency_permit_enforces_distinct; do
+          for suite in manual_import_requires_export_for_desktop_refresh codex_native_api::images::http_tests modules::codex_session_usage modules::antigravity_token_usage large_compression_tests t3code_privacy new_antigravity_model_tests chat_unknown_field_http_tests request_compat::tests codex_native_api::chat::tests apikey_fun_gemini_cli per_account_concurrency_overrides native_concurrency_permit_enforces_distinct; do
             cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
             grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
           done

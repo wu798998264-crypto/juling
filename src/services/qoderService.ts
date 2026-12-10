@@ -53,9 +53,6 @@ export async function importQoderFromJson(jsonContent: string): Promise<QoderAcc
   return await invoke('import_qoder_from_json', { jsonContent });
 }
 
-export async function importQoderFromLocal(): Promise<QoderAccount[]> {
-  return await invoke('import_qoder_from_local');
-}
 
 export async function qoderOauthLoginStart(): Promise<QoderOAuthStartResponse> {
   const raw = await invoke<QoderOAuthStartResponseRaw>('qoder_oauth_login_start');

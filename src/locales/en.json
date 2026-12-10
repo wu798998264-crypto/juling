@@ -190,7 +190,11 @@
     "providerModelMismatch": "Model mismatch: requested {{requested}}, received {{responded}}.",
     "providerSearch": "Search providers or key names",
     "providerEmpty": "No matching providers",
-    "providerClear": "Clear selection"
+    "providerClear": "Clear selection",
+    "savePromptFailed": "Could not save the custom question. Try again.",
+    "unpinPrompt": "Unpin question",
+    "replacePinnedPrompt": "Replace pinned question",
+    "pinPrompt": "Pin custom question"
   },
   "common": {
     "collapseAll": "Collapse all",
@@ -379,7 +383,9 @@
       "count": "{{count}} accounts",
       "exportHint": "Exports a JSON file that can be imported again. It contains account credentials; keep it safe. Canceling the save or a failed export will not delete accounts.",
       "exported": "Accounts exported.",
-      "confirmTitle": "Permanently remove accounts?"
+      "confirmTitle": "Permanently remove accounts?",
+      "allPlans": "All plans",
+      "matchCount": "Showing {{visible}} of {{total}}"
     },
     "requestProxy": {
       "value": "Proxy: {{name}}",
@@ -1787,16 +1793,8 @@
       "antigravityLaunchOnSwitchDesc": "When off, switching only writes the default Antigravity account data and will not close, launch, or restart the app.",
       "tokenKeeper": "Auth keep-alive",
       "tokenKeeperDesc": "Refresh account tokens in small batches only when authorization is close to expiry, reducing background request pressure for large account sets.",
-      "autoImportFromLocal": "Auto-import local accounts",
-      "autoImportFromLocalDesc": "When enabled, Juling immediately scans local client logins and imports them, then keeps importing when the official client switches accounts. The system keychain may prompt once; choose Always Allow.",
       "reducedMotion": "Reduce motion",
       "reducedMotionDesc": "Cut page fades, modal transitions, shadows, blur, and smooth scrolling; keep essential loading feedback",
-      "autoImportFromLocalScanning": "Scanning local accounts… you can turn this off anytime",
-      "autoImportFromLocalScanDone": "Scan complete: found {{scanned}} local login(s), imported {{imported}}",
-      "autoImportFromLocalScanEmpty": "Scan complete: no importable local logins found",
-      "autoImportFromLocalScanPartial": "Scan complete: import failed for some platforms; import manually from account pages",
-      "autoImportFromLocalScanFailed": "Scan failed: {{error}}",
-      "autoImportFromLocalScanCancelled": "Turned off; in-progress scan results will be ignored",
       "startupPage": "Startup page",
       "startupPageDesc": "Page opened on cold start. Choose “Remember last” to restore the previous page.",
       "startupPageLast": "Remember last",
@@ -9982,5 +9980,10 @@
         "description": "Sends project names, conversation titles, model names and task status to T3 Connect. Turning it off disables phone Live Activities and offline notifications."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Uncached Input",
+    "other": "Other",
+    "tokensByType": "Tokens by Type"
   }
 }

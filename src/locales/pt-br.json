@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modelo diferente: solicitado {{requested}}, recebido {{responded}}.",
     "providerSearch": "Buscar fornecedor ou nome da chave",
     "providerEmpty": "Nenhum fornecedor correspondente",
-    "providerClear": "Limpar seleção"
+    "providerClear": "Limpar seleção",
+    "savePromptFailed": "Não foi possível salvar a pergunta personalizada. Tente novamente.",
+    "unpinPrompt": "Desafixar pergunta",
+    "replacePinnedPrompt": "Substituir a pergunta fixada",
+    "pinPrompt": "Fixar pergunta personalizada"
   },
   "common": {
     "collapseAll": "Recolher tudo",
@@ -379,7 +383,9 @@
       "count": "{{count}} contas",
       "exportHint": "Exporta um arquivo JSON que pode ser importado novamente. Ele contém credenciais das contas; guarde-o em segurança. Cancelar o salvamento ou uma falha na exportação não excluirá as contas.",
       "exported": "Contas exportadas.",
-      "confirmTitle": "Remover contas permanentemente?"
+      "confirmTitle": "Remover contas permanentemente?",
+      "allPlans": "Todos os planos",
+      "matchCount": "Exibindo {{visible}} de {{total}}"
     },
     "requestProxy": {
       "value": "Servidor proxy: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Caminho de inicialização do TraeWork CN",
       "reducedMotion": "Reduzir animação",
       "reducedMotionDesc": "Reduz fades, transições de modal, sombras, desfoque e rolagem suave; mantém só o feedback de carregamento essencial",
-      "autoImportFromLocal": "Importar contas locais auto",
-      "autoImportFromLocalDesc": "Ao ativar, varre e importa logins locais; depois, ao trocar no cliente oficial. Pode pedir permissão do chaveiro.",
-      "autoImportFromLocalScanning": "Varrendo contas locais… pode desligar a qualquer momento",
-      "autoImportFromLocalScanDone": "Concluído: {{scanned}} achadas, {{imported}} importadas",
-      "autoImportFromLocalScanEmpty": "Concluído: nenhum login importável",
-      "autoImportFromLocalScanPartial": "Concluído: falhas parciais",
-      "autoImportFromLocalScanFailed": "Falha na varredura: {{error}}",
-      "autoImportFromLocalScanCancelled": "Desligado; a varredura em andamento será ignorada",
       "startupPage": "Página inicial",
       "startupPageDesc": "Página no cold start. “Lembrar última” restaura a página anterior.",
       "startupPageLast": "Lembrar última",
@@ -9982,5 +9980,10 @@
         "description": "Envia nomes de projetos e modelos, títulos de conversas e status de tarefas ao T3 Connect. Ao desativar, as Atividades ao Vivo e notificações offline no celular são interrompidas."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Entrada sem cache",
+    "other": "Outros",
+    "tokensByType": "Tokens por tipo"
   }
 }

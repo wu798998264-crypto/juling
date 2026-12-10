@@ -190,7 +190,11 @@
     "providerModelMismatch": "Inny model: żądano {{requested}}, otrzymano {{responded}}.",
     "providerSearch": "Szukaj dostawcy lub nazwy klucza",
     "providerEmpty": "Brak pasujących dostawców",
-    "providerClear": "Wyczyść wybór"
+    "providerClear": "Wyczyść wybór",
+    "savePromptFailed": "Nie udało się zapisać własnego pytania. Spróbuj ponownie.",
+    "unpinPrompt": "Odepnij pytanie",
+    "replacePinnedPrompt": "Zastąp przypięte pytanie",
+    "pinPrompt": "Przypnij własne pytanie"
   },
   "common": {
     "collapseAll": "Zwiń wszystko",
@@ -379,7 +383,9 @@
       "count": "Konta: {{count}}",
       "exportHint": "Eksportuje plik JSON, który można ponownie zaimportować. Zawiera dane logowania do kont; przechowuj go bezpiecznie. Anulowanie zapisu lub błąd eksportu nie spowoduje usunięcia kont.",
       "exported": "Konta wyeksportowane.",
-      "confirmTitle": "Trwale usunąć konta?"
+      "confirmTitle": "Trwale usunąć konta?",
+      "allPlans": "Wszystkie plany",
+      "matchCount": "Wyświetlono {{visible}} z {{total}}"
     },
     "requestProxy": {
       "value": "Serwer proxy: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Ścieżka uruchamiania TraeWork CN",
       "reducedMotion": "Mniej animacji",
       "reducedMotionDesc": "Ogranicza zanikanie, przejścia modali, cienie, rozmycie i płynne przewijanie; zostawia tylko niezbędne wskaźniki ładowania",
-      "autoImportFromLocal": "Autoimport kont lokalnych",
-      "autoImportFromLocalDesc": "Po włączeniu od razu skanuje i importuje lokalne logowania; potem przy zmianie w oficjalnym kliencie. Może poprosić o dostęp do pęku kluczy.",
-      "autoImportFromLocalScanning": "Skanowanie kont lokalnych… można wyłączyć w dowolnej chwili",
-      "autoImportFromLocalScanDone": "Gotowe: {{scanned}} znaleziono, {{imported}} zaimportowano",
-      "autoImportFromLocalScanEmpty": "Gotowe: brak lokalnych logowań",
-      "autoImportFromLocalScanPartial": "Gotowe: częściowe błędy",
-      "autoImportFromLocalScanFailed": "Skanowanie nieudane: {{error}}",
-      "autoImportFromLocalScanCancelled": "Wyłączono; trwający skan zostanie zignorowany",
       "startupPage": "Strona startowa",
       "startupPageDesc": "Strona przy zimnym starcie. „Zapamiętaj ostatnią” przywraca poprzednią stronę.",
       "startupPageLast": "Zapamiętaj ostatnią",
@@ -9982,5 +9980,10 @@
         "description": "Wysyła nazwy projektów i modeli, tytuły konwersacji i stany zadań do T3 Connect. Wyłączenie zatrzymuje aktywności na żywo i powiadomienia offline w telefonie."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Wejście bez pamięci podręcznej",
+    "other": "Inne",
+    "tokensByType": "Tokeny według typu"
   }
 }

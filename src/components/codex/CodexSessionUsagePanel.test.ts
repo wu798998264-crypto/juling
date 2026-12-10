@@ -41,6 +41,7 @@ function sessionUsageHarness(invoke: (
   return (now = new Date(2026, 10, 19, 10)) => loadHookModule(new URL('./CodexSessionUsagePanel.tsx', import.meta.url), {
     '@tauri-apps/api/event': { listen: async () => () => {} },
     './CodexAccountPlanBadge': { CodexAccountPlanBadge: 'plan-badge' },
+    '../usage/UsageShareBar': { UsageShareBar: 'usage-share-bar', usageGrayscaleTone: () => 'gray' },
     './CodexSessionUsageRequests': {
       CodexSessionUsageRequests: 'usage-requests',
       usageProjectLabel: (path: string) => path.split('/').pop(),
@@ -77,6 +78,46 @@ function detailView(h: ReturnType<ReturnType<typeof sessionUsageHarness>>) {
     selectInstance: () => find((node) => node.type === 'usage-filter' &&
       node.props.ariaLabel === 'codex.sessionUsage.instance.label')?.props.onChange('fixture'),
   };
+}
+
+const costCases = [
+  { name: 'priced usage', modelCosts: [0.125, 0.25], total: 0.375, expected: '$0.3750', expectedTitle: 'codex.sessionUsage.analysis.costHelp' },
+  { name: 'mixed pricing', modelCosts: [0.125, undefined], total: 0.125, expected: '—', expectedTitle: 'codex.sessionUsage.analysis.unpriced' },
+  { name: 'unpriced usage', modelCosts: [undefined], total: 0, expected: '—', expectedTitle: 'codex.sessionUsage.analysis.noModelPricing' },
+  { name: 'known zero cost', modelCosts: [0], total: 0, expected: '$0.0000', expectedTitle: 'codex.sessionUsage.analysis.costHelp' },
+];
+
+for (const { name, modelCosts, total, expected, expectedTitle } of costCases) {
+  test(`session list and usage detail show the same reference cost for ${name}`, async (t) => {
+    const report = usageReport(modelCosts.length);
+    report.totals.estimatedCostUsd = total;
+    report.byModel = modelCosts.map((estimatedCostUsd, index) => ({
+      key: `model-${index}`, label: `Model ${index}`, estimatedCostUsd,
+      inputTokens: 1, cachedInputTokens: 0, outputTokens: 0, totalTokens: 1, requestCount: 1,
+    }));
+    const createHarness = sessionUsageHarness(async (command) => command === 'codex_query_session_usage'
+      ? report : { report, errors: [] });
+    const summary = createHarness();
+    const detail = createHarness();
+    t.after(summary.unmount);
+    t.after(detail.unmount);
+    summary.render(() => summary.exports.CodexSessionUsageSummary({ onOpenDetail() {} }));
+    detail.render(() => detail.exports.CodexSessionUsagePanel());
+    await settlePromises();
+
+    const metric = nodes(summary.flush()).find((node) =>
+      node.props?.className === 'codex-session-usage-summary__metric' &&
+      node.props.children[0].props.children === 'codex.sessionUsage.summary.cost',
+    );
+    const reference = nodes(detail.flush()).find((node) =>
+      node.type === 'div' &&
+      node.props.children?.[0]?.props?.children === 'codex.sessionUsage.analysis.referenceCost',
+    );
+    assert.equal(reference?.props.children[1].props.children, expected);
+    assert.equal(reference?.props.children[1].props.title, expectedTitle);
+    assert.equal(metric?.props.children[1].props.children, expected);
+    assert.equal(metric?.props.title, expectedTitle);
+  });
 }
 
 test('usage detail shows its cache and shares the list scan when opened during scanning', async () => {
@@ -183,6 +224,7 @@ test('official lifetime usage follows the chosen OAuth account and distinguishes
   const h = loadHookModule(new URL('./CodexSessionUsagePanel.tsx', import.meta.url), {
     '@tauri-apps/api/event': { listen: async () => () => {} },
     './CodexAccountPlanBadge': { CodexAccountPlanBadge: 'plan-badge' },
+    '../usage/UsageShareBar': { UsageShareBar: 'usage-share-bar', usageGrayscaleTone: () => 'gray' },
     './CodexSessionUsageRequests': {
       CodexSessionUsageRequests: 'usage-requests',
       usageProjectLabel: (path: string) => path.split('/').pop(),
@@ -326,5 +368,39 @@ test('request pages keep the cursor and show unknown prices without a zero charg
   panel.flush();
   await settlePromises();
   assert.deepEqual(reads, [null, next, null]);
+  panel.unmount();
+});
+
+test('request pages wait while skipped and avoid duplicate fetches when revision is unchanged', async () => {
+  let fetches = 0;
+  let skipped = true;
+  let revision: string | null = null;
+  const panel = loadHookModule(new URL('./CodexSessionUsageRequests.tsx', import.meta.url), {
+    'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
+    '../../utils/codexSessionUsageFormat': usageFormat,
+    '../../services/codexInstanceService': {
+      querySessionUsageRequests: async () => {
+        fetches += 1;
+        return { rows: [], nextCursor: null };
+      },
+    },
+  });
+  const query = { projectKey: '/work/project' };
+  panel.render(() => panel.exports.CodexSessionUsageRequests({
+    query, revision, skip: skipped, lang: 'en', onSelectSession() {},
+  }));
+  await settlePromises();
+  assert.equal(fetches, 0);
+
+  skipped = false;
+  revision = '10:10:100';
+  panel.flush();
+  await settlePromises();
+  assert.equal(fetches, 1);
+
+  // Re-render with identical revision string should not re-fetch.
+  panel.flush();
+  await settlePromises();
+  assert.equal(fetches, 1);
   panel.unmount();
 });

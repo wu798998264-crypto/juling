@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modellabweichung: angefordert {{requested}}, erhalten {{responded}}.",
     "providerSearch": "Anbieter oder Schlüsselnamen suchen",
     "providerEmpty": "Keine passenden Anbieter",
-    "providerClear": "Auswahl leeren"
+    "providerClear": "Auswahl leeren",
+    "savePromptFailed": "Die eigene Frage konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "unpinPrompt": "Anheftung aufheben",
+    "replacePinnedPrompt": "Angeheftete Frage ersetzen",
+    "pinPrompt": "Eigene Frage anheften"
   },
   "common": {
     "collapseAll": "Alle einklappen",
@@ -379,7 +383,9 @@
       "count": "{{count}} Konten",
       "exportHint": "Exportiert eine erneut importierbare JSON-Datei mit Zugangsdaten der Konten. Bewahren Sie sie sicher auf. Bei Abbruch des Speicherns oder fehlgeschlagenem Export werden keine Konten gelöscht.",
       "exported": "Konten exportiert.",
-      "confirmTitle": "Konten endgültig entfernen?"
+      "confirmTitle": "Konten endgültig entfernen?",
+      "allPlans": "Alle Tarife",
+      "matchCount": "{{visible}} von {{total}} angezeigt"
     },
     "requestProxy": {
       "value": "Proxyserver: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN-Startpfad",
       "reducedMotion": "Bewegung reduzieren",
       "reducedMotionDesc": "Fades, Modal-Übergänge, Schatten, Weichzeichnung und Smooth-Scroll verringern; nur nötiges Lade-Feedback behalten",
-      "autoImportFromLocal": "Lokale Konten auto-importieren",
-      "autoImportFromLocalDesc": "Beim Aktivieren werden lokale Client-Anmeldungen sofort importiert; danach bei Kontowechsel im offiziellen Client. Keychain ggf. einmal freigeben.",
-      "autoImportFromLocalScanning": "Lokale Konten werden gescannt… jederzeit abschaltbar",
-      "autoImportFromLocalScanDone": "Scan fertig: {{scanned}} gefunden, {{imported}} importiert",
-      "autoImportFromLocalScanEmpty": "Scan fertig: keine importierbaren Anmeldungen",
-      "autoImportFromLocalScanPartial": "Scan fertig: teilweise fehlgeschlagen",
-      "autoImportFromLocalScanFailed": "Scan fehlgeschlagen: {{error}}",
-      "autoImportFromLocalScanCancelled": "Aus; laufender Scan wird verworfen",
       "startupPage": "Startseite",
       "startupPageDesc": "Seite beim Kaltstart. „Zuletzt merken“ stellt die vorherige Seite wieder her.",
       "startupPageLast": "Zuletzt merken",
@@ -9982,5 +9980,10 @@
         "description": "Sendet Projekt- und Modellnamen, Unterhaltungstitel und Aufgabenstatus an T3 Connect. Beim Abschalten entfallen Live-Aktivitäten und Offline-Mitteilungen am Smartphone."
       }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Ungecachete Eingabe",
+    "other": "Sonstige",
+    "tokensByType": "Token nach Typ"
   }
 }
