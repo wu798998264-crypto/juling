@@ -282,27 +282,33 @@ pub fn cancel(session_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+pub(super) fn owned_login_profile(path: &Path) -> Result<PathBuf, String> {
+    const INVALID: &str = "CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND";
+    let root = temp_login_root_dir()?.canonicalize().map_err(|_| INVALID)?;
+    let profile = path.canonicalize().map_err(|_| INVALID)?;
+    if profile.parent() != Some(root.as_path()) {
+        return Err(INVALID.into());
+    }
+    let id = profile.file_name().and_then(|name| name.to_str()).ok_or(INVALID)?;
+    if uuid::Uuid::parse_str(id).is_err() {
+        return Err(INVALID.into());
+    }
+    let marker = profile.join(SESSION_MARKER_FILE_NAME);
+    let bytes = fs::read(marker).map_err(|_| INVALID)?;
+    let data: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| INVALID)?;
+    if data["sessionId"].as_str() != Some(id) {
+        return Err(INVALID.into());
+    }
+    Ok(temp_login_root_dir()?.join(id))
+}
+
 /// Explicitly retry the final import of an owned, retained login session.
 /// The frontend supplies an ID, never an arbitrary filesystem path.
 pub fn retry_import(app: AppHandle, session_id: &str) -> Result<CodexTempLoginSession, String> {
     let id = uuid::Uuid::parse_str(session_id)
         .map_err(|_| "CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND")?
         .to_string();
-    let profile_dir = temp_login_root_dir()?.join(&id);
-    if !profile_dir
-        .canonicalize()
-        .map_err(|_| "CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND")?
-        .starts_with(
-            temp_login_root_dir()?
-                .canonicalize()
-                .map_err(|_| "CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND")?,
-        )
-    {
-        return Err("CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND".to_string());
-    }
-    if !profile_dir.join(SESSION_MARKER_FILE_NAME).is_file() {
-        return Err("CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND".to_string());
-    }
+    let profile_dir = owned_login_profile(&temp_login_root_dir()?.join(&id))?;
     let mut sessions = lock_sessions();
     if sessions.values().any(|session| !session.finished) {
         return Err("CODEX_TEMP_LOGIN_BUSY".to_string());
@@ -475,6 +481,7 @@ async fn run_session(app: AppHandle, session_id: String, recover: bool) {
 
 /// Final import happens after the official runtime has stopped, off the async worker.
 async fn import_final_credentials(profile_dir: &Path) -> Result<CodexAccount, String> {
+    let profile_dir = owned_login_profile(profile_dir)?;
     let mut last_error = String::new();
     for _ in 0..5 {
         let dir = profile_dir.to_path_buf();
@@ -482,7 +489,7 @@ async fn import_final_credentials(profile_dir: &Path) -> Result<CodexAccount, St
             if !official_login_credentials_ready(&dir) {
                 return Err("CODEX_TEMP_LOGIN_INCOMPLETE".to_string());
             }
-            let account = codex_account::import_from_local_at(&dir)?;
+            let account = codex_account::import_from_login_profile(&dir)?;
             // Persist success before cleanup so an interrupted cleanup can safely resume.
             let marker_path = dir.join(SESSION_MARKER_FILE_NAME);
             let mut marker: serde_json::Value =
@@ -932,10 +939,11 @@ mod tests {
     fn final_import_uses_the_last_persisted_credentials_before_cleanup() {
         use base64::Engine;
         let _lock = lock_env();
-        let env = TestEnvGuard::new("codex-temp-login-final-import");
-        let dir = env.root.join("profile");
+        let _env = TestEnvGuard::new("codex-temp-login-final-import");
+        let id = uuid::Uuid::new_v4().to_string();
+        let dir = temp_login_root_dir().unwrap().join(&id);
         prepare_blank_profile_dir(&dir).unwrap();
-        write_session_marker(&dir, "session").unwrap();
+        write_session_marker(&dir, &id).unwrap();
         let claims = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
             serde_json::json!({"email":"final@example.test","sub":"synthetic-user", "exp":4102444800_i64,
                 "https://api.openai.com/auth":{"chatgpt_account_id":"synthetic-account"}}).to_string(),

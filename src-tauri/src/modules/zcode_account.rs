@@ -8,7 +8,6 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -22,9 +21,6 @@ const CONFIG_FILE: &str = "config.json";
 const SETTINGS_FILE: &str = "setting.json";
 const DEVICE_MID_FILE: &str = "zcode_device_mid";
 const CREDENTIAL_PREFIX: &str = "enc:v1:";
-const CREDENTIAL_V2_PREFIX: &str = "enc:v2:";
-const CREDENTIAL_KEYRING_SERVICE: &str = "ZCode Credential Encryption";
-const CREDENTIAL_SECRET_FILE: &str = "credential-secret";
 // 安装路径可读取时优先使用 ZCode 的实际版本。
 const DEFAULT_APP_VERSION: &str = "3.18.2";
 const BILLING_BALANCE_URL: &str = "https://zcode.z.ai/api/v1/zcode-plan/billing/balance";
