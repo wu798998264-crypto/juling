@@ -1426,18 +1426,22 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   useEffect(() => {
     if (!showAddModal || addTab !== 'oauth' || oauthUrl) return
+    let active = true
     accountService
       .prepareOAuthUrl()
       .then((url) => {
-        if (typeof url === 'string' && url.length > 0) {
+        if (active && url) {
           setOauthUrl(url)
           setOauthCallbackError(null)
         }
       })
       .catch((e) => {
-        console.error('准备 OAuth 链接失败:', e)
+        if (!active) return
+        setAddStatus('error')
+        setAddMessage(t('accounts.oauth.failed', { error: String(e) }))
       })
-  }, [showAddModal, addTab, oauthUrl])
+    return () => { active = false }
+  }, [showAddModal, addTab, oauthUrl, t])
 
   useEffect(() => {
     if (showAddModal && addTab === 'oauth') return

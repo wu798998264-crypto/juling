@@ -36,7 +36,7 @@ use super::models::{
     canonicalize_model_id, format_model_display_name, is_builtin_enum_u64, resolve_model_info,
     ModelResolutionInput, ResolvedModelInfo,
 };
-use super::pricing::estimate_exact_cost_usd;
+use super::pricing::estimate_exact_cost_usd_at;
 use super::protobuf::{
     estimate_tokens_from_bytes, extract_readable_utf8_bytes, format_utc_ms, format_utc_secs_nanos,
     parse_gen_metadata_proto, parse_gen_metadata_slim, parse_step_metadata_proto,
@@ -1912,7 +1912,8 @@ pub fn build_conversation_detail(
             }
         }
         let (estimated_cost_usd, cache_savings_usd) = if rt.is_exact {
-            estimate_exact_cost_usd(&resolved.model_id, &rt.exact)
+            let ts_ms = rt.timestamp.as_deref().and_then(parse_timestamp_ms);
+            estimate_exact_cost_usd_at(&resolved.model_id, &rt.exact, ts_ms)
         } else {
             (0.0, 0.0)
         };
@@ -3308,6 +3309,10 @@ impl AntigravityScanner {
                     exact_turn_count += cg.exact_turn_count;
                     conv_exact.add_assign(&cg.exact);
                     slice.exact.add_assign(&cg.exact);
+                    let (c, s) =
+                        estimate_exact_cost_usd_at(&resolved.model_id, &cg.exact, cg.max_ts_ms);
+                    slice.estimated_cost_usd += c;
+                    slice.cache_savings_usd += s;
                 }
                 if cg.estimated_turn_count > 0 {
                     estimated_turn_count += cg.estimated_turn_count;
@@ -3337,11 +3342,10 @@ impl AntigravityScanner {
             let mut conv_cost_usd = 0.0f64;
             let mut conv_savings_usd = 0.0f64;
             for slice in &mut model_breakdown {
-                let (c, s) = estimate_exact_cost_usd(&slice.model_id, &slice.exact);
-                slice.estimated_cost_usd = c;
-                slice.cache_savings_usd = s;
-                conv_cost_usd += c;
-                conv_savings_usd += s;
+                slice.estimated_cost_usd = (slice.estimated_cost_usd * 10_000.0).round() / 10_000.0;
+                slice.cache_savings_usd = (slice.cache_savings_usd * 10_000.0).round() / 10_000.0;
+                conv_cost_usd += slice.estimated_cost_usd;
+                conv_savings_usd += slice.cache_savings_usd;
             }
             conv_cost_usd = (conv_cost_usd * 10_000.0).round() / 10_000.0;
             conv_savings_usd = (conv_savings_usd * 10_000.0).round() / 10_000.0;

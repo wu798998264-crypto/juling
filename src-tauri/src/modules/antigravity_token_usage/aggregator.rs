@@ -12,7 +12,7 @@ use chrono::{
 };
 
 use super::models::format_model_display_name;
-use super::pricing::estimate_exact_cost_usd;
+use super::pricing::estimate_exact_cost_usd_at;
 use super::protobuf::format_utc_ms;
 use super::scanner::{get_workspace_key_from_path, normalize_timestamp};
 use super::types::{
@@ -674,6 +674,8 @@ fn aggregate_dashboard_with_calendar(
         estimated_turn_count: usize,
         exact: ExactTokenTotals,
         estimated_total_tokens: u64,
+        estimated_cost_usd: f64,
+        cache_savings_usd: f64,
     }
     let mut model_aggs: HashMap<String, ModelAgg> = HashMap::with_capacity(32);
     let mut buckets: BTreeMap<String, BucketAccumulator> = BTreeMap::new();
@@ -735,7 +737,7 @@ fn aggregate_dashboard_with_calendar(
                 continue;
             }
             let (g_cost, _) = if g.exact_turn_count > 0 {
-                estimate_exact_cost_usd(&g.model_id, &g.exact)
+                estimate_exact_cost_usd_at(&g.model_id, &g.exact, g.max_ts_ms)
             } else {
                 (0.0, 0.0)
             };
@@ -812,7 +814,7 @@ fn aggregate_dashboard_with_calendar(
                     c_exact_turns += g.exact_turn_count;
                     c_exact.add_assign(&g.exact);
                     pm.1 = pm.1.saturating_add(g.exact.total_tokens);
-                    let (gc, gs) = estimate_exact_cost_usd(&g.model_id, &g.exact);
+                    let (gc, gs) = estimate_exact_cost_usd_at(&g.model_id, &g.exact, g.max_ts_ms);
                     c_cost_usd += gc;
                     c_savings_usd += gs;
                 }
@@ -873,7 +875,7 @@ fn aggregate_dashboard_with_calendar(
         for &(g, local_bucket) in &matching_groups {
             let g_turns = g.exact_turn_count + g.estimated_turn_count;
             let (g_cost_usd, g_savings_usd) = if g.exact_turn_count > 0 {
-                estimate_exact_cost_usd(&g.model_id, &g.exact)
+                estimate_exact_cost_usd_at(&g.model_id, &g.exact, g.max_ts_ms)
             } else {
                 (0.0, 0.0)
             };
@@ -893,6 +895,8 @@ fn aggregate_dashboard_with_calendar(
                         estimated_turn_count: 0,
                         exact: ExactTokenTotals::default(),
                         estimated_total_tokens: 0,
+                        estimated_cost_usd: 0.0,
+                        cache_savings_usd: 0.0,
                     })
             };
             m_agg.conv_indices.insert(conv_idx);
@@ -903,6 +907,8 @@ fn aggregate_dashboard_with_calendar(
                 kpi_exact.add_assign(&g.exact);
                 m_agg.exact_turn_count += g.exact_turn_count;
                 m_agg.exact.add_assign(&g.exact);
+                m_agg.estimated_cost_usd += g_cost_usd;
+                m_agg.cache_savings_usd += g_savings_usd;
             }
             if g.estimated_turn_count > 0 {
                 estimated_turns += g.estimated_turn_count;
@@ -989,7 +995,8 @@ fn aggregate_dashboard_with_calendar(
     let mut by_model: Vec<ModelUsageSummary> = model_aggs
         .into_iter()
         .map(|(model_id, m)| {
-            let (cost_usd, savings_usd) = estimate_exact_cost_usd(&model_id, &m.exact);
+            let cost_usd = round_cost(m.estimated_cost_usd);
+            let savings_usd = round_cost(m.cache_savings_usd);
             ModelUsageSummary {
                 model_id,
                 model_display_name: m.display_name,

@@ -329,7 +329,7 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
     let redirect_uri =
         callback_redirect_uri(port, listeners.ipv4.is_some(), listeners.ipv6.is_some());
     let state_token = uuid::Uuid::new_v4().to_string();
-    let auth_url = oauth::get_auth_url(&redirect_uri, Some(&state_token));
+    let auth_url = oauth::get_auth_url(&redirect_uri, Some(&state_token))?;
 
     let (cancel_tx, cancel_rx) = watch::channel(false);
     let (code_tx, code_rx) = oneshot::channel::<Result<String, String>>();

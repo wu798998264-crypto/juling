@@ -686,7 +686,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                     <div className="oauth-link-row">
                       <input
                         type="text"
-                        value={oauthUrl || t('accounts.oauth.generatingLink')}
+                        value={oauthUrl || (addStatus === 'error' ? '' : t('accounts.oauth.generatingLink'))}
                         readOnly
                       />
                       <button
