@@ -190,7 +190,11 @@
     "providerModelMismatch": "模型不一致：请求 {{requested}}，返回 {{responded}}。",
     "providerSearch": "搜索供应商或 Key 名称",
     "providerEmpty": "没有匹配的供应商",
-    "providerClear": "清空选择"
+    "providerClear": "清空选择",
+    "savePromptFailed": "自定义题目保存失败，请重试。",
+    "unpinPrompt": "取消固定题目",
+    "replacePinnedPrompt": "替换已固定题目",
+    "pinPrompt": "固定自定义题目"
   },
   "common": {
     "automation": {
@@ -395,7 +399,9 @@
       "count": "{{count}} 个账号",
       "exportHint": "导出为可重新导入的 JSON 文件，包含账号凭据，请妥善保管。取消保存或导出失败时不会删除账号。",
       "exported": "账号已导出。",
-      "confirmTitle": "永久移除账号？"
+      "confirmTitle": "永久移除账号？",
+      "allPlans": "全部套餐",
+      "matchCount": "显示 {{visible}} / 共 {{total}} 个账号"
     },
     "requestProxy": {
       "value": "代理：{{name}}",
@@ -1050,7 +1056,10 @@
       "deploySuccess": "已部署到 Codex：{{count}} 个模型",
       "deployFailed": "部署失败：{{error}}",
       "useKey": "使用密钥",
-      "deleteConfirm": "确定删除已保存密钥“{{name}}”吗？此操作无法撤销。"
+      "deleteConfirm": "确定删除已保存密钥“{{name}}”吗？此操作无法撤销。",
+      "addToGeminiCliFailed": "添加到 Gemini CLI 失败：{{error}}",
+      "geminiCliAdded": "Gemini CLI 已添加",
+      "addToGeminiCli": "添加到 Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "已带入你选择的服务配置，请确认后添加到 Claude。",
@@ -1070,7 +1079,7 @@
       "title": "使用 API 密钥",
       "family": "分组",
       "platform": "当前系统",
-      "unsupportedGroup": "聚灵 暂无适用于 APIKEY.FUN {{family}} 接口的客户端配置模板。可以在支持该接口的客户端里手动配置。"
+      "unsupportedGroup": "{{family}} 暂无配置模板，可在客户端手动填写服务地址和模型。"
     }
   },
   "platformLayout": {
@@ -1784,16 +1793,8 @@
       "antigravityLaunchOnSwitchDesc": "关闭后切号只写入 Antigravity 默认账号数据，不会关闭、启动或重启应用。",
       "tokenKeeper": "后台授权保活",
       "tokenKeeperDesc": "仅在授权快过期时分批刷新账号 Token，降低大量账号场景下的后台请求压力。",
-      "autoImportFromLocal": "本机账号自动导入",
-      "autoImportFromLocalDesc": "开启后会立即扫描本机客户端登录状态并导入当前账号；之后当官方客户端更换登录时自动导入。首次可能弹出系统钥匙串授权，请选择「始终允许」。",
       "reducedMotion": "减少动画",
       "reducedMotionDesc": "降低页面淡入、弹层过渡、阴影、模糊和平滑滚动，仅保留必要加载反馈",
-      "autoImportFromLocalScanning": "正在扫描本机账号，可随时关闭…",
-      "autoImportFromLocalScanDone": "扫描完成：发现 {{scanned}} 个本机登录，已导入 {{imported}} 个",
-      "autoImportFromLocalScanEmpty": "扫描完成：未发现可导入的本机登录",
-      "autoImportFromLocalScanPartial": "扫描完成：未成功导入，部分平台失败，可到账号页手动导入",
-      "autoImportFromLocalScanFailed": "扫描失败：{{error}}",
-      "autoImportFromLocalScanCancelled": "已关闭，后台扫描将忽略结果",
       "startupPage": "启动默认页",
       "startupPageDesc": "应用冷启动时打开的页面；选“记住上次”则恢复上次离开时的页面",
       "startupPageLast": "记住上次",
@@ -3084,6 +3085,18 @@
       "intervalInvalid": "请输入 1 至 1440 的整数。",
       "empty": "此时段暂无额度采样。",
       "readFailed": "无法读取额度历史。",
+      "pace": {
+        "title": "本周期额度估算",
+        "insufficient": "所选时段内需要至少 3 次连续读数，且首尾相隔至少 30 分钟。",
+        "stale": "额度已到重置时间，或最近一次读数已满 5 小时。请刷新账号额度后再查看。",
+        "unknownReset": "最近一次读数没有重置时间，暂时无法估算本周期余量。",
+        "empty": "最近一次读数的余量为 0%。预计重置时间为 {{reset}}。",
+        "flat": "这段时间内余量持平，暂无可估算的耗尽时间。预计重置时间为 {{reset}}。",
+        "resetFirst": "平均每小时消耗 {{rate}} 个百分点。按此速度，预计到 {{reset}} 重置时仍有余量或刚好用完。",
+        "needsReading": "按上次读数估算的耗尽时间已到。请刷新账号额度确认实际余量。",
+        "depletion": "平均每小时消耗 {{rate}} 个百分点。按此速度，预计 {{time}} 用完，早于 {{reset}} 重置。",
+        "coverage": "依据所选账号与模型在 {{from}} 至 {{to}} 的 {{samples}} 次读数。"
+      },
       "noAccount": "添加 Codex 订阅账号后可查看额度历史。"
     },
     "quotaRecovery": {
@@ -5578,7 +5591,12 @@
         "maxConcurrentImageRequests": "每个账户的图片请求数",
         "maxAccountConcurrency": "账号并发数",
         "accountConcurrencyWait": "并发等待（秒）",
-        "optionsSaved": "调度选项已保存"
+        "optionsSaved": "调度选项已保存",
+        "accountConcurrencyLimit": "账号并发上限",
+        "accountConcurrencyUnlimited": "不限",
+        "accountConcurrencyHint": "覆盖此账号的并发上限（0 表示不限，1–64 为上限）。留空则沿用全局并发数。",
+        "accountConcurrencyInvalid": "请输入 0 到 64 的整数。",
+        "accountConcurrencySaveFailed": "无法保存账号并发上限。"
       },
       "timeouts": {
         "retryTitle": "发送与账号重试",
@@ -9599,6 +9617,97 @@
     "saved": "已保存，后续请求使用新设置。"
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "会话用量",
+      "calibration": "配额容量测算"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "套餐范围",
+        "accountLabel": "账号筛选",
+        "auto": "自动（最活跃套餐）",
+        "all": "全部套餐",
+        "allAccounts": "当前套餐全部账号",
+        "resolved": "当前范围：{{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "自定义起始时间"
+      },
+      "actions": {
+        "toggleMask": "隐藏或显示账号邮箱",
+        "mask": "脱敏邮箱",
+        "unmask": "显示邮箱"
+      },
+      "empty": {
+        "title": "暂无配额观测历史",
+        "desc": "在使用 Antigravity 期间于 聚灵 中刷新账号配额，即可将配额扣减与本地 Token 消耗关联测算。"
+      },
+      "attribution": {
+        "attributed": "当前窗口的 Token 消耗已按桌面实例归属时段精确拆分至对应账号。",
+        "localPool": "当前窗口按本机全部 Antigravity 会话汇总计算；建议将套餐范围筛选为实际消耗配额的层级以获得最准确结果。"
+      },
+      "confidence": {
+        "high": "高置信度",
+        "medium": "中等置信度",
+        "low": "样本偏少",
+        "lowHint": "当前窗口累计扣减较少（周 {{weeklyDrop}}% / 5h {{h5Drop}}%），百分比整数取整误差会放大波动；消耗达 ≥15% 周额度后结果更稳定。"
+      },
+      "era": {
+        "custom": "自定义窗口",
+        "current": "周期 {{index}}（当前）",
+        "historical": "周期 {{index}}",
+        "now": "当前"
+      },
+      "kpi": {
+        "weeklyPool": "单号 100% 周池等效价值",
+        "projectedFrom5h": "5h×4 推算：{{usd}}",
+        "h5Pool": "单号 100% 5h 池等效价值",
+        "ratio5hWeekly": "5h / 周扣减比：{{ratio}}×",
+        "no5hRatio": "暂无 5h 扣减样本",
+        "windowSpend": "窗口等效消耗与扣减",
+        "dropSummary": "周 -{{weekly}}% · 5h -{{h5}}% · {{turns}} 轮",
+        "cacheMix": "缓存命中率与计费结构",
+        "mixObserved": "实测结构（{{tokens}}）",
+        "mixFallback": "参考结构（90% 缓存 / 9% 输入 / 1% 输出）"
+      },
+      "sections": {
+        "modelCapacity": "等效模型 Token 容量估算",
+        "modelCapacityHint": "按时序官网定价与当前缓存结构加权折算",
+        "cycleHistory": "重置周期校准对比",
+        "cycleCount": "共识别 {{count}} 个周期",
+        "accounts": "账号配额观测明细",
+        "accountCount": "范围内 {{count}} 个 / 共 {{total}} 个"
+      },
+      "columns": {
+        "model": "模型",
+        "blendedRate": "加权单价 $/1M",
+        "weeklyCapacity": "单号 100% 周容量",
+        "h5Capacity": "单号 100% 5h 容量",
+        "remainingWeekly": "当前范围预计剩余",
+        "cycle": "周期",
+        "window": "统计时间窗",
+        "drops": "周 / 5h 扣减",
+        "geminiSpend": "Gemini 等效支出",
+        "weeklyUsd": "100% 周池美元",
+        "h5Usd": "100% 5h 池美元",
+        "confidence": "置信度",
+        "account": "账号",
+        "tier": "套餐",
+        "h5Remaining": "5h 剩余",
+        "weeklyRemaining": "周剩余",
+        "resetAt": "周重置时间",
+        "windowDrop": "窗口内扣减"
+      }
+    },
+    "context": {
+      "requestContext": "请求上下文",
+      "coverage": "{{reported}} 轮有记录 · {{estimated}} 轮估算 · {{missing}} 轮缺失",
+      "largestGrowth": "第 #{{step}} 步增幅最大 {{total}}",
+      "growthParts": "输入 {{input}} · 缓存读取 {{read}} · 缓存写入 {{write}}",
+      "method": "请求上下文由输入和缓存 Token 相加。变化量比较相邻两轮有实测数据的请求。日志未提供消息、工具输出和附件各自的占用。",
+      "unplacedCompactions": "有 {{count}} 次压缩缺少步骤编号",
+      "compactionStep": "上下文压缩"
+    },
     "tab": "会话用量",
     "subtitle": "Antigravity 本地会话 Token 用量统计",
     "title": "Antigravity 会话 Token 用量",
@@ -9677,7 +9786,9 @@
       "conversations": "会话数",
       "turns": "响应轮次",
       "coverage": "精确覆盖率",
-      "avgPerDay": "活跃日均"
+      "avgPerDay": "活跃日均",
+      "refCost": "API 等价参考",
+      "cacheSavingsHint": "Prompt 缓存约节省 {{savings}}"
     },
     "estimated": {
       "notice": "另有 {{turns}} 轮缺少原始 API 用量，已单独估算（不计入精确合计）："
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "读取 Token 用量失败：{{error}}",
       "syncFailed": "扫描 Token 用量失败：{{error}}"
+    },
+    "heatmap": {
+      "title": "365 天活跃热力图",
+      "activeDays": "{{count}} 活跃天",
+      "peak": "峰值 {{date}} ({{tokens}})",
+      "less": "少",
+      "more": "多"
+    },
+    "rehydrate": {
+      "title": "压缩后记忆回灌 (Rehydrate Hook)",
+      "enabledBadge": "已启用",
+      "disabledBadge": "未启用",
+      "desc": "当会话触发上下文压缩 (CHECKPOINT) 后，自动在下一次调用前注入用户请求时间线、最近编辑文件与关键结论，防止 AI 失忆或重做已完成工作。",
+      "noPython": "未检测到 python3",
+      "enableBtn": "一键启用",
+      "disableBtn": "停用钩子"
+    },
+    "audit": {
+      "title": "上下文与工具执行审计",
+      "peakContext": "单步峰值上下文",
+      "compactions": "压缩 {{count}} 次",
+      "userPrompts": "用户提问",
+      "toolCalls": "工具调用",
+      "fileOps": "文件读 / 写",
+      "commands": "命令执行",
+      "subagents": "子代理调用"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "搜索 {{platform}} 账号...",
       "goAddSourceAccount": "去 {{platform}} 添加账号",
       "emptyPoolDesc": "请先在 {{platform}} 页面添加可用账号，随后即可一键切入 T3 Code。"
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code 隐私设置",
+      "enableAll": "一键开启遥测",
+      "disableAll": "一键关闭遥测",
+      "statusOn": "已开启",
+      "statusOff": "已关闭",
+      "connection": "关闭遥测后，手机仍可配对并与电脑实时通信。",
+      "launchScope": "遥测设置适用于由 聚灵 启动的 T3 Code 默认实例。",
+      "restartPending": "设置已保存。重启 T3 Code 后，遥测设置生效。",
+      "environmentBlocked": "已由环境变量 {{variable}} 关闭。",
+      "policyBlocked": "已由系统策略关闭。",
+      "linked": "产品使用分析关闭时，连接追踪也会关闭。",
+      "statusPending": "暂未生效",
+      "doNotTrack": {
+        "label": "禁止追踪",
+        "description": "DO_NOT_TRACK 开启时暂停产品使用分析和桌面连接追踪。各项开关的选择会保留。"
+      },
+      "analytics": {
+        "label": "产品使用分析",
+        "description": "向 T3 Code 发送应用版本、平台和使用统计。"
+      },
+      "tracing": {
+        "label": "桌面连接追踪",
+        "description": "发送连接耗时和错误类型。此开关也控制 OpenTelemetry 导出。"
+      },
+      "agentActivity": {
+        "label": "Agent 活动推送",
+        "description": "向 T3 Connect 中继发送项目名、对话标题、模型名和任务状态。关闭后，手机锁屏动态和离线通知会停用。"
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "未缓存输入",
+    "other": "其他",
+    "tokensByType": "按类型分布"
   }
 }

@@ -1,35 +1,34 @@
 #[test]
-fn keepalive_leaves_default_profile_refresh_chain_to_the_official_client() {
-    let profile = tempfile::tempdir().unwrap();
-    let profile_dir = profile.path();
-    let tokens = |refresh_token| {
-        make_codex_tokens(
-            "demo@example.com",
-            "acc-current",
-            "org-current",
-            refresh_token,
-            refresh_token,
-        )
-    };
-    assert!(!super::default_profile_uses_keepalive_token(profile_dir, "rt-current"));
-
-    write_oauth_auth_file(profile_dir, &tokens("rt-current"), "acc-current");
-    let path = profile_dir.join("auth.json");
-    let original = fs::read(&path).unwrap();
-    assert!(super::default_profile_uses_keepalive_token(profile_dir, "rt-current"));
-    assert!(!super::default_profile_uses_keepalive_token(profile_dir, "rt-unrelated"));
-    assert_eq!(fs::read(&path).unwrap(), original);
-
-    write_oauth_auth_file(profile_dir, &tokens("rt-renewed"), "acc-current");
-    assert!(!super::default_profile_uses_keepalive_token(profile_dir, "rt-current"));
-    assert!(super::default_profile_uses_keepalive_token(profile_dir, "rt-renewed"));
-
-    fs::write(
-        profile_dir.join("config.toml"),
-        "cli_auth_credentials_store = 'ephemeral'\n",
-    )
-    .unwrap();
-    assert!(!super::default_profile_uses_keepalive_token(profile_dir, "rt-renewed"));
+fn manual_import_codex_refresh_requires_independent_grant() {
+    let _lock = crate::modules::test_support::env_lock().lock().unwrap_or_else(|e| e.into_inner());
+    let env = TestEnvGuard::new("codex-independent-grant");
+    let tokens = make_codex_tokens("demo@example.com", "acc", "org", "current", "desktop");
+    let account = upsert_account(tokens.clone()).unwrap();
+    let profile = env.codex_home();
+    write_oauth_auth_file(&profile, &tokens, "acc");
+    let before = fs::read(profile.join("auth.json")).unwrap();
+    assert!(!super::owns_refresh_grant(&account));
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let error = rt.block_on(super::force_refresh_managed_account(&account.id, "test")).unwrap_err();
+    assert_eq!(error, super::INDEPENDENT_CODEX_LOGIN_REQUIRED);
+    let mut expired = account.clone();
+    expired.tokens.access_token = make_jwt(serde_json::json!({"exp": 1}));
+    save_account(&expired).unwrap();
+    let keepalive = rt.block_on(super::keepalive_managed_account(&account.id, "test")).unwrap();
+    assert!(matches!(keepalive, super::CodexKeepaliveOutcome::DeferredToDefaultProfile));
+    let quota = rt.block_on(super::prepare_account_for_quota_query(&account.id)).unwrap_err();
+    assert_eq!(quota, super::INDEPENDENT_CODEX_LOGIN_REQUIRED);
+    let new = make_codex_tokens("demo@example.com", "acc", "org", "independent", "fresh");
+    let authorized = super::upsert_independent_oauth_account(new).unwrap();
+    assert!(super::owns_refresh_grant(&load_account(&authorized.id).unwrap()));
+    assert!(serde_json::to_value(&authorized).unwrap().get("juling_refresh_grant").is_none());
+    let rotated = make_codex_tokens("demo@example.com", "acc", "org", "rotated", "next");
+    let (saved, changed) = super::persist_refreshed_account(&authorized, rotated).unwrap();
+    assert!(changed && super::owns_refresh_grant(&saved));
+    assert!(super::write_auth_file_to_dir(&profile, &saved).is_err());
+    let imported = upsert_account(tokens).unwrap();
+    assert!(!super::owns_refresh_grant(&imported));
+    assert_eq!(fs::read(profile.join("auth.json")).unwrap(), before);
 }
 
 #[test]

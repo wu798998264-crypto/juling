@@ -190,7 +190,11 @@
     "providerModelMismatch": "모델 불일치: 요청 {{requested}}, 응답 {{responded}}.",
     "providerSearch": "공급자 또는 키 이름 검색",
     "providerEmpty": "일치하는 공급자가 없습니다",
-    "providerClear": "선택 해제"
+    "providerClear": "선택 해제",
+    "savePromptFailed": "사용자 지정 문제를 저장하지 못했습니다. 다시 시도하세요.",
+    "unpinPrompt": "문제 고정 해제",
+    "replacePinnedPrompt": "고정된 문제 교체",
+    "pinPrompt": "사용자 지정 문제 고정"
   },
   "common": {
     "collapseAll": "전체 접기",
@@ -379,7 +383,9 @@
       "count": "계정 {{count}}개",
       "exportHint": "다시 가져올 수 있는 JSON 파일로 내보냅니다. 계정 인증 정보가 포함되므로 안전하게 보관하세요. 저장을 취소하거나 내보내기에 실패하면 계정은 삭제되지 않습니다.",
       "exported": "계정을 내보냈습니다.",
-      "confirmTitle": "계정을 영구 삭제할까요?"
+      "confirmTitle": "계정을 영구 삭제할까요?",
+      "allPlans": "모든 요금제",
+      "matchCount": "{{total}}개 중 {{visible}}개 표시"
     },
     "requestProxy": {
       "value": "프록시: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN 실행 경로",
       "reducedMotion": "모션 줄이기",
       "reducedMotionDesc": "페이드·모달 전환·그림자·블러·부드러운 스크롤을 줄이고 필수 로딩 피드백만 유지합니다",
-      "autoImportFromLocal": "로컬 계정 자동 가져오기",
-      "autoImportFromLocalDesc": "켜면 로컬 클라이언트 로그인을 즉시 가져오고, 이후 공식 클라이언트 로그인 변경 시 자동 가져옵니다. 처음에는 키체인 권한이 필요할 수 있습니다.",
-      "autoImportFromLocalScanning": "로컬 계정 스캔 중… 언제든 끌 수 있습니다",
-      "autoImportFromLocalScanDone": "완료: {{scanned}}개 발견, {{imported}}개 가져옴",
-      "autoImportFromLocalScanEmpty": "완료: 가져올 로컬 로그인 없음",
-      "autoImportFromLocalScanPartial": "완료: 일부 실패. 계정 페이지에서 수동 가져오기 가능",
-      "autoImportFromLocalScanFailed": "스캔 실패: {{error}}",
-      "autoImportFromLocalScanCancelled": "꺼짐. 진행 중 스캔 결과는 무시됩니다",
       "startupPage": "시작 페이지",
       "startupPageDesc": "콜드 스타트 시 열 페이지. “마지막 기억”을 선택하면 이전 페이지를 복원합니다.",
       "startupPageLast": "마지막 기억",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "현재 주기의 할당량 추정",
+        "insufficient": "30분 이상에 걸쳐 연속으로 측정한 값이 3개 이상 필요합니다.",
+        "stale": "초기화 시간이 지났거나 마지막 측정 후 5시간 이상 경과했습니다. 계정 할당량을 새로 고치세요.",
+        "unknownReset": "마지막 측정값에 초기화 시간이 없어 추정할 수 없습니다.",
+        "empty": "마지막 측정 시 잔량은 0%였습니다. 초기화 예정 시간은 {{reset}}입니다.",
+        "flat": "측정 기간 동안 잔량이 일정했습니다. 초기화 예정 시간은 {{reset}}입니다.",
+        "resetFirst": "시간당 평균 {{rate}}%p를 사용했습니다. 이 속도라면 {{reset}} 초기화 시점까지 사용할 수 있습니다.",
+        "needsReading": "예상 소진 시간이 지났습니다. 할당량을 새로 고쳐 잔량을 확인하세요.",
+        "depletion": "시간당 {{rate}}%p를 사용하면 {{reset}} 초기화 전인 {{time}}에 소진될 것으로 예상됩니다.",
+        "coverage": "이 계정과 모델의 {{from}}부터 {{to}}까지 측정한 값 {{samples}}개를 기준으로 합니다."
+      },
       "storage": {
         "title": "기록 저장소",
         "recordCount": "기록 수",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "계정당 이미지 요청",
         "maxAccountConcurrency": "계정 동시 실행 수",
         "accountConcurrencyWait": "대기 시간(초)",
-        "optionsSaved": "라우팅 옵션 저장됨"
+        "optionsSaved": "라우팅 옵션 저장됨",
+        "accountConcurrencyLimit": "동시 실행 한도",
+        "accountConcurrencyUnlimited": "제한 없음",
+        "accountConcurrencyHint": "이 계정의 동시 실행 한도를 재정의합니다(0은 제한 없음, 최대 64). 비워 두면 전역 설정을 따릅니다.",
+        "accountConcurrencyInvalid": "0에서 64 사이의 정수를 입력하세요.",
+        "accountConcurrencySaveFailed": "계정 동시 실행 한도를 저장하지 못했습니다."
       },
       "validation": {
         "numberRange": "{{min}}에서 {{max}} 사이 숫자를 입력하세요"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Codex에 배포됨: 모델 {{count}}개",
       "deployFailed": "배포 실패: {{error}}",
       "useKey": "키 사용",
-      "deleteConfirm": "저장된 키 \"{{name}}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+      "deleteConfirm": "저장된 키 \"{{name}}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "addToGeminiCliFailed": "Gemini CLI 추가 실패: {{error}}",
+      "geminiCliAdded": "Gemini CLI 추가됨",
+      "addToGeminiCli": "Gemini CLI에 추가"
     },
     "prefill": {
       "claudeDesktopReady": "선택한 서비스의 설정을 불러왔습니다. 확인한 후 Claude에 추가하세요.",
@@ -8884,7 +8902,7 @@
       "title": "API 키 사용",
       "family": "그룹",
       "platform": "현재 시스템",
-      "unsupportedGroup": "聚灵에는 아직 APIKEY.FUN의 {{family}} 엔드포인트에 맞는 클라이언트 설정 템플릿이 없습니다. 이 엔드포인트를 지원하는 클라이언트에서 직접 설정할 수 있습니다."
+      "unsupportedGroup": "聚灵에는 아직 JIULING.FUN의 {{family}} 엔드포인트에 맞는 클라이언트 설정 템플릿이 없습니다. 이 엔드포인트를 지원하는 클라이언트에서 직접 설정할 수 있습니다."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "저장되었습니다. 다음 요청부터 적용됩니다."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "세션 사용량",
+      "calibration": "할당량 용량 보정"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "등급 범위",
+        "accountLabel": "계정",
+        "auto": "자동 (가장 활성화된 등급)",
+        "all": "전체 등급",
+        "allAccounts": "등급 내 모든 계정",
+        "resolved": "적용 범위: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "사용자 지정 시작"
+      },
+      "actions": {
+        "toggleMask": "계정 이메일 가리기/표시",
+        "mask": "이메일 가리기",
+        "unmask": "이메일 표시"
+      },
+      "empty": {
+        "title": "아직 기록된 할당량 관측 내역이 없습니다",
+        "desc": "IDE를 사용하는 동안 Juling에서 Antigravity 계정 할당량을 새로고침하면 소모율과 로컬 토큰 사용량을 연결해 추정할 수 있습니다."
+      },
+      "attribution": {
+        "attributed": "데스크톱 세션 소유 구간을 기준으로 계정별 토큰 비용을 정확히 귀속했습니다.",
+        "localPool": "이 기기의 전체 Antigravity 세션 로그를 합산합니다. 최고 정확도를 위해 실제로 할당량을 소모하는 등급으로 필터링하세요."
+      },
+      "confidence": {
+        "high": "높은 신뢰도",
+        "medium": "보통 신뢰도",
+        "low": "표본 부족",
+        "lowHint": "이 구간의 소모량이 적습니다(주간 {{weeklyDrop}}% / 5시간 {{h5Drop}}%). 주간 할당량을 15% 이상 소모할 때까지 정수 반올림 편차가 클 수 있습니다."
+      },
+      "era": {
+        "custom": "사용자 지정 구간",
+        "current": "주기 {{index}} (현재)",
+        "historical": "주기 {{index}}",
+        "now": "현재"
+      },
+      "kpi": {
+        "weeklyPool": "계정당 100% 주간 풀 추정 가치",
+        "projectedFrom5h": "5h×4 추정: {{usd}}",
+        "h5Pool": "계정당 100% 5시간 풀 추정 가치",
+        "ratio5hWeekly": "5시간 / 주간 소모 비율: {{ratio}}×",
+        "no5hRatio": "5시간 소모 표본 없음",
+        "windowSpend": "구간 사용액 및 할당량 감소",
+        "dropSummary": "주간 -{{weekly}}% · 5h -{{h5}}% · {{turns}}턴",
+        "cacheMix": "프롬프트 캐시 적중률 및 구성",
+        "mixObserved": "실측 비율 ({{tokens}})",
+        "mixFallback": "기준 비율 (캐시 90% / 입력 9% / 출력 1%)"
+      },
+      "sections": {
+        "modelCapacity": "모델별 등가 토큰 용량",
+        "modelCapacityHint": "시점별 공식 단가와 실제 캐시 구성을 반영한 가중 추정치",
+        "cycleHistory": "초기화 주기별 보정 기록",
+        "cycleCount": "{{count}}개 주기 감지됨",
+        "accounts": "계정 및 할당량 관측 내역",
+        "accountCount": "범위 내 {{count}}개 / 전체 {{total}}개"
+      },
+      "columns": {
+        "model": "모델",
+        "blendedRate": "가중 단가 $/1M",
+        "weeklyCapacity": "계정당 100% 주간",
+        "h5Capacity": "계정당 100% 5시간",
+        "remainingWeekly": "예상 잔여량 (범위 합계)",
+        "cycle": "주기",
+        "window": "시간 구간",
+        "drops": "주간 / 5시간 감소",
+        "geminiSpend": "Gemini API 환산액",
+        "weeklyUsd": "100% 주간 USD",
+        "h5Usd": "100% 5시간 USD",
+        "confidence": "신뢰도",
+        "account": "계정",
+        "tier": "등급",
+        "h5Remaining": "5시간 잔여",
+        "weeklyRemaining": "주간 잔여",
+        "resetAt": "주간 초기화",
+        "windowDrop": "구간 감소"
+      }
+    },
+    "context": {
+      "requestContext": "요청 컨텍스트",
+      "coverage": "기록 {{reported}}건 · 추정 {{estimated}}건 · 데이터 없음 {{missing}}건",
+      "largestGrowth": "최대 증가량 {{total}} · 단계 #{{step}}",
+      "growthParts": "입력 {{input}} · 캐시 읽기 {{read}} · 캐시 쓰기 {{write}}",
+      "method": "요청 컨텍스트는 입력 토큰과 캐시 토큰의 합계입니다. 변화량은 연속된 실측 요청을 비교한 값입니다. 메시지, 도구, 첨부 파일별 사용량은 확인할 수 없습니다.",
+      "unplacedCompactions": "단계 번호가 없는 압축 {{count}}건",
+      "compactionStep": "컨텍스트 압축"
+    },
     "tab": "세션 사용량",
     "subtitle": "Antigravity 로컬 세션 토큰 사용량",
     "title": "Antigravity 세션 토큰 사용량",
@@ -9677,7 +9786,9 @@
       "conversations": "대화 수",
       "turns": "응답 턴",
       "coverage": "정확도 범위",
-      "avgPerDay": "활성일 평균"
+      "avgPerDay": "활성일 평균",
+      "refCost": "API 환산 참고 비용",
+      "cacheSavingsHint": "프롬프트 캐시로 약 {{savings}} 절감"
     },
     "estimated": {
       "notice": "원본 API 사용량이 없는 {{turns}}턴은 별도로 추정되었습니다(정확한 합계에 합산되지 않음):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "토큰 사용량을 불러오지 못했습니다: {{error}}",
       "syncFailed": "토큰 사용량 스캔에 실패했습니다: {{error}}"
+    },
+    "heatmap": {
+      "title": "365일 활동 히트맵",
+      "activeDays": "활동 {{count}}일",
+      "peak": "최고 {{date}} ({{tokens}})",
+      "less": "적음",
+      "more": "많음"
+    },
+    "rehydrate": {
+      "title": "압축 후 기억 복원 훅 (Rehydrate)",
+      "enabledBadge": "사용 중",
+      "disabledBadge": "비활성",
+      "desc": "컨텍스트 압축(CHECKPOINT) 직후 다음 호출 전에 사용자 요청 타임라인, 수정된 파일 및 핵심 결정을 자동 주입하여 AI 기억 손실을 방지합니다.",
+      "noPython": "python3 미감지",
+      "enableBtn": "훅 활성화",
+      "disableBtn": "훅 비활성화"
+    },
+    "audit": {
+      "title": "컨텍스트 및 실행 감사",
+      "peakContext": "최대 단계 컨텍스트",
+      "compactions": "압축 {{count}}회",
+      "userPrompts": "사용자 질문",
+      "toolCalls": "도구 호출",
+      "fileOps": "파일 읽기/쓰기",
+      "commands": "명령 실행",
+      "subagents": "서브에이전트"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "{{platform}} 계정 검색...",
       "goAddSourceAccount": "{{platform}}에서 추가",
       "emptyPoolDesc": "먼저 {{platform}} 페이지에서 계정을 추가한 뒤 T3 Code로 전환하세요."
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code 개인정보 설정",
+      "enableAll": "모두 켜기",
+      "disableAll": "개인정보 보호 모드 켜기",
+      "statusOn": "켜짐",
+      "statusOff": "꺼짐",
+      "connection": "원격 분석을 꺼도 휴대폰을 페어링하고 컴퓨터와 실시간으로 통신할 수 있습니다.",
+      "launchScope": "원격 측정 설정은 聚灵에서 시작한 기본 인스턴스에 적용됩니다.",
+      "restartPending": "설정을 저장했습니다. T3 Code를 다시 시작하면 적용됩니다.",
+      "environmentBlocked": "환경 변수 {{variable}}로 꺼져 있습니다.",
+      "policyBlocked": "시스템 정책으로 꺼져 있습니다.",
+      "linked": "사용 분석을 끄면 연결 추적도 꺼집니다.",
+      "statusPending": "미적용",
+      "doNotTrack": {
+        "label": "추적 금지",
+        "description": "DO_NOT_TRACK은 사용 분석과 연결 추적을 일시 중지합니다. 설정은 그대로 저장됩니다."
+      },
+      "analytics": {
+        "label": "사용 분석",
+        "description": "앱 버전, 플랫폼, 사용 통계를 T3 Code로 보냅니다."
+      },
+      "tracing": {
+        "label": "데스크톱 연결 추적",
+        "description": "연결 시간과 오류 유형을 보냅니다. OpenTelemetry 내보내기도 함께 제어합니다."
+      },
+      "agentActivity": {
+        "label": "에이전트 활동 알림",
+        "description": "프로젝트 이름, 대화 제목, 모델 이름, 작업 상태를 T3 Connect로 보냅니다. 끄면 휴대폰의 실시간 현황과 오프라인 알림이 중지됩니다."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "비캐시 입력",
+    "other": "기타",
+    "tokensByType": "유형별 토큰"
   }
 }

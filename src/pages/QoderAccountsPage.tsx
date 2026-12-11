@@ -874,23 +874,6 @@ export function QoderAccountsPage() {
     void confirmDeleteTag();
   });
 
-  const handleImportLocal = useCallback(async () => {
-    if (addStatus === 'loading') return;
-    setAddStatus('loading');
-    setAddMessage(null);
-    try {
-      await qoderService.importQoderFromLocal();
-      await store.fetchAccounts();
-      await new Promise((resolve) => setTimeout(resolve, 180));
-      await store.fetchAccounts();
-      setAddStatus('success');
-      setAddMessage(t('qoder.import.localSuccess', '已从本机 Qoder 导入账号。'));
-    } catch (error) {
-      setAddStatus('error');
-      setAddMessage(t('qoder.import.localFailed', '本机导入失败：{{error}}', { error: formatQoderError(error) }));
-    }
-  }, [addStatus, store, t]);
-
   const handleImportJsonFile = useCallback(
     async (file: File) => {
       if (addStatus === 'loading') return;
@@ -2034,6 +2017,7 @@ export function QoderAccountsPage() {
             <AccountSelectionToolbar
               selectedCount={selected.size}
               allSelected={allSelected}
+              hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
               disabled={paginatedIds.length === 0}
               onToggleSelectAll={toggleSelectAll}
               onClearSelection={() => setSelected(new Set())}
@@ -2197,16 +2181,6 @@ export function QoderAccountsPage() {
                 </div>
               ) : (
                 <div className="add-section">
-                  <p className="section-desc">
-                    {t('qoder.import.localDesc')}
-                  </p>
-                  <button className="btn btn-secondary btn-full" onClick={() => void handleImportLocal()} disabled={addStatus === 'loading'}>
-                    {addStatus === 'loading' ? <RefreshCw size={16} className="loading-spinner" /> : <Database size={16} />}
-                    {t('common.shared.addModal.import')}
-                  </button>
-                  <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>
-                    {t('common.shared.import.orJson', '或从 JSON 文件导入')}
-                  </div>
                   <input
                     ref={importFileInputRef}
                     type="file"

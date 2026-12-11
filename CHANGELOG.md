@@ -8,6 +8,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.5.10] - 2026-12-10
+
+- In Antigravity quota history, view the current account and model's consumption rate and estimated depletion time. Estimates use readings from one reset cycle and expire with the reading or reset.
+- Connecting the unbound Codex local API now configures the loopback provider without copying desktop login files. Detaching restores the previous custom endpoint. A failed gateway activation preserves a desktop session refreshed in the meantime.
+
+- Claude Desktop opens its official sign-in page in the browser. The JSON importer accepts Gateway exports. Claude Code retains separate OAuth authorization in Juling and uses the official client for session switching. Codex no longer copies sign-in information to OpenClaw.
+- ZCode imports Juling JSON exports and explicitly selected API key configurations. Encrypted client sessions use official sign-in.
+- Desktop account switching for both editions of WorkBuddy and CodeBuddy, and for Windsurf, Qoder and GitHub Copilot, now directs you to sign in in the official client. Imported accounts, tags and quota views remain available in Juling.
+- Group Antigravity usage by the local date at the time of each event. Refresh cached totals after midnight or a time zone change.
+- Upgrading from the public 1.5.0 release also includes the changes listed under 1.5.3. New Google, Gemini and Antigravity sign-ins require separately configured Juling OAuth client credentials.
+- Keep scheduled quota refreshes active when closing to the Windows tray from the confirmation dialog. Restore the normal WebView2 memory target when reopening the window.
+- Add an account through provider sign-in or by choosing an exported file. Upgrading retires the automatic local-account import preference.
+- Codex quota history rolls over at midnight. Usage charts handle quiet periods more accurately. Custom benchmark prompts can be pinned. Filter recycled Codex accounts by name, email, or plan.
+- Account lists distinguish partial and full selections. Filters and close dialogs improve keyboard navigation, and tag editing respects IME composition.
+
+## [1.5.3] - 2026-11-28
+
+- Complete partial image batches, combine usage, and keep follow-up operations within the original deadline.
+- Set a concurrency limit for each Codex pool member. Leave the field blank to inherit the global limit, enter 1–64 to cap simultaneous requests, or enter 0 for unlimited.
+- Show hourly Codex usage and, where matching local gateway data exists, first-response latency and output speed.
+- Show per-turn Antigravity context, cache reads and writes, compaction events, reference costs, activity history, and current plan labels.
+- Preview and apply Gemini CLI configuration for a selected key using the confirmed relay address. Add Codex and Claude provider presets.
+- Expose T3 Code telemetry, tracing and activity controls for the default instance.
+- Wrap account groups in narrow windows, keep sidebar items readable, reduce large-request compression memory, and improve strict Chat endpoint compatibility.
+
 ## [1.5.0] - 2026-11-25
 
 ### Added

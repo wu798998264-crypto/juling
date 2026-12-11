@@ -199,9 +199,11 @@ test('isolated desktop smoke setup retains every plugin read by frontend startup
   assert.match(smoke, /JULING_TOOLS_DATA_DIR/);
 });
 
-test('external extension identity remains compatible without being a branding replacement', () => {
+test('account import accepts exports without searching external extension credential stores', () => {
   for (const path of ['src-tauri/src/modules/import.rs', 'crates/juling-core/src/modules/import.rs']) {
-    assert.match(source(path), /"jlcodes\.antigravity-cockpit"/);
-    assert.match(source(path), /"jlcodes99\.antigravity-cockpit"/);
+    const importer = source(path);
+    assert.match(importer, /pub async fn import_from_files_logic\(file_paths: Vec<String>\)/);
+    assert.match(importer, /pub async fn import_from_json_logic\(/);
+    assert.doesNotMatch(importer, /read_antigravity_secret_storage_value|EXTENSION_SECRET_STORAGE_KEYS|import_from_local_logic|import_from_extension_credentials/);
   }
 });

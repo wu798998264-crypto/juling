@@ -3,7 +3,6 @@ import { isOpenAIOfficialUsageUrl, OPENAI_OFFICIAL_USAGE_BASE_URL } from "../uti
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Download, X, Globe, KeyRound, Database, Copy, Check, RotateCw, CircleAlert, Info, Star, Eye, EyeOff, FileUp, FileText, ExternalLink, FolderPlus, Monitor, Terminal, ShieldCheck, Search } from "lucide-react";
-import { ModalErrorMessage } from "../components/ModalErrorMessage";
 import { scrollElementIntoView } from "../utils/reducedMotion";
 import { MfaQuickCodeSelect } from "../components/MfaQuickCodeSelect";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
@@ -49,9 +48,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     handleCopyOauthUrl,
     handleCopyReauthEmail,
     handleFetchApiModelCatalog,
-    handleCloseLocalImportInstancePicker,
     handleImportFromFiles,
-    handleImportFromLocal,
     handleCancelCodexTempLogin,
     handleOpenCodexSecuritySettings,
     handleOpenDeviceAuthUrl,
@@ -67,7 +64,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     handleRetryOauthTokenExchange,
     handleSavePendingOAuthAccount,
     handleSelectApiProviderPreset,
-    handleSelectLocalImportInstance,
     handleSelectManagedProvider,
     handleSelectManagedProviderApiKey,
     handleStartDeviceAuth,
@@ -80,9 +76,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     isMacOS,
     isOauthTimeoutState,
     oauthRetryAction,
-    localImportBusy,
-    localImportError,
-    localImportInstances,
     managedProviderApiKeyId,
     managedProviderId,
     managedProviders,
@@ -154,7 +147,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
   const addStatusRef = useRef<HTMLDivElement>(null);
   const oauthCallbackInputRef = useRef<HTMLInputElement>(null);
   const addDialogRef = useRef<HTMLDivElement>(null);
-  const instancePickerDialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!showAddModal || addStatus !== "error" || !addMessage) return;
     const frame = window.requestAnimationFrame(() => {
@@ -171,10 +163,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     }
   }, [oauthProxyFieldError]);
   // 选实例弹框叠加在添加账号弹框之上：只让最上层响应 ESC。
-  useEscCloseTopmost(
-    Boolean(localImportInstances),
-    handleCloseLocalImportInstancePicker, instancePickerDialogRef,
-  );
   useModalScrollLock(Boolean(showAddModal));
   // 官方登录进行中时，ESC 先取消登录再关闭弹框，避免留下无人接管的临时 profile。
   useEscCloseTopmost(tempLoginRunning, () => {
@@ -1490,25 +1478,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                     {addTab === "import" && (
                       <div className="add-section">
                         <p className="section-desc">
-                          {t(
-                            "codex.import.localDesc",
-                            "从本地已登录的会话中导入 Codex 账号。",
-                          )}
-                        </p>
-                        <button
-                          className="btn btn-primary btn-full"
-                          onClick={handleImportFromLocal}
-                          disabled={importing}
-                        >
-                          {importing ? (
-                            <RefreshCw size={16} className="loading-spinner" />
-                          ) : (
-                            <Database size={16} />
-                          )}
-                          {t("codex.local.import", "Get Local Account")}
-                        </button>
-                        <div style={{ height: 12 }} />
-                        <p className="section-desc">
                           {t("modals.import.fromFilesDesc")}
                         </p>
                         <label className="codex-import-api-service-toggle">
@@ -1613,90 +1582,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                 )}
                 </div>
               </div>
-              {localImportInstances ? (
-                <div className="modal-overlay codex-local-import-instance-overlay">
-                  <div
-                    className="modal codex-local-import-instance-modal"
-                    ref={instancePickerDialogRef}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="modal-header">
-                      <h2>
-                        {t("codex.import.localInstanceTitle", "选择实例")}
-                      </h2>
-                      <button
-                        className="modal-close"
-                        onClick={handleCloseLocalImportInstancePicker}
-                        disabled={localImportBusy}
-                        aria-label={t("common.close", "关闭")}
-                      >
-                        <X />
-                      </button>
-                    </div>
-                    <div className="modal-body">
-                      <ModalErrorMessage message={localImportError} />
-                      <p className="codex-local-import-instance-modal__hint">
-                        {t(
-                          "codex.import.localInstanceDesc",
-                          "检测到多个 Codex 实例，请选择要从哪个实例获取本地账号：",
-                        )}
-                      </p>
-                      {localImportBusy ? (
-                        <div className="codex-local-import-instance-modal__busy">
-                          <RefreshCw size={14} className="loading-spinner" />
-                          <span>
-                            {t(
-                              "codex.import.importing",
-                              "正在导入本地账号...",
-                            )}
-                          </span>
-                        </div>
-                      ) : null}
-                      <div className="codex-local-import-instance-modal__list">
-                        {localImportInstances.map((instance) => (
-                          <button
-                            key={instance.id}
-                            className="codex-local-import-instance-modal__option"
-                            type="button"
-                            onClick={() =>
-                              void handleSelectLocalImportInstance(instance.id)
-                            }
-                            disabled={localImportBusy}
-                          >
-                            <span className="codex-local-import-instance-modal__option-name">
-                              {instance.isDefault
-                                ? t("instances.defaultName", "默认实例")
-                                : instance.name ||
-                                  t("instances.defaultName", "默认实例")}
-                            </span>
-                            <span className="codex-local-import-instance-modal__option-dir">
-                              {instance.userDataDir}
-                            </span>
-                            {instance.running ? (
-                              <span className="codex-local-import-instance-modal__option-badge">
-                                {t(
-                                  "codex.sessionManager.locationPicker.running",
-                                  "运行中",
-                                )}
-                              </span>
-                            ) : null}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="modal-footer">
-                      <button
-                        className="btn btn-secondary"
-                        type="button"
-                        onClick={handleCloseLocalImportInstancePicker}
-                        disabled={localImportBusy}
-                      >
-                        {t("common.cancel", "取消")}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
               </>,
               document.body,
             );

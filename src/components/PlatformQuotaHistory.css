@@ -33,6 +33,18 @@
   min-height: 105px;
 }
 
+.platform-quota-history__pace {
+  display: grid;
+  gap: 4px;
+  border-inline-start: 3px solid var(--primary);
+  padding-inline-start: 12px;
+  font-size: 13px;
+}
+
+.platform-quota-history__pace small {
+  color: var(--text-secondary);
+}
+
 .platform-quota-history__chart line {
   stroke: var(--border);
 }

@@ -1752,6 +1752,7 @@ supports_websockets = false
         fs::write(dir.join("user-file.json"), "keep").expect("write user file");
 
         let backup = CodexLocalAccessProfileTakeoverBackup {
+            config_only: false,
             profile_dir: dir.to_string_lossy().to_string(),
             auth_json: Some(
                 r#"{"tokens":{"id_token":"official-id","access_token":"official-access","refresh_token":"official-refresh"}}"#
@@ -1879,8 +1880,8 @@ supports_websockets = false
                 .expect("read refreshed auth"),
             refreshed_auth
         );
+        assert!(profile_dir.join(CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE).exists());
         for file_name in [
-            CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE,
             CODEX_LOCAL_ACCESS_MODEL_CATALOG_FILE,
             CODEX_MODEL_CACHE_FILE,
         ] {
@@ -2013,9 +2014,9 @@ supports_websockets = false
         .expect("write partial config");
         fs::write(
             profile_dir.join(CODEX_PROFILE_AUTH_FILE),
-            format!(r#"{{"auth_mode":"apikey","OPENAI_API_KEY":"{}"}}"#, api_key),
+            "refreshed by desktop during activation",
         )
-        .expect("write partial auth");
+        .expect("simulate concurrent desktop refresh");
         fs::write(
             profile_dir.join(CODEX_LOCAL_ACCESS_MODEL_CATALOG_FILE),
             "partial-catalog",
@@ -2032,8 +2033,8 @@ supports_websockets = false
         );
         assert_eq!(
             fs::read_to_string(profile_dir.join(CODEX_PROFILE_AUTH_FILE))
-                .expect("read rolled back auth"),
-            original_auth
+                .expect("read desktop auth after rollback"),
+            "refreshed by desktop during activation"
         );
         assert_eq!(
             fs::read_to_string(profile_dir.join(CODEX_LOCAL_ACCESS_MODEL_CATALOG_FILE))

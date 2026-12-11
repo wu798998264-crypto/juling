@@ -227,9 +227,7 @@ pub(super) async fn start_qoder_instance(
     .await
     .map_err(|error| format!("QODER_START_WORKER_FAILED: {}", error))??;
 
-    if let Some(id) = target.bind_account_id.as_deref() {
-        modules::qoder_oauth::prepare_account_for_switch(id).await?;
-    }
+    modules::official_client_login::check_binding("Qoder", target.bind_account_id.as_deref())?;
 
     tauri::async_runtime::spawn_blocking(move || {
         let _operation = operation;

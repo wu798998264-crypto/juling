@@ -119,7 +119,6 @@ export function CodebuddyAccountsPage() {
     },
     dataService: {
       importFromJson: codebuddyService.importCodebuddyFromJson,
-      importFromLocal: codebuddyService.importCodebuddyFromLocal,
       addWithToken: codebuddyService.addCodebuddyAccountWithToken,
       exportAccounts: codebuddyService.exportCodebuddyAccounts,
       injectToVSCode: codebuddyService.injectCodebuddyToVSCode,
@@ -148,7 +147,7 @@ export function CodebuddyAccountsPage() {
     closeExportModal,
     showAddModal, addTab, addStatus, addMessage, tokenInput, setTokenInput,
     importing, openAddModal, closeAddModal,
-    handleTokenImport, handleImportJsonFile, handleImportFromLocal, handlePickImportFile, importFileInputRef,
+    handleTokenImport, handleImportJsonFile, handlePickImportFile, importFileInputRef,
     oauthUrl, oauthUrlCopied, oauthUserCode, oauthUserCodeCopied, oauthMeta,
     oauthPolling, oauthTimedOut,
     oauthPrepareError, oauthCompleteError,
@@ -738,6 +737,7 @@ export function CodebuddyAccountsPage() {
         <AccountSelectionToolbar
           selectedCount={selected.size}
           allSelected={isAllPaginatedSelected}
+          hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
           onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -961,12 +961,6 @@ export function CodebuddyAccountsPage() {
               )}
               {addTab === 'json' && (
                 <div className="add-section json-section">
-                  <p className="section-desc">{t('codebuddy.import.localDesc', '支持从本机 CodeBuddy 客户端或 JSON 文件导入账号数据。')}</p>
-                  <button className="btn btn-secondary btn-full" onClick={() => handleImportFromLocal?.()} disabled={importing}>
-                    {importing ? <RefreshCw size={16} className="loading-spinner" /> : <Database size={16} />}
-                    {t('codebuddy.import.localClient', '从本机 CodeBuddy 导入')}
-                  </button>
-                  <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>{t('common.shared.import.orJson', '或从 JSON 文件导入')}</div>
                   <input ref={importFileInputRef} type="file" accept="application/json" style={{ display: 'none' }}
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; void handleImportJsonFile(file); }} />
                   <button className="btn btn-primary btn-full" onClick={handlePickImportFile} disabled={importing}>

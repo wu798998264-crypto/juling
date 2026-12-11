@@ -1979,22 +1979,11 @@ pub async fn clear_codex_batch_delete(job_id: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Shared OpenCode / OpenClaw / Hermes projections after a successful Codex switch.
+/// Shared OpenCode / Hermes projections after a successful Codex switch.
 /// Failures are best-effort (warn only), matching the interactive switch path.
 fn apply_codex_switch_auth_projections(account: &CodexAccount, user_config: &config::UserConfig) {
     if user_config.opencode_auth_overwrite_on_switch {
         opencode_auth::schedule_codex_account_sync();
-    }
-
-    if user_config.openclaw_auth_overwrite_on_switch {
-        match openclaw_auth::replace_openai_codex_entry_from_codex(account) {
-            Ok(()) => {}
-            Err(e) => {
-                logger::log_warn(&format!("OpenClaw auth 同步失败: {}", e));
-            }
-        }
-    } else {
-        logger::log_info("已关闭切换 Codex 时覆盖 OpenClaw 登录信息");
     }
 
     if user_config.hermes_auth_overwrite_on_switch {
@@ -2104,23 +2093,6 @@ fn resolve_codex_local_import_dir(instance_id: Option<&str>) -> Result<PathBuf, 
 /// 从官方 Codex 本机凭据存储导入账号（auth.json / macOS Keychain）
 ///
 /// `instance_id` 为空表示默认实例；传入多开实例 ID 时读取该实例 profile 目录下的凭据。
-#[tauri::command]
-pub async fn import_codex_from_local(
-    app: AppHandle,
-    instance_id: Option<String>,
-) -> Result<CodexAccount, String> {
-    let base_dir = resolve_codex_local_import_dir(instance_id.as_deref())?;
-    logger::log_info(&format!(
-        "Codex 获取本地账号: instance_id={}, profile_dir={}",
-        instance_id.as_deref().unwrap_or("<default>"),
-        base_dir.display()
-    ));
-    let account = codex_account::import_from_local_at(&base_dir)?;
-    reactivate_imported_current_if_needed(std::slice::from_ref(&account)).await;
-    schedule_imported_codex_quota_refresh(&app, std::slice::from_ref(&account));
-    Ok(account)
-}
-
 /// 从 JSON 字符串导入账号
 #[tauri::command]
 pub async fn import_codex_from_json(
@@ -2345,7 +2317,7 @@ async fn save_codex_oauth_tokens(
     } else if let Some(proxy_url) = persisted_proxy {
         codex_account::upsert_account_with_proxy(tokens, proxy_url)?
     } else {
-        codex_account::upsert_account(tokens)?
+        codex_account::upsert_independent_oauth_account(tokens)?
     };
 
     // 旧官方客户端可能仍持有同一账号的旧 auth.json。普通新增授权使用刚落库的

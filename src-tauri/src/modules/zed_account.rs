@@ -903,9 +903,7 @@ pub async fn refresh_all_accounts() -> Result<Vec<ZedAccount>, String> {
 }
 
 pub async fn import_from_local() -> Result<ZedAccount, String> {
-    let credentials = read_credentials_from_keychain()?
-        .ok_or_else(|| "未在本机 Zed 客户端登录态中找到可导入的账号信息".to_string())?;
-    upsert_account_from_credentials(&credentials.user_id, &credentials.access_token).await
+    Err("请通过 Zed 官方登录或选择导出的账号文件。".to_string())
 }
 
 pub fn import_from_json(json_content: &str) -> Result<Vec<ZedAccount>, String> {
@@ -1102,115 +1100,8 @@ fn zed_windows_wide_ptr_to_string(ptr: *const u16) -> Option<String> {
     }
 }
 
-#[cfg(target_os = "macos")]
 pub fn read_credentials_from_keychain() -> Result<Option<ZedKeychainCredentials>, String> {
-    let meta_output = security_command_output(&["find-internet-password", "-s", ZED_SERVER_URL])?;
-    if !meta_output.status.success() {
-        let stderr = String::from_utf8_lossy(&meta_output.stderr);
-        if stderr.contains("could not be found") {
-            return Ok(None);
-        }
-        return Err(format!(
-            "读取 Zed Keychain 元数据失败: status={}, stderr={}",
-            meta_output.status,
-            stderr.trim()
-        ));
-    }
-
-    let password_output =
-        security_command_output(&["find-internet-password", "-s", ZED_SERVER_URL, "-w"])?;
-    if !password_output.status.success() {
-        let stderr = String::from_utf8_lossy(&password_output.stderr);
-        return Err(format!(
-            "读取 Zed Keychain 密码失败: status={}, stderr={}",
-            password_output.status,
-            stderr.trim()
-        ));
-    }
-
-    let meta_text = format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&meta_output.stdout),
-        String::from_utf8_lossy(&meta_output.stderr)
-    );
-    let user_id = parse_account_from_security_output(&meta_text)
-        .ok_or_else(|| "解析 Zed Keychain 账号失败".to_string())?;
-    let access_token = String::from_utf8_lossy(&password_output.stdout)
-        .trim()
-        .to_string();
-    if access_token.is_empty() {
-        return Err("Zed Keychain access_token 为空".to_string());
-    }
-
-    Ok(Some(ZedKeychainCredentials {
-        user_id,
-        access_token,
-    }))
-}
-
-#[cfg(target_os = "windows")]
-pub fn read_credentials_from_keychain() -> Result<Option<ZedKeychainCredentials>, String> {
-    let target_name = zed_windows_credentials_target_name(ZED_SERVER_URL);
-    let target_wide = zed_windows_wide(&target_name);
-    let mut credential_ptr: *mut ZedWindowsCredentialW = std::ptr::null_mut();
-
-    unsafe {
-        if CredReadW(
-            target_wide.as_ptr(),
-            ZED_WINDOWS_CRED_TYPE_GENERIC,
-            0,
-            &mut credential_ptr,
-        ) == 0
-        {
-            let error = std::io::Error::last_os_error();
-            if error.raw_os_error() == Some(ZED_WINDOWS_ERROR_NOT_FOUND) {
-                return Ok(None);
-            }
-            return Err(format!(
-                "读取 Windows Credential Manager Zed 凭据失败: {}",
-                error
-            ));
-        }
-
-        if credential_ptr.is_null() {
-            return Ok(None);
-        }
-
-        let credential = &*credential_ptr;
-        let user_id_raw = zed_windows_wide_ptr_to_string(credential.user_name);
-        let token_bytes =
-            if credential.credential_blob.is_null() || credential.credential_blob_size == 0 {
-                Vec::new()
-            } else {
-                std::slice::from_raw_parts(
-                    credential.credential_blob,
-                    credential.credential_blob_size as usize,
-                )
-                .to_vec()
-            };
-        CredFree(credential_ptr.cast());
-
-        let user_id = normalize_non_empty(user_id_raw.as_deref())
-            .ok_or_else(|| "解析 Windows Credential Manager Zed user_id 失败".to_string())?;
-        let access_token = String::from_utf8(token_bytes).map_err(|e| {
-            format!(
-                "解析 Windows Credential Manager Zed access_token 失败: {}",
-                e
-            )
-        })?;
-        let access_token = normalize_non_empty(Some(&access_token))
-            .ok_or_else(|| "Windows Credential Manager Zed access_token 为空".to_string())?;
-
-        Ok(Some(ZedKeychainCredentials {
-            user_id,
-            access_token,
-        }))
-    }
-}
-
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-pub fn read_credentials_from_keychain() -> Result<Option<ZedKeychainCredentials>, String> {
-    Ok(None)
+    Err("请通过 Zed 官方登录或选择导出的账号文件。".to_string())
 }
 
 #[cfg(target_os = "macos")]

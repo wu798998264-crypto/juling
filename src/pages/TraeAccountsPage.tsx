@@ -265,11 +265,6 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
   const dataService = useMemo(
     () => ({
       importFromJson: traeService.importTraeFromJson,
-      importFromLocal: async () => {
-        const imported = await traeService.importTraeFromLocal(platformId);
-        await loadTargetCurrentAccountId();
-        return imported;
-      },
       exportAccounts: traeService.exportTraeAccounts,
       injectToVSCode: (accountId: string) => traeService.injectTraeAccount(accountId, platformId),
     }),
@@ -375,7 +370,6 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
     closeAddModal,
     handleTokenImport,
     handleImportJsonFile,
-    handleImportFromLocal,
     handlePickImportFile,
     importFileInputRef,
     handleInjectToVSCode,
@@ -1559,6 +1553,7 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
             <AccountSelectionToolbar
               selectedCount={selected.size}
               allSelected={isAllPaginatedSelected}
+              hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
               disabled={paginatedIds.length === 0}
               onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
               onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -1893,28 +1888,6 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
                     </div>
                   ) : (
                     <div className="add-section">
-                      <p className="section-desc">
-                        {t('trae.import.localDescWithPlatform', {
-                          platform: platformLabel,
-                          defaultValue:
-                            '支持从本机 {{platform}} 配置目录读取当前登录账号、套餐信息和配额缓存数据。',
-                        })}
-                      </p>
-                      <button
-                        className="btn btn-secondary btn-full"
-                        onClick={() => handleImportFromLocal?.()}
-                        disabled={importing}
-                      >
-                        {importing ? (
-                          <RefreshCw size={16} className="loading-spinner" />
-                        ) : (
-                          <Database size={16} />
-                        )}
-                        {t('common.shared.addModal.import')}
-                      </button>
-                      <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>
-                        {t('common.shared.import.orJson', '或从 JSON 文件导入')}
-                      </div>
                       <input
                         ref={importFileInputRef}
                         type="file"

@@ -190,7 +190,11 @@
     "providerModelMismatch": "モデル不一致：要求 {{requested}}、応答 {{responded}}。",
     "providerSearch": "プロバイダーやキー名を検索",
     "providerEmpty": "一致するプロバイダーがありません",
-    "providerClear": "選択を解除"
+    "providerClear": "選択を解除",
+    "savePromptFailed": "カスタム問題を保存できませんでした。もう一度お試しください。",
+    "unpinPrompt": "問題の固定を解除",
+    "replacePinnedPrompt": "固定した問題を置き換える",
+    "pinPrompt": "カスタム問題を固定"
   },
   "common": {
     "collapseAll": "すべて折りたたむ",
@@ -379,7 +383,9 @@
       "count": "{{count}} 件",
       "exportHint": "再インポート可能な JSON ファイルを出力します。アカウントの認証情報を含むため、安全に保管してください。保存をキャンセルした場合や出力に失敗した場合、アカウントは削除されません。",
       "exported": "アカウントを出力しました。",
-      "confirmTitle": "アカウントを完全に削除しますか？"
+      "confirmTitle": "アカウントを完全に削除しますか？",
+      "allPlans": "すべてのプラン",
+      "matchCount": "{{total}} 件中 {{visible}} 件を表示"
     },
     "requestProxy": {
       "value": "プロキシ：{{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN 起動パス",
       "reducedMotion": "アニメ軽減",
       "reducedMotionDesc": "フェード・モーダル遷移・影・ぼかし・スムーズスクロールを抑え、必要な読み込み表示のみ残します",
-      "autoImportFromLocal": "ローカルアカウント自動取り込み",
-      "autoImportFromLocalDesc": "有効にすると本機クライアントのログインを即時取り込み、以降は公式クライアントのログイン変更時に自動取り込みます。初回はキーチェーン許可が必要な場合があります。",
-      "autoImportFromLocalScanning": "ローカルアカウントをスキャン中…いつでもオフにできます",
-      "autoImportFromLocalScanDone": "完了：{{scanned}} 件検出、{{imported}} 件取り込み",
-      "autoImportFromLocalScanEmpty": "完了：取り込めるログインがありません",
-      "autoImportFromLocalScanPartial": "完了：一部失敗。アカウントページから手動取り込みできます",
-      "autoImportFromLocalScanFailed": "スキャン失敗：{{error}}",
-      "autoImportFromLocalScanCancelled": "オフにしました。進行中のスキャン結果は無視されます",
       "startupPage": "起動ページ",
       "startupPageDesc": "コールドスタート時に開くページ。「前回を記憶」で前回のページを復元します。",
       "startupPageLast": "前回を記憶",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "現在の周期のクォータ予測",
+        "insufficient": "30 分以上にわたる連続した 3 回以上の測定が必要です。",
+        "stale": "リセット時刻を過ぎたか、最終測定から 5 時間以上経過しました。アカウントのクォータを更新してください。",
+        "unknownReset": "直近の測定にリセット時刻が含まれないため、予測できません。",
+        "empty": "最終測定時の残量は 0% です。リセット予定は {{reset}} です。",
+        "flat": "測定期間中の残量は横ばいでした。リセット予定は {{reset}} です。",
+        "resetFirst": "平均で毎時 {{rate}} ポイント消費しています。このペースなら {{reset}} のリセットまで利用できます。",
+        "needsReading": "予測された枯渇時刻を過ぎました。クォータを更新して残量を確認してください。",
+        "depletion": "毎時 {{rate}} ポイントのペースでは、{{reset}} のリセット前の {{time}} に残量がゼロになる見込みです。",
+        "coverage": "このアカウントとモデルの {{from}} から {{to}} までの {{samples}} 回の測定に基づきます。"
+      },
       "storage": {
         "title": "履歴の保存",
         "recordCount": "記録数",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "アカウントごとの画像リクエスト",
         "maxAccountConcurrency": "アカウント同時実行数",
         "accountConcurrencyWait": "待機時間（秒）",
-        "optionsSaved": "ルーティング設定を保存しました"
+        "optionsSaved": "ルーティング設定を保存しました",
+        "accountConcurrencyLimit": "同時実行上限",
+        "accountConcurrencyUnlimited": "無制限",
+        "accountConcurrencyHint": "このアカウントの同時実行上限を上書きします（0 は無制限、1〜64 で指定）。空欄にすると全体設定を継承します。",
+        "accountConcurrencyInvalid": "0〜64 の整数を入力してください。",
+        "accountConcurrencySaveFailed": "アカウントの同時実行上限を保存できませんでした。"
       },
       "validation": {
         "numberRange": "{{min}} から {{max}} の数字を入力してください"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Codex に展開しました：モデル {{count}} 件",
       "deployFailed": "展開に失敗しました：{{error}}",
       "useKey": "キーを使用",
-      "deleteConfirm": "保存済みキー「{{name}}」を削除しますか？この操作は元に戻せません。"
+      "deleteConfirm": "保存済みキー「{{name}}」を削除しますか？この操作は元に戻せません。",
+      "addToGeminiCliFailed": "Gemini CLI への追加に失敗: {{error}}",
+      "geminiCliAdded": "Gemini CLI 追加済み",
+      "addToGeminiCli": "Gemini CLI に追加"
     },
     "prefill": {
       "claudeDesktopReady": "選択したサービスの設定を読み込みました。確認してから Claude に追加してください。",
@@ -8884,7 +8902,7 @@
       "title": "API キーを使用",
       "family": "グループ",
       "platform": "現在のシステム",
-      "unsupportedGroup": "聚灵 には、APIKEY.FUN の {{family}} 接続先に対応するクライアント設定テンプレートがまだありません。この接続先に対応するクライアントで手動設定できます。"
+      "unsupportedGroup": "聚灵 には、JIULING.FUN の {{family}} 接続先に対応するクライアント設定テンプレートがまだありません。この接続先に対応するクライアントで手動設定できます。"
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "保存しました。次のリクエストから適用されます。"
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "セッション使用量",
+      "calibration": "クォータ容量試算"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "プラン範囲",
+        "accountLabel": "アカウント",
+        "auto": "自動（最もアクティブなプラン）",
+        "all": "すべてのプラン",
+        "allAccounts": "プラン内の全アカウント",
+        "resolved": "対象範囲：{{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "カスタム開始日時"
+      },
+      "actions": {
+        "toggleMask": "メールアドレスを隠す/表示",
+        "mask": "メールを隠す",
+        "unmask": "メールを表示"
+      },
+      "empty": {
+        "title": "クォータ観測履歴がまだありません",
+        "desc": "IDE の使用中に Juling でアカウントのクォータを更新すると、消費率とローカルのトークン消費量を相関させて容量を試算できます。"
+      },
+      "attribution": {
+        "attributed": "デスクトップセッションの帰属情報に基づき、アカウント別にトークン消費を集計しています。",
+        "localPool": "この端末の Antigravity セッション全体を合算しています。精度を高めるには実際に使用中のプランを選択してください。"
+      },
+      "confidence": {
+        "high": "高信頼度",
+        "medium": "中信頼度",
+        "low": "サンプル少",
+        "lowHint": "この期間の消費量が少ないため（週間 {{weeklyDrop}}% / 5h {{h5Drop}}%）、整数丸め誤差が大きく出ます。週間 15% 以上消費すると安定します。"
+      },
+      "era": {
+        "custom": "カスタム期間",
+        "current": "サイクル {{index}}（現在）",
+        "historical": "サイクル {{index}}",
+        "now": "現在"
+      },
+      "kpi": {
+        "weeklyPool": "1アカウントあたり100%週間枠価値",
+        "projectedFrom5h": "5h×4 換算：{{usd}}",
+        "h5Pool": "1アカウントあたり100% 5時間枠価値",
+        "ratio5hWeekly": "5h / 週間消費比：{{ratio}}×",
+        "no5hRatio": "5時間枠のサンプルなし",
+        "windowSpend": "期間内の消費額とクォータ減少",
+        "dropSummary": "週 -{{weekly}}% · 5h -{{h5}}% · {{turns}} ターン",
+        "cacheMix": "キャッシュヒット率と構成比",
+        "mixObserved": "実測比率（{{tokens}}）",
+        "mixFallback": "基準比率（90% キャッシュ / 9% 入力 / 1% 出力）"
+      },
+      "sections": {
+        "modelCapacity": "モデル別等価トークン容量",
+        "modelCapacityHint": "時点別公式単価と実際のキャッシュ比率に基づく加重試算",
+        "cycleHistory": "リセットサイクル別比較履歴",
+        "cycleCount": "{{count}} サイクル検出",
+        "accounts": "アカウント別クォータ観測",
+        "accountCount": "対象 {{count}} 件 / 全 {{total}} 件"
+      },
+      "columns": {
+        "model": "モデル",
+        "blendedRate": "加重単価 $/1M",
+        "weeklyCapacity": "100% 週間 / アカウント",
+        "h5Capacity": "100% 5時間 / アカウント",
+        "remainingWeekly": "推定残量（対象計）",
+        "cycle": "サイクル",
+        "window": "集計期間",
+        "drops": "週間 / 5h 減少",
+        "geminiSpend": "Gemini 換算額",
+        "weeklyUsd": "100% 週間 USD",
+        "h5Usd": "100% 5時間 (USD)",
+        "confidence": "信頼度",
+        "account": "アカウント",
+        "tier": "プラン",
+        "h5Remaining": "5h 残量",
+        "weeklyRemaining": "週間残量",
+        "resetAt": "週間リセット",
+        "windowDrop": "期間内減少"
+      }
+    },
+    "context": {
+      "requestContext": "リクエストのコンテキスト",
+      "coverage": "実測 {{reported}} 件 · 推定 {{estimated}} 件 · データなし {{missing}} 件",
+      "largestGrowth": "最大増加 {{total}}（ステップ #{{step}}）",
+      "growthParts": "入力 {{input}} · キャッシュ読み取り {{read}} · キャッシュ書き込み {{write}}",
+      "method": "リクエストのコンテキストは入力とキャッシュのトークンの合計です。差分は連続する実測リクエスト間で算出します。メッセージ、ツール、添付ファイルごとの内訳は取得できません。",
+      "unplacedCompactions": "ステップ番号のない圧縮 {{count}} 件",
+      "compactionStep": "コンテキストの圧縮"
+    },
     "tab": "セッション使用量",
     "subtitle": "Antigravity ローカルセッションのトークン使用量",
     "title": "Antigravity セッショントークン使用量",
@@ -9677,7 +9786,9 @@
       "conversations": "会話数",
       "turns": "ターン数",
       "coverage": "正確カバレッジ",
-      "avgPerDay": "稼働日平均"
+      "avgPerDay": "稼働日平均",
+      "refCost": "API 換算参考額",
+      "cacheSavingsHint": "キャッシュで約 {{savings}} 節約"
     },
     "estimated": {
       "notice": "API 使用量が未記録の {{turns}} ターンは別途推定されました（正確合計には加算されません）："
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "トークン使用量の読み込みに失敗しました：{{error}}",
       "syncFailed": "トークン使用量のスキャンに失敗しました：{{error}}"
+    },
+    "heatmap": {
+      "title": "365日アクティビティヒートマップ",
+      "activeDays": "稼働 {{count}} 日",
+      "peak": "ピーク {{date}} ({{tokens}})",
+      "less": "少",
+      "more": "多"
+    },
+    "rehydrate": {
+      "title": "圧縮後の記憶復元フック (Rehydrate)",
+      "enabledBadge": "有効",
+      "disabledBadge": "無効",
+      "desc": "コンテキスト圧縮 (CHECKPOINT) 後の最初の呼び出し前に、リクエスト履歴・編集ファイル・重要な決定事項を自動注入し、AIの記憶喪失を防ぎます。",
+      "noPython": "python3 未検出",
+      "enableBtn": "フック有効化",
+      "disableBtn": "フック無効化"
+    },
+    "audit": {
+      "title": "コンテキスト・ツール実行監査",
+      "peakContext": "最大ステップコンテキスト",
+      "compactions": "圧縮 {{count}} 回",
+      "userPrompts": "質問回数",
+      "toolCalls": "ツール呼出",
+      "fileOps": "ファイル読/書",
+      "commands": "コマンド実行",
+      "subagents": "サブエージェント"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "{{platform}} アカウントを検索...",
       "goAddSourceAccount": "{{platform}} で追加",
       "emptyPoolDesc": "先に {{platform}} ページでアカウントを追加すると、T3 Code へ切り替えられます。"
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code のプライバシー設定",
+      "enableAll": "すべてオン",
+      "disableAll": "テレメトリを一括オフ",
+      "statusOn": "オン",
+      "statusOff": "オフ",
+      "connection": "テレメトリをオフにしても、スマートフォンのペアリングとパソコンとのリアルタイム通信は利用できます。",
+      "launchScope": "テレメトリー設定は 聚灵 から起動した既定のインスタンスに適用されます。",
+      "restartPending": "設定を保存しました。T3 Code を再起動すると反映されます。",
+      "environmentBlocked": "環境変数 {{variable}} により無効です。",
+      "policyBlocked": "システムポリシーにより無効です。",
+      "linked": "利用状況分析をオフにすると、接続トレースもオフになります。",
+      "statusPending": "未適用",
+      "doNotTrack": {
+        "label": "トラッキングを拒否",
+        "description": "DO_NOT_TRACK は利用状況の分析と接続トレースを一時停止します。設定内容は保持されます。"
+      },
+      "analytics": {
+        "label": "利用状況分析",
+        "description": "アプリのバージョン、プラットフォーム、利用統計を T3 Code に送信します。"
+      },
+      "tracing": {
+        "label": "デスクトップ接続トレース",
+        "description": "接続時間とエラーの種類を送信します。OpenTelemetry のエクスポートにも適用されます。"
+      },
+      "agentActivity": {
+        "label": "エージェント活動通知",
+        "description": "プロジェクト名、会話タイトル、モデル名、タスクの状態を T3 Connect に送信します。オフにすると、スマートフォンのライブアクティビティとオフライン通知が停止します。"
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "非キャッシュ入力",
+    "other": "その他",
+    "tokensByType": "種別ごとのトークン"
   }
 }

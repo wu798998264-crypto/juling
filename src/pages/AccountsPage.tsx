@@ -29,7 +29,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { AccountLastUsed } from '../components/AccountLastUsed'
 import { AntigravityLaunchDialog } from '../components/AntigravityLaunchDialog'
-import { setAntigravityRuntimeTarget, type AntigravityLaunchClient, type AntigravityRuntimeTarget } from '../utils/antigravityRuntimeTarget'
+import { setAntigravityRuntimeTarget, type AntigravityLaunchClient } from '../utils/antigravityRuntimeTarget'
 import { useAccountStore } from '../stores/useAccountStore'
 import * as accountService from '../services/accountService'
 import { Account } from '../types/account'
@@ -40,7 +40,7 @@ import {
 import { formatGoogleValidationUrl } from '../utils/googleValidationUrl'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
-import { open as openFileDialog } from '@tauri-apps/plugin-dialog'
+import { selectAccountImportFiles } from '../services/selectAccountImportFiles'
 import { useModalErrorState } from '../components/ModalErrorMessage'
 import { useEscClose } from '../hooks/useEscClose'
 import { useMfaCountdown } from '../hooks/useMfaCountdown'
@@ -165,7 +165,7 @@ import {
   type AccountsFilterType,
   type AntigravityAccountNoteFormState,
   type AntigravityAccountNoteMailPreviewState,
-  type ExtensionImportProgressPayload,
+
   type VerificationHistoryBatch,
   type ViewMode,
 } from './antigravityAccountOverviewModel';
@@ -1426,18 +1426,22 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   useEffect(() => {
     if (!showAddModal || addTab !== 'oauth' || oauthUrl) return
+    let active = true
     accountService
       .prepareOAuthUrl()
       .then((url) => {
-        if (typeof url === 'string' && url.length > 0) {
+        if (active && url) {
           setOauthUrl(url)
           setOauthCallbackError(null)
         }
       })
       .catch((e) => {
-        console.error('准备 OAuth 链接失败:', e)
+        if (!active) return
+        setAddStatus('error')
+        setAddMessage(t('accounts.oauth.failed', { error: String(e) }))
       })
-  }, [showAddModal, addTab, oauthUrl])
+    return () => { active = false }
+  }, [showAddModal, addTab, oauthUrl, t])
 
   useEffect(() => {
     if (showAddModal && addTab === 'oauth') return
@@ -1950,70 +1954,11 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     })
   }
 
-  const handleImportFromTools = async () => {
-    setImporting(true)
-    setAddStatus('loading')
-    setAddMessage(t('modals.import.importingTools'))
-    try {
-      const imported = await accountService.importFromOldTools()
-      await fetchAccounts()
-      await Promise.allSettled(imported.map((acc) => refreshQuota(acc.id, antigravityRuntimeTarget)))
-      await fetchAccounts()
-      await assignAccountsToAddTargetGroup(imported)
-      if (imported.length === 0) {
-        setAddStatus('error')
-        setAddMessage(t('modals.import.noAccountsFound'))
-      } else {
-        setAddStatus('success')
-        setAddMessage(t('messages.importSuccess', { count: imported.length }))
-        setTimeout(() => {
-          setShowAddModal(false)
-          resetAddModalState()
-        }, 1200)
-      }
-    } catch (e) {
-      setAddStatus('error')
-      setAddMessage(t('messages.importFailed', { error: String(e) }))
-    }
-    setImporting(false)
-  }
-
-  const handleImportFromLocal = async (target: AntigravityRuntimeTarget) => {
-    setImporting(true)
-    setAddStatus('loading')
-    setAddMessage(t('modals.import.importingLocal'))
-    try {
-      const imported = await accountService.importFromLocal(target)
-      await fetchAccounts()
-      await new Promise((resolve) => setTimeout(resolve, 180))
-      await fetchAccounts()
-      await refreshQuota(imported.id, target)
-      await fetchAccounts()
-      await assignAccountsToAddTargetGroup([imported])
-      setAddStatus('success')
-      setAddMessage(
-        t('messages.importLocalSuccess', { email: maskAccountText(imported.email) })
-      )
-      setTimeout(() => {
-        setShowAddModal(false)
-        resetAddModalState()
-      }, 1200)
-    } catch (e) {
-      setAddStatus('error')
-      setAddMessage(t('messages.importFailed', { error: String(e) }))
-    }
-    setImporting(false)
-  }
-
   const handleImportFromFiles = async () => {
     let unlistenProgress: UnlistenFn | undefined
     try {
-      const selected = await openFileDialog({
-        multiple: true,
-        filters: [{ name: 'JSON', extensions: ['json'] }],
-      })
-      if (!selected || (Array.isArray(selected) && selected.length === 0)) return
-      const paths = Array.isArray(selected) ? selected : [selected]
+      const paths = await selectAccountImportFiles()
+      if (!paths.length) return
       setImporting(true)
       setAddStatus('loading')
       setAddMessage(t('modals.import.importingFiles', { count: paths.length }))
@@ -2050,60 +1995,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       } else {
         setAddStatus('success')
         setAddMessage(t('messages.importSuccess', { count: imported.length }))
-        setTimeout(() => {
-          setShowAddModal(false)
-          resetAddModalState()
-        }, 1200)
-      }
-    } catch (e) {
-      setAddStatus('error')
-      setAddMessage(t('messages.importFailed', { error: String(e) }))
-    } finally {
-      if (unlistenProgress) {
-        unlistenProgress()
-      }
-      setImporting(false)
-    }
-  }
-
-  const handleImportFromExtension = async () => {
-    setImporting(true)
-    setAddStatus('loading')
-    setAddMessage(t('modals.import.importingExtension'))
-    let unlistenProgress: UnlistenFn | undefined
-    try {
-      const knownAccountIds = new Set(accounts.map((account) => account.id))
-      unlistenProgress = await listen<ExtensionImportProgressPayload>(
-        'accounts:extension-import-progress',
-        (event) => {
-          const payload = event.payload ?? {}
-          const current = Number(payload.current ?? 0)
-          const total = Number(payload.total ?? 0)
-          if (current > 0 && total > 0) {
-            setAddMessage(
-              t('accounts.token.importProgress', {
-                current,
-                total
-              })
-            )
-          }
-        }
-      )
-      const count = await accountService.syncFromExtension()
-      await fetchAccounts()
-      await fetchCurrentAccount(antigravityRuntimeTarget)
-      if (count > 0) {
-        const imported = (await accountService.listAccounts()).filter(
-          (account) => !knownAccountIds.has(account.id),
-        )
-        await assignAccountsToAddTargetGroup(imported)
-      }
-      if (count === 0) {
-        setAddStatus('error')
-        setAddMessage(t('modals.import.noAccountsFound'))
-      } else {
-        setAddStatus('success')
-        setAddMessage(t('messages.importSuccess', { count }))
         setTimeout(() => {
           setShowAddModal(false)
           resetAddModalState()
@@ -2833,7 +2724,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                 {t('accounts.status.forbidden')}
               </span>
             )}
-            <span className={`tier-badge ${tierBadge.className}`}>
+            <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
               {tierBadge.label}
             </span>
             <AntigravityGcpTosBadge account={account} />
@@ -3197,7 +3088,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                 {maskAccountText(account.email)}
               </span>
             </span>
-            <span className={`tier-badge ${tierBadge.className}`}>
+            <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
               {tierBadge.label}
             </span>
             <div className={styles.quotas}>
@@ -3531,7 +3422,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                 </div>
               )}
               <div className="account-sub-line">
-                <span className={`tier-badge ${tierBadge.className}`}>
+                <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
                   {tierBadge.label}
                 </span>
                 <AntigravityGcpTosBadge account={account} />
@@ -3814,10 +3705,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     handleCustomSortDragMove,
     handleCustomSortDragStart,
     handleExport,
-    handleImportFromExtension,
     handleImportFromFiles,
-    handleImportFromLocal,
-    handleImportFromTools,
     handleOAuthComplete,
     handleOAuthStart,
     handlePendingOAuthComplete,

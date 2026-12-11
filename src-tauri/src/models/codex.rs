@@ -350,6 +350,9 @@ pub struct CodexAccount {
     pub tokens: CodexTokens,
     #[serde(default)]
     pub token_generation: u64,
+    /// Saved only to Juling's account store after a separate OAuth login.
+    #[serde(default, skip_serializing)]
+    pub(crate) juling_refresh_grant: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_updated_at: Option<i64>,
     #[serde(default = "default_token_source_mode")]
@@ -729,6 +732,7 @@ impl CodexAccount {
             app_speed: CodexAppSpeed::Standard,
             tokens,
             token_generation: 0,
+            juling_refresh_grant: None,
             token_updated_at: Some(now),
             token_source_mode: default_token_source_mode(),
             authorization_status: None,

@@ -198,11 +198,6 @@ pub async fn list_accounts() -> Result<Vec<models::Account>, String> {
 
 /// 从 VS Code SecretStorage 同步插件账号
 #[tauri::command]
-pub async fn sync_from_extension(app: tauri::AppHandle) -> Result<usize, String> {
-    modules::import::import_from_extension_credentials(Some(&app)).await
-}
-
-#[tauri::command]
 pub async fn add_account(refresh_token: String) -> Result<models::Account, String> {
     let token_res = modules::oauth::refresh_access_token(&refresh_token).await?;
     let user_info = modules::oauth::get_user_info(&token_res.access_token).await?;

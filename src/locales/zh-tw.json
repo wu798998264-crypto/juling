@@ -190,7 +190,11 @@
     "providerModelMismatch": "模型不一致：請求 {{requested}}，回傳 {{responded}}。",
     "providerSearch": "搜尋供應商或 Key 名稱",
     "providerEmpty": "沒有符合的供應商",
-    "providerClear": "清除選取"
+    "providerClear": "清除選取",
+    "savePromptFailed": "自訂題目儲存失敗，請重試。",
+    "unpinPrompt": "取消固定題目",
+    "replacePinnedPrompt": "替換已固定題目",
+    "pinPrompt": "固定自訂題目"
   },
   "common": {
     "collapseAll": "全部收起",
@@ -379,7 +383,9 @@
       "count": "{{count}} 個帳號",
       "exportHint": "匯出為可重新匯入的 JSON 檔案，內含帳號憑證，請妥善保管。取消儲存或匯出失敗時不會刪除帳號。",
       "exported": "帳號已匯出。",
-      "confirmTitle": "永久移除帳號？"
+      "confirmTitle": "永久移除帳號？",
+      "allPlans": "所有方案",
+      "matchCount": "顯示 {{visible}} / 共 {{total}} 個帳號"
     },
     "requestProxy": {
       "value": "代理：{{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN 啟動路徑",
       "reducedMotion": "減少動畫",
       "reducedMotionDesc": "降低頁面淡入、彈層過渡、陰影、模糊與平滑捲動，僅保留必要載入回饋",
-      "autoImportFromLocal": "本機帳號自動匯入",
-      "autoImportFromLocalDesc": "開啟後會立即掃描本機用戶端登入並匯入目前帳號；之後官方用戶端更換登入時自動匯入。首次可能跳出鑰匙圈授權，請選擇「永遠允許」。",
-      "autoImportFromLocalScanning": "正在掃描本機帳號，可隨時關閉…",
-      "autoImportFromLocalScanDone": "掃描完成：發現 {{scanned}} 個本機登入，已匯入 {{imported}} 個",
-      "autoImportFromLocalScanEmpty": "掃描完成：未發現可匯入的本機登入",
-      "autoImportFromLocalScanPartial": "掃描完成：未成功匯入，部分平台失敗，可到帳號頁手動匯入",
-      "autoImportFromLocalScanFailed": "掃描失敗：{{error}}",
-      "autoImportFromLocalScanCancelled": "已關閉，背景掃描將忽略結果",
       "startupPage": "啟動預設頁",
       "startupPageDesc": "應用冷啟動時開啟的頁面；選「記住上次」則恢復上次離開時的頁面",
       "startupPageLast": "記住上次",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "本週期額度估算",
+        "insufficient": "所選時段需有至少 3 次連續讀數，首尾相隔至少 30 分鐘。",
+        "stale": "已到重設時間，或最近讀數已滿 5 小時。請重新整理帳號額度。",
+        "unknownReset": "最新讀數沒有重設時間，暫時無法估算。",
+        "empty": "最近讀數的餘額為 0%。預計於 {{reset}} 重設。",
+        "flat": "讀數期間餘額持平。預計於 {{reset}} 重設。",
+        "resetFirst": "平均每小時消耗 {{rate}} 個百分點。依此速度，餘額可用到 {{reset}} 重設時。",
+        "needsReading": "預計用完的時間已過，請重新整理帳號額度以確認餘額。",
+        "depletion": "平均每小時消耗 {{rate}} 個百分點，預計 {{time}} 用完，早於 {{reset}} 重設。",
+        "coverage": "依據此帳號與模型在 {{from}} 至 {{to}} 的 {{samples}} 次讀數。"
+      },
       "storage": {
         "title": "歷史儲存",
         "recordCount": "記錄數",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "每個帳戶的圖片請求數",
         "maxAccountConcurrency": "帳號併發數",
         "accountConcurrencyWait": "併發等待（秒）",
-        "optionsSaved": "調度選項已儲存"
+        "optionsSaved": "調度選項已儲存",
+        "accountConcurrencyLimit": "帳號併發上限",
+        "accountConcurrencyUnlimited": "不限",
+        "accountConcurrencyHint": "覆蓋此帳號的併發上限（0 表示不限，1–64 為上限）。留空則沿用全域併發數。",
+        "accountConcurrencyInvalid": "請輸入 0 到 64 的整數。",
+        "accountConcurrencySaveFailed": "無法儲存帳號併發上限。"
       },
       "validation": {
         "numberRange": "請輸入 {{min}} 到 {{max}} 之間的數字"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "已部署到 Codex：{{count}} 個模型",
       "deployFailed": "部署失敗：{{error}}",
       "useKey": "使用密鑰",
-      "deleteConfirm": "確定刪除已儲存的金鑰「{{name}}」嗎？此操作無法復原。"
+      "deleteConfirm": "確定刪除已儲存的金鑰「{{name}}」嗎？此操作無法復原。",
+      "addToGeminiCliFailed": "加入 Gemini CLI 失敗：{{error}}",
+      "geminiCliAdded": "Gemini CLI 已加入",
+      "addToGeminiCli": "加入 Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "已帶入你選擇的服務設定，請確認後新增至 Claude。",
@@ -8884,7 +8902,7 @@
       "title": "使用 API 密鑰",
       "family": "分組",
       "platform": "目前系統",
-      "unsupportedGroup": "聚灵 目前沒有適用於 APIKEY.FUN {{family}} 介面的用戶端設定範本。可以在支援此介面的用戶端手動設定。"
+      "unsupportedGroup": "聚灵 目前沒有適用於 JIULING.FUN {{family}} 介面的用戶端設定範本。可以在支援此介面的用戶端手動設定。"
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "已儲存，後續請求使用新設定。"
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "工作階段用量",
+      "calibration": "配額容量測算"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "方案範圍",
+        "accountLabel": "帳號篩選",
+        "auto": "自動（最活躍方案）",
+        "all": "全部方案",
+        "allAccounts": "目前方案全部帳號",
+        "resolved": "目前範圍：{{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "自訂起始時間"
+      },
+      "actions": {
+        "toggleMask": "隱藏或顯示帳號電子郵件",
+        "mask": "遮罩郵件",
+        "unmask": "顯示郵件"
+      },
+      "empty": {
+        "title": "尚無配額觀測歷史記錄",
+        "desc": "在使用 Antigravity 期間於 聚灵 中重新整理帳號配額，即可將配額扣減與本機 Token 消耗關聯測算。"
+      },
+      "attribution": {
+        "attributed": "目前視窗的 Token 消耗已依桌面執行個體歸屬時段精確對應至各帳號。",
+        "localPool": "目前視窗依本機所有 Antigravity 工作階段彙總計算；建議將方案範圍篩選為實際消耗配額的層級以提升準確度。"
+      },
+      "confidence": {
+        "high": "高可信度",
+        "medium": "中等可信度",
+        "low": "樣本偏少",
+        "lowHint": "目前視窗累計扣減較少（週 {{weeklyDrop}}% / 5h {{h5Drop}}%），百分比整數四捨五入誤差會放大波動；消耗達 ≥15% 週額度後結果更穩定。"
+      },
+      "era": {
+        "custom": "自訂視窗",
+        "current": "週期 {{index}}（目前）",
+        "historical": "週期 {{index}}",
+        "now": "現在"
+      },
+      "kpi": {
+        "weeklyPool": "單帳號 100% 週池等效價值",
+        "projectedFrom5h": "5h×4 推算：{{usd}}",
+        "h5Pool": "單帳號 100% 5h 池等效價值",
+        "ratio5hWeekly": "5h / 週扣減比：{{ratio}}×",
+        "no5hRatio": "尚無 5h 扣減樣本",
+        "windowSpend": "視窗等效消耗與扣減",
+        "dropSummary": "週 -{{weekly}}% · 5h -{{h5}}% · {{turns}} 輪",
+        "cacheMix": "快取命中率與計費結構",
+        "mixObserved": "實測結構（{{tokens}}）",
+        "mixFallback": "參考結構（90% 快取 / 9% 輸入 / 1% 輸出）"
+      },
+      "sections": {
+        "modelCapacity": "等效模型 Token 容量估算",
+        "modelCapacityHint": "依時序官方定價與目前快取結構加權換算",
+        "cycleHistory": "重設週期校準對比",
+        "cycleCount": "共偵測 {{count}} 個週期",
+        "accounts": "帳號配額觀測明細",
+        "accountCount": "範圍內 {{count}} 個 / 共 {{total}} 個"
+      },
+      "columns": {
+        "model": "模型",
+        "blendedRate": "加權單價 $/1M",
+        "weeklyCapacity": "單帳號 100% 週容量",
+        "h5Capacity": "單帳號 100% 5h 容量",
+        "remainingWeekly": "目前範圍預估剩餘",
+        "cycle": "週期",
+        "window": "統計時間窗",
+        "drops": "週 / 5h 扣減",
+        "geminiSpend": "Gemini 等效支出",
+        "weeklyUsd": "100% 週池美元",
+        "h5Usd": "100% 5h 池美元",
+        "confidence": "可信度",
+        "account": "帳號",
+        "tier": "方案",
+        "h5Remaining": "5h 剩餘",
+        "weeklyRemaining": "週剩餘",
+        "resetAt": "週重設時間",
+        "windowDrop": "視窗內扣減"
+      }
+    },
+    "context": {
+      "requestContext": "請求上下文",
+      "coverage": "{{reported}} 輪有紀錄 · {{estimated}} 輪估算 · {{missing}} 輪缺少資料",
+      "largestGrowth": "第 #{{step}} 步增幅最大 {{total}}",
+      "growthParts": "輸入 {{input}} · 快取讀取 {{read}} · 快取寫入 {{write}}",
+      "method": "請求上下文由輸入和快取 Token 相加。變化量比較相鄰兩輪有實測資料的請求。紀錄未提供訊息、工具輸出和附件各自的用量。",
+      "unplacedCompactions": "有 {{count}} 次壓縮缺少步驟編號",
+      "compactionStep": "上下文壓縮"
+    },
     "tab": "工作階段用量",
     "subtitle": "Antigravity 本機工作階段 Token 用量統計",
     "title": "Antigravity 工作階段 Token 用量",
@@ -9677,7 +9786,9 @@
       "conversations": "工作階段數",
       "turns": "回應輪次",
       "coverage": "精確覆蓋率",
-      "avgPerDay": "活躍日均"
+      "avgPerDay": "活躍日均",
+      "refCost": "API 等價參考",
+      "cacheSavingsHint": "Prompt 快取約節省 {{savings}}"
     },
     "estimated": {
       "notice": "另有 {{turns}} 輪缺少原始 API 用量，已單獨估算（不計入精確合計）："
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "讀取 Token 用量失敗：{{error}}",
       "syncFailed": "掃描 Token 用量失敗：{{error}}"
+    },
+    "heatmap": {
+      "title": "365 天活躍熱力圖",
+      "activeDays": "{{count}} 活躍天",
+      "peak": "峰值 {{date}} ({{tokens}})",
+      "less": "少",
+      "more": "多"
+    },
+    "rehydrate": {
+      "title": "壓縮後記憶回灌 (Rehydrate Hook)",
+      "enabledBadge": "已啟用",
+      "disabledBadge": "未啟用",
+      "desc": "當工作階段觸發上下文壓縮 (CHECKPOINT) 後，自動在下一次呼叫前注入使用者請求時間線、最近編輯檔案與關鍵結論，防止 AI 失憶或重做已完成工作。",
+      "noPython": "未偵測到 python3",
+      "enableBtn": "一鍵啟用",
+      "disableBtn": "停用鉤子"
+    },
+    "audit": {
+      "title": "上下文與工具執行稽核",
+      "peakContext": "單步峰值上下文",
+      "compactions": "壓縮 {{count}} 次",
+      "userPrompts": "使用者提問",
+      "toolCalls": "工具呼叫",
+      "fileOps": "檔案讀 / 寫",
+      "commands": "命令執行",
+      "subagents": "子代理呼叫"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "搜尋 {{platform}} 帳號...",
       "goAddSourceAccount": "前往 {{platform}} 新增帳號",
       "emptyPoolDesc": "請先在 {{platform}} 頁面新增可用帳號，隨後即可一鍵切入 T3 Code。"
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code 隱私設定",
+      "enableAll": "一鍵開啟遙測",
+      "disableAll": "一鍵關閉遙測",
+      "statusOn": "已開啟",
+      "statusOff": "已關閉",
+      "connection": "關閉遙測後，手機仍可配對並與電腦即時通訊。",
+      "launchScope": "遙測設定適用於由 聚灵 啟動的 T3 Code 預設執行個體。",
+      "restartPending": "設定已儲存。重新啟動 T3 Code 後，遙測設定生效。",
+      "environmentBlocked": "已由環境變數 {{variable}} 關閉。",
+      "policyBlocked": "已由系統原則關閉。",
+      "linked": "關閉產品使用分析時，連線追蹤也會關閉。",
+      "statusPending": "暫未生效",
+      "doNotTrack": {
+        "label": "禁止追蹤",
+        "description": "DO_NOT_TRACK 開啟時暫停產品使用分析和桌面連線追蹤。各項開關的選擇會保留。"
+      },
+      "analytics": {
+        "label": "產品使用分析",
+        "description": "向 T3 Code 傳送應用程式版本、平台和使用統計。"
+      },
+      "tracing": {
+        "label": "桌面連線追蹤",
+        "description": "傳送連線耗時和錯誤類型。此開關也控制 OpenTelemetry 匯出。"
+      },
+      "agentActivity": {
+        "label": "Agent 活動推播",
+        "description": "向 T3 Connect 中繼傳送專案名稱、對話標題、模型名稱和工作狀態。關閉後，手機鎖定畫面即時動態和離線通知會停用。"
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "未快取輸入",
+    "other": "其他",
+    "tokensByType": "依類型分布"
   }
 }

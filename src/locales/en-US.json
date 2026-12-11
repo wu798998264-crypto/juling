@@ -190,7 +190,11 @@
     "providerModelMismatch": "Model mismatch: requested {{requested}}, received {{responded}}.",
     "providerSearch": "Search providers or key names",
     "providerEmpty": "No matching providers",
-    "providerClear": "Clear selection"
+    "providerClear": "Clear selection",
+    "savePromptFailed": "Could not save the custom question. Try again.",
+    "unpinPrompt": "Unpin question",
+    "replacePinnedPrompt": "Replace pinned question",
+    "pinPrompt": "Pin custom question"
   },
   "common": {
     "collapseAll": "Collapse all",
@@ -379,7 +383,9 @@
       "count": "{{count}} accounts",
       "exportHint": "Exports a JSON file that can be imported again. It contains account credentials; keep it safe. Canceling the save or a failed export will not delete accounts.",
       "exported": "Accounts exported.",
-      "confirmTitle": "Permanently remove accounts?"
+      "confirmTitle": "Permanently remove accounts?",
+      "allPlans": "All plans",
+      "matchCount": "Showing {{visible}} of {{total}}"
     },
     "requestProxy": {
       "value": "Proxy: {{name}}",
@@ -1050,7 +1056,10 @@
       "deploySuccess": "Deployed to Codex: {{count}} models",
       "deployFailed": "Deployment failed: {{error}}",
       "useKey": "Use key",
-      "deleteConfirm": "Delete saved key \"{{name}}\"? This cannot be undone."
+      "deleteConfirm": "Delete saved key \"{{name}}\"? This cannot be undone.",
+      "addToGeminiCliFailed": "Failed to add to Gemini CLI: {{error}}",
+      "geminiCliAdded": "Gemini CLI added",
+      "addToGeminiCli": "Add to Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Your selected service settings are loaded. Confirm before adding them to Claude.",
@@ -1070,7 +1079,7 @@
       "title": "Use API key",
       "family": "Group",
       "platform": "Current system",
-      "unsupportedGroup": "聚灵 does not yet have a client configuration template for APIKEY.FUN’s {{family}} endpoint. You can configure it manually in a client that supports this endpoint."
+      "unsupportedGroup": "聚灵 does not yet have a client configuration template for JIULING.FUN’s {{family}} endpoint. You can configure it manually in a client that supports this endpoint."
     }
   },
   "platformLayout": {
@@ -1784,14 +1793,6 @@
       "tokenKeeperDesc": "Refresh account tokens in small batches only when authorization is close to expiry, reducing background request pressure for large account sets.",
       "reducedMotion": "Reduce motion",
       "reducedMotionDesc": "Cut page fades, modal transitions, shadows, blur, and smooth scrolling; keep essential loading feedback",
-      "autoImportFromLocalScanning": "Scanning local accounts… you can turn this off anytime",
-      "autoImportFromLocalScanDone": "Scan complete: found {{scanned}} local login(s), imported {{imported}}",
-      "autoImportFromLocalScanEmpty": "Scan complete: no importable local logins found",
-      "autoImportFromLocalScanPartial": "Scan complete: import failed for some platforms; import manually from account pages",
-      "autoImportFromLocalScanFailed": "Scan failed: {{error}}",
-      "autoImportFromLocal": "Auto-import local accounts",
-      "autoImportFromLocalDesc": "When enabled, Juling immediately scans local client logins and imports them, then keeps importing when the official client switches accounts. The system keychain may prompt once; choose Always Allow.",
-      "autoImportFromLocalScanCancelled": "Turned off; in-progress scan results will be ignored",
       "startupPage": "Startup page",
       "startupPageDesc": "Page opened on cold start. Choose “Remember last” to restore the previous page.",
       "startupPageLast": "Remember last",
@@ -3029,6 +3030,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Current quota cycle estimate",
+        "insufficient": "The selected period needs at least 3 consecutive readings spanning 30 minutes.",
+        "stale": "The reset time has passed or the last reading is at least 5 hours old. Refresh the account quota for a new estimate.",
+        "unknownReset": "The latest reading has no reset time. A cycle estimate is unavailable.",
+        "empty": "The last reading showed 0% remaining. The expected reset is {{reset}}.",
+        "flat": "The balance held steady over these readings. The expected reset is {{reset}}.",
+        "resetFirst": "Usage averaged {{rate}} percentage points per hour. At this pace the balance should last until the reset at {{reset}}.",
+        "needsReading": "The estimated depletion time has passed. Refresh the account quota to see the actual balance.",
+        "depletion": "Usage averaged {{rate}} percentage points per hour. At this pace the balance would run out at {{time}}, before the reset at {{reset}}.",
+        "coverage": "Based on {{samples}} readings for this account and model from {{from}} to {{to}}."
+      },
       "storage": {
         "title": "History storage",
         "recordCount": "Records",
@@ -5578,7 +5591,12 @@
         "maxConcurrentImageRequests": "Image requests per account",
         "maxAccountConcurrency": "Account concurrency",
         "accountConcurrencyWait": "Concurrency wait (s)",
-        "optionsSaved": "Routing options saved"
+        "optionsSaved": "Routing options saved",
+        "accountConcurrencyLimit": "Concurrency limit",
+        "accountConcurrencyUnlimited": "Unlimited",
+        "accountConcurrencyHint": "Override concurrency for this account (0 for unlimited, 1–64 max). Leave blank to inherit the global limit.",
+        "accountConcurrencyInvalid": "Enter a whole number from 0 to 64.",
+        "accountConcurrencySaveFailed": "Could not save the account concurrency limit."
       },
       "timeouts": {
         "retryTitle": "Send and account retries",
@@ -9599,6 +9617,97 @@
     "saved": "Saved. New requests use these settings."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Session Usage",
+      "calibration": "Quota Capacity"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Tier Scope",
+        "accountLabel": "Account",
+        "auto": "Auto (Most active tier)",
+        "all": "All tiers",
+        "allAccounts": "All accounts in tier",
+        "resolved": "Scope: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Custom Start"
+      },
+      "actions": {
+        "toggleMask": "Mask account emails",
+        "mask": "Mask Emails",
+        "unmask": "Show Emails"
+      },
+      "empty": {
+        "title": "No quota observation history recorded yet",
+        "desc": "Refresh your Antigravity accounts in Juling while using the IDE so quota drops can be correlated against local token consumption."
+      },
+      "attribution": {
+        "attributed": "Token spend is attributed per account using desktop session ownership spans.",
+        "localPool": "Local token logs are pooled across Antigravity sessions on this device; filter to the tier actively consuming quota for highest accuracy."
+      },
+      "confidence": {
+        "high": "High confidence",
+        "medium": "Medium confidence",
+        "low": "Low sample",
+        "lowHint": "Sample drop in this window is small ({{weeklyDrop}}% weekly / {{h5Drop}}% 5h). Integer percentage rounding can amplify variance until ≥15% weekly quota is consumed."
+      },
+      "era": {
+        "custom": "Custom window",
+        "current": "Cycle {{index}} (Current)",
+        "historical": "Cycle {{index}}",
+        "now": "Now"
+      },
+      "kpi": {
+        "weeklyPool": "Est. 100% Weekly Pool / Account",
+        "projectedFrom5h": "5h×4 ref: {{usd}}",
+        "h5Pool": "Est. 100% 5h Pool / Account",
+        "ratio5hWeekly": "5h / Weekly drop ratio: {{ratio}}×",
+        "no5hRatio": "5h drop sample unavailable",
+        "windowSpend": "Window Spend & Quota Drop",
+        "dropSummary": "-{{weekly}}% weekly · -{{h5}}% 5h · {{turns}} turns",
+        "cacheMix": "Prompt Cache Hit & Mix",
+        "mixObserved": "Observed mix ({{tokens}})",
+        "mixFallback": "Reference mix (90% cache / 9% in / 1% out)"
+      },
+      "sections": {
+        "modelCapacity": "Equivalent Model Token Capacity",
+        "modelCapacityHint": "Time-aware official rates weighted by active cache structure",
+        "cycleHistory": "Reset Cycle Calibration History",
+        "cycleCount": "{{count}} detected cycles",
+        "accounts": "Accounts & Quota Observations",
+        "accountCount": "{{count}} in scope / {{total}} total"
+      },
+      "columns": {
+        "model": "Model",
+        "blendedRate": "Blended $/1M",
+        "weeklyCapacity": "100% Weekly / Account",
+        "h5Capacity": "100% 5h / Account",
+        "remainingWeekly": "Est. Remaining (Scope)",
+        "cycle": "Cycle",
+        "window": "Time Window",
+        "drops": "Weekly / 5h Drop",
+        "geminiSpend": "Gemini API Spend",
+        "weeklyUsd": "100% Weekly USD",
+        "h5Usd": "100% 5h USD",
+        "confidence": "Confidence",
+        "account": "Account",
+        "tier": "Tier",
+        "h5Remaining": "5h Remaining",
+        "weeklyRemaining": "Weekly Remaining",
+        "resetAt": "Weekly Reset",
+        "windowDrop": "Window Drop"
+      }
+    },
+    "context": {
+      "requestContext": "Request context",
+      "coverage": "{{reported}} reported · {{estimated}} estimated · {{missing}} unavailable",
+      "largestGrowth": "Largest increase {{total}} at step #{{step}}",
+      "growthParts": "Input {{input}} · Cache read {{read}} · Cache write {{write}}",
+      "method": "Request context sums input and cache tokens. Changes compare consecutive reported requests. Message, tool and attachment shares are unavailable.",
+      "unplacedCompactions": "Compactions with no recorded step {{count}}",
+      "compactionStep": "Context compaction"
+    },
     "tab": "Session Usage",
     "subtitle": "Local token usage from Antigravity sessions",
     "title": "Antigravity Session Token Usage",
@@ -9677,7 +9786,9 @@
       "conversations": "Conversations",
       "turns": "Turns",
       "coverage": "Exact Coverage",
-      "avgPerDay": "Avg / Active Day"
+      "avgPerDay": "Avg / Active Day",
+      "refCost": "API Equiv. Cost",
+      "cacheSavingsHint": "Prompt cache saved ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} turns lacked raw API usage and were estimated separately (never added to Exact Total):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Failed to load token usage: {{error}}",
       "syncFailed": "Failed to scan token usage: {{error}}"
+    },
+    "heatmap": {
+      "title": "365-Day Activity Heatmap",
+      "activeDays": "{{count}} active days",
+      "peak": "Peak {{date}} ({{tokens}})",
+      "less": "Less",
+      "more": "More"
+    },
+    "rehydrate": {
+      "title": "Post-Compact Rehydration Hook",
+      "enabledBadge": "Enabled",
+      "disabledBadge": "Disabled",
+      "desc": "Automatically re-injects user request timeline, edited files, and key decisions on the first turn after context compaction (CHECKPOINT).",
+      "noPython": "python3 not found",
+      "enableBtn": "Enable Hook",
+      "disableBtn": "Disable Hook"
+    },
+    "audit": {
+      "title": "Context & Execution Audit",
+      "peakContext": "Peak Step Context",
+      "compactions": "{{count}} compactions",
+      "userPrompts": "User Prompts",
+      "toolCalls": "Tool Calls",
+      "fileOps": "File R / W",
+      "commands": "Commands",
+      "subagents": "Subagents"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "Search {{platform}} accounts...",
       "goAddSourceAccount": "Add in {{platform}}",
       "emptyPoolDesc": "Add an available account on the {{platform}} page first, then switch it into T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code privacy settings",
+      "enableAll": "Enable all telemetry",
+      "disableAll": "Disable all telemetry",
+      "statusOn": "On",
+      "statusOff": "Off",
+      "connection": "Phones can still pair and communicate with the computer in real time when telemetry is off.",
+      "launchScope": "Telemetry settings apply to the default instance launched from 聚灵.",
+      "restartPending": "Settings saved. Restart T3 Code to apply the telemetry changes.",
+      "environmentBlocked": "Disabled by {{variable}}.",
+      "policyBlocked": "Disabled by system policy.",
+      "linked": "Turning off usage analytics also turns off connection tracing.",
+      "statusPending": "Inactive",
+      "doNotTrack": {
+        "label": "Do Not Track",
+        "description": "DO_NOT_TRACK pauses usage analytics and connection tracing. Your choices stay saved."
+      },
+      "analytics": {
+        "label": "Usage analytics",
+        "description": "Sends app version, platform and usage statistics to T3 Code."
+      },
+      "tracing": {
+        "label": "Desktop connection tracing",
+        "description": "Sends connection timings and error types. This switch also controls OpenTelemetry exports."
+      },
+      "agentActivity": {
+        "label": "Agent activity notifications",
+        "description": "Sends project names, conversation titles, model names and task status to T3 Connect. Turning it off disables phone Live Activities and offline notifications."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Uncached Input",
+    "other": "Other",
+    "tokensByType": "Tokens by Type"
   }
 }

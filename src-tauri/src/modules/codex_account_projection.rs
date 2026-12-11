@@ -16,19 +16,10 @@ pub fn get_current_account() -> Option<CodexAccount> {
 fn get_current_account_from_loaded(
     index: CodexAccountIndex,
     mut load: impl FnMut(&str) -> Option<CodexAccount>,
-    base_dir: &Path,
+    _base_dir: &Path,
 ) -> Option<CodexAccount> {
     let current_id = index.current_account_id?;
-    let mut account = load(&current_id)?;
-
-    if account.is_api_key_auth() {
-        let original = account.clone();
-        if let Err(error) = sync_api_key_account_from_local_state(&mut account, base_dir) {
-            logger::log_warn(&format!("同步当前 API Key 账号本地状态失败，保留已有账号: {error}"));
-            account = original;
-        }
-    }
-    Some(account)
+    load(&current_id)
 }
 
 fn is_codex_auth_token_payload_key(key: &str) -> bool {
@@ -135,7 +126,17 @@ fn build_merged_auth_file_value(
     Ok((merge_existing_auth_file_value(existing, next), changed))
 }
 
+fn require_desktop_login_for_refreshable_oauth(account: &CodexAccount) -> Result<(), String> {
+    if (!account.is_api_key_auth() && account_has_refresh_token(account))
+        || account.bound_oauth_account_id.as_deref().is_some_and(|id| !id.trim().is_empty())
+    {
+        return Err("请在 Codex 官方客户端登录。聚灵的独立授权仅用于聚灵账号管理和本地 API 服务。".into());
+    }
+    Ok(())
+}
+
 fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, String> {
+    require_desktop_login_for_refreshable_oauth(account)?;
     reject_chatgpt_plan_client_injection(account)?;
     if account.is_api_key_auth() {
         let api_key = normalize_optional_ref(account.openai_api_key.as_deref())
@@ -250,6 +251,9 @@ pub(crate) fn codex_keychain_entry_exists_for_dir(base_dir: &Path) -> bool {
 /// 返回值表示「本次确实删除了一条」：条目不存在时按“无需删除”处理，
 /// 供临时登录结束后清理使用，避免登录凭据残留在钥匙串里。
 pub(crate) fn delete_codex_keychain_entry_for_dir(base_dir: &Path) -> Result<bool, String> {
+    if crate::modules::codex_temp_login::owned_login_profile(base_dir).is_err() {
+        return Ok(false);
+    }
     #[cfg(all(target_os = "macos", not(test)))]
     {
         let keychain_account = build_codex_keychain_account(base_dir);
@@ -295,75 +299,8 @@ pub(crate) fn delete_codex_keychain_entry_for_dir(base_dir: &Path) -> Result<boo
     Ok(false)
 }
 
-#[cfg(all(target_os = "macos", not(test)))]
-fn write_codex_keychain_value_to_dir(
-    base_dir: &Path,
-    payload: &serde_json::Value,
-) -> Result<(), String> {
-    let secret = serde_json::to_string(&payload)
-        .map_err(|e| format!("序列化 Codex keychain 数据失败: {}", e))?;
-    let keychain_account = build_codex_keychain_account(base_dir);
-
-    let output = std::process::Command::new("security")
-        .arg("add-generic-password")
-        .arg("-U")
-        .arg("-s")
-        .arg(CODEX_KEYCHAIN_SERVICE)
-        .arg("-a")
-        .arg(&keychain_account)
-        .arg("-w")
-        .arg(&secret)
-        .output()
-        .map_err(|e| format!("执行 security 命令失败: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        return Err(format!(
-            "写入 Codex keychain 失败: status={}, stderr={}, stdout={}",
-            output.status,
-            if stderr.trim().is_empty() {
-                "<empty>"
-            } else {
-                stderr.trim()
-            },
-            if stdout.trim().is_empty() {
-                "<empty>"
-            } else {
-                stdout.trim()
-            }
-        ));
-    }
-
-    logger::log_info(&format!(
-        "[Codex切号] 已更新 keychain 登录信息: service={}, account={}",
-        CODEX_KEYCHAIN_SERVICE, keychain_account
-    ));
-    Ok(())
-}
-
-#[cfg(all(target_os = "macos", test))]
-fn write_codex_keychain_value_to_dir(
-    _base_dir: &Path,
-    _payload: &serde_json::Value,
-) -> Result<(), String> {
-    Err("测试环境不写入 macOS keychain".to_string())
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn write_codex_keychain_value_to_dir(
-    _base_dir: &Path,
-    _payload: &serde_json::Value,
-) -> Result<(), String> {
-    Err("当前平台尚未实现 Codex keyring 写入".to_string())
-}
-
-#[cfg(target_os = "windows")]
-fn write_codex_keychain_value_to_dir(
-    base_dir: &Path,
-    payload: &serde_json::Value,
-) -> Result<(), String> {
-    windows_auth_store::write(base_dir, payload)
+fn write_codex_keychain_value_to_dir(_dir: &Path, _auth: &serde_json::Value) -> Result<(), String> {
+    Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into())
 }
 
 fn is_disk_full_io_error(error: &std::io::Error) -> bool {
@@ -745,27 +682,8 @@ fn write_auth_value_to_configured_store(
             Ok("file")
         }
         CodexAuthCredentialsStoreMode::Ephemeral => Err("CODEX_AUTH_STORE_EPHEMERAL".to_string()),
-        CodexAuthCredentialsStoreMode::Keyring => {
-            write_codex_keychain_value_to_dir(base_dir, auth_value)?;
-            remove_auth_json_after_keyring_write(auth_path);
-            Ok("keyring")
-        }
-        CodexAuthCredentialsStoreMode::Auto => {
-            match write_codex_keychain_value_to_dir(base_dir, auth_value) {
-                Ok(()) => {
-                    remove_auth_json_after_keyring_write(auth_path);
-                    Ok("auto:keyring")
-                }
-                Err(error) => {
-                    // A valid old secure-store entry would win over a new auth.json.
-                    // Never report a successful fallback while that old entry exists.
-                    if read_codex_keychain_auth_file_from_dir(base_dir)?.is_some() {
-                        return Err(error);
-                    }
-                    write_auth_json_value(auth_path, auth_value)?;
-                    Ok("auto:file")
-                }
-            }
+        CodexAuthCredentialsStoreMode::Keyring | CodexAuthCredentialsStoreMode::Auto => {
+            Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into())
         }
     }
 }
@@ -779,9 +697,10 @@ fn write_auth_file_to_dir_with_after_commit(
     account: &CodexAccount,
     after_commit: impl FnOnce(),
 ) -> Result<(), String> {
+    require_desktop_login_for_refreshable_oauth(account)?;
     // Inspect the previous auth before replacing it: this compatibility policy
     // applies only to OAuth -> OAuth, never to an old API Service/key route.
-    let existing_auth = read_configured_codex_auth_value(base_dir).ok().flatten();
+    let existing_auth = read_configured_codex_auth_value(base_dir)?;
     let bridge_url = external_bridge::preserved_url(base_dir, account, existing_auth.as_ref());
     write_auth_file_to_dir_with_after_commit_and_bridge(base_dir, account, after_commit, bridge_url)
 }
@@ -1017,7 +936,7 @@ fn write_api_key_provider_override_to_config_toml(
 }
 
 /// 按账号当前模型目录刷新 profile 上的 provider 生图 header（有则写、无则清）。
-fn refresh_api_key_provider_projection_in_dir(
+pub(super) fn refresh_api_key_provider_projection_in_dir(
     base_dir: &Path,
     account: &CodexAccount,
 ) -> Result<(), String> {

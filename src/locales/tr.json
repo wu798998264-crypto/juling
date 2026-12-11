@@ -190,7 +190,11 @@
     "providerModelMismatch": "Model farklı: istenen {{requested}}, dönen {{responded}}.",
     "providerSearch": "Sağlayıcı veya anahtar adı ara",
     "providerEmpty": "Eşleşen sağlayıcı yok",
-    "providerClear": "Seçimi temizle"
+    "providerClear": "Seçimi temizle",
+    "savePromptFailed": "Özel soru kaydedilemedi. Tekrar deneyin.",
+    "unpinPrompt": "Sorunun sabitlemesini kaldır",
+    "replacePinnedPrompt": "Sabitlenmiş soruyu değiştir",
+    "pinPrompt": "Özel soruyu sabitle"
   },
   "common": {
     "collapseAll": "Tümünü daralt",
@@ -379,7 +383,9 @@
       "count": "{{count}} hesap",
       "exportHint": "Yeniden içe aktarılabilen bir JSON dosyası oluşturur. Hesap kimlik bilgileri içerir; güvenli saklayın. Kaydetme iptal edilirse veya dışa aktarma başarısız olursa hesaplar silinmez.",
       "exported": "Hesaplar dışa aktarıldı.",
-      "confirmTitle": "Hesaplar kalıcı olarak kaldırılsın mı?"
+      "confirmTitle": "Hesaplar kalıcı olarak kaldırılsın mı?",
+      "allPlans": "Tüm planlar",
+      "matchCount": "{{total}} hesaptan {{visible}} tanesi gösteriliyor"
     },
     "requestProxy": {
       "value": "Vekil: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN başlatma yolu",
       "reducedMotion": "Hareketi azalt",
       "reducedMotionDesc": "Solmalar, modal geçişleri, gölgeler, bulanıklık ve yumuşak kaydırmayı azaltır; yalnızca gerekli yükleme geribildirimini bırakır",
-      "autoImportFromLocal": "Yerel hesap otomatik içe aktarma",
-      "autoImportFromLocalDesc": "Açılınca yerel oturumları tarayıp içe aktarır; sonra resmi istemcide hesap değişince otomatik aktarır. Anahtar zinciri izni istenebilir.",
-      "autoImportFromLocalScanning": "Yerel hesaplar taranıyor… istediğiniz zaman kapatabilirsiniz",
-      "autoImportFromLocalScanDone": "Bitti: {{scanned}} bulundu, {{imported}} aktarıldı",
-      "autoImportFromLocalScanEmpty": "Bitti: aktarılabilir oturum yok",
-      "autoImportFromLocalScanPartial": "Bitti: kısmi hatalar",
-      "autoImportFromLocalScanFailed": "Tarama başarısız: {{error}}",
-      "autoImportFromLocalScanCancelled": "Kapatıldı; süren tarama yok sayılacak",
       "startupPage": "Başlangıç sayfası",
       "startupPageDesc": "Soğuk başlangıçta açılacak sayfa. “Sonuncuyu hatırla” önceki sayfayı geri yükler.",
       "startupPageLast": "Sonuncuyu hatırla",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Geçerli dönem için kota tahmini",
+        "insufficient": "En az 30 dakikaya yayılan en az 3 ardışık ölçüm gerekir.",
+        "stale": "Yenilenme zamanı geçti veya son ölçümün üzerinden en az 5 saat geçti. Hesap kotasını yenileyin.",
+        "unknownReset": "Son ölçümde yenilenme zamanı yok. Dönem tahmini yapılamıyor.",
+        "empty": "Son ölçümde kalan kota %0 idi. Beklenen yenilenme zamanı {{reset}}.",
+        "flat": "Ölçüm süresince kalan kota değişmedi. Beklenen yenilenme zamanı {{reset}}.",
+        "resetFirst": "Saatte ortalama {{rate}} yüzde puan tüketildi. Bu hızda kota {{reset}} zamanındaki yenilenmeye kadar yeterli görünüyor.",
+        "needsReading": "Tahmini tükenme zamanı geçti. Kalan miktarı görmek için kotayı yenileyin.",
+        "depletion": "Saatte {{rate}} yüzde puan tüketimle kotanın {{reset}} zamanındaki yenilenmeden önce {{time}} itibarıyla tükenmesi bekleniyor.",
+        "coverage": "Bu hesap ve model için {{from}} ile {{to}} arasında yapılan {{samples}} ölçüm esas alındı."
+      },
       "storage": {
         "title": "Geçmiş depolama",
         "recordCount": "Kayıtlar",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "Hesap başına görsel isteği",
         "maxAccountConcurrency": "Hesap eşzamanlılığı",
         "accountConcurrencyWait": "Bekleme (sn)",
-        "optionsSaved": "Yönlendirme seçenekleri kaydedildi"
+        "optionsSaved": "Yönlendirme seçenekleri kaydedildi",
+        "accountConcurrencyLimit": "Eşzamanlılık sınırı",
+        "accountConcurrencyUnlimited": "Sınırsız",
+        "accountConcurrencyHint": "Bu hesap için eşzamanlılık sınırını geçersiz kılar (0 sınırsız, en fazla 64). Genel sınırı devralmak için boş bırakın.",
+        "accountConcurrencyInvalid": "0 ile 64 arasında bir tam sayı girin.",
+        "accountConcurrencySaveFailed": "Hesap eşzamanlılık sınırı kaydedilemedi."
       },
       "validation": {
         "numberRange": "{{min}} ile {{max}} arasında bir sayı girin"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Codex'e kuruldu: {{count}} model",
       "deployFailed": "Kurulum başarısız: {{error}}",
       "useKey": "Anahtarı kullan",
-      "deleteConfirm": "Kayıtlı \"{{name}}\" anahtarı silinsin mi? Bu işlem geri alınamaz."
+      "deleteConfirm": "Kayıtlı \"{{name}}\" anahtarı silinsin mi? Bu işlem geri alınamaz.",
+      "addToGeminiCliFailed": "Gemini CLI'ye eklenemedi: {{error}}",
+      "geminiCliAdded": "Gemini CLI eklendi",
+      "addToGeminiCli": "Gemini CLI'ye ekle"
     },
     "prefill": {
       "claudeDesktopReady": "Seçtiğiniz hizmetin ayarları yüklendi. Claude’a eklemeden önce doğrulayın.",
@@ -8884,7 +8902,7 @@
       "title": "API anahtarını kullan",
       "family": "Grup",
       "platform": "Geçerli sistem",
-      "unsupportedGroup": "聚灵’ta APIKEY.FUN {{family}} uç noktası için henüz bir istemci yapılandırma şablonu yok. Bu uç noktayı destekleyen bir istemciyi elle yapılandırabilirsiniz."
+      "unsupportedGroup": "聚灵’ta JIULING.FUN {{family}} uç noktası için henüz bir istemci yapılandırma şablonu yok. Bu uç noktayı destekleyen bir istemciyi elle yapılandırabilirsiniz."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "Kaydedildi. Yeni isteklerde uygulanır."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Oturum Kullanımı",
+      "calibration": "Kota Kapasitesi"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Plan Kapsamı",
+        "accountLabel": "Hesap",
+        "auto": "Otomatik (En aktif plan)",
+        "all": "Tüm planlar",
+        "allAccounts": "Plandaki tüm hesaplar",
+        "resolved": "Kapsam: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Özel Başlangıç"
+      },
+      "actions": {
+        "toggleMask": "Hesap e-postalarını maskele",
+        "mask": "E-postaları Gizle",
+        "unmask": "E-postaları Göster"
+      },
+      "empty": {
+        "title": "Henüz kota gözlem geçmişi kaydedilmedi",
+        "desc": "Kota düşüşlerini yerel belirteç tüketimiyle ilişkilendirmek için IDE kullanırken Juling üzerinden Antigravity hesaplarınızı yenileyin."
+      },
+      "attribution": {
+        "attributed": "Belirteç harcaması masaüstü oturum aralıklarına göre hesap bazında ayrıştırıldı.",
+        "localPool": "Yerel belirteç günlükleri bu cihazdaki tüm Antigravity oturumlarından toplanır; en yüksek doğruluk için aktif tüketen planı seçin."
+      },
+      "confidence": {
+        "high": "Yüksek güven",
+        "medium": "Orta güven",
+        "low": "Düşük örneklem",
+        "lowHint": "Bu aralıktaki düşüş küçük (haftalık {{weeklyDrop}}% / 5s {{h5Drop}}%). Haftalık kotanın en az %15'i tüketilene kadar tam sayı yuvarlama sapmayı büyütebilir."
+      },
+      "era": {
+        "custom": "Özel aralık",
+        "current": "Döngü {{index}} (Güncel)",
+        "historical": "Döngü {{index}}",
+        "now": "Şimdi"
+      },
+      "kpi": {
+        "weeklyPool": "Tahmini %100 Haftalık Havuz / Hesap",
+        "projectedFrom5h": "5s×4 ref: {{usd}}",
+        "h5Pool": "Tahmini %100 5s Havuz / Hesap",
+        "ratio5hWeekly": "5s / Haftalık düşüş oranı: {{ratio}}×",
+        "no5hRatio": "5 saatlik örneklem yok",
+        "windowSpend": "Aralık Harcaması ve Kota Düşüşü",
+        "dropSummary": "-{{weekly}}% hafta · -{{h5}}% 5s · {{turns}} tur",
+        "cacheMix": "Önbellek İsabeti ve Dağılım",
+        "mixObserved": "Gözlemlenen dağılım ({{tokens}})",
+        "mixFallback": "Referans dağılım (%90 önbellek / %9 girdi / %1 çıktı)"
+      },
+      "sections": {
+        "modelCapacity": "Modele Göre Eşdeğer Belirteç Kapasitesi",
+        "modelCapacityHint": "Etkin önbellek yapısına göre ağırlıklandırılmış zamana duyarlı resmi fiyatlar",
+        "cycleHistory": "Sıfırlama Döngüsü Kalibrasyon Geçmişi",
+        "cycleCount": "{{count}} döngü algılandı",
+        "accounts": "Hesaplar ve Kota Gözlemleri",
+        "accountCount": "Kapsamda {{count}} / Toplam {{total}}"
+      },
+      "columns": {
+        "model": "Yapay Zeka Modeli",
+        "blendedRate": "Karma $/1M",
+        "weeklyCapacity": "%100 Haftalık / Hesap",
+        "h5Capacity": "%100 5s / Hesap",
+        "remainingWeekly": "Tahmini Kalan (Kapsam)",
+        "cycle": "Döngü",
+        "window": "Zaman Aralığı",
+        "drops": "Haftalık / 5s Düşüş",
+        "geminiSpend": "Gemini API Tutarı",
+        "weeklyUsd": "%100 Haftalık USD",
+        "h5Usd": "%100 5s USD",
+        "confidence": "Güven",
+        "account": "Hesap",
+        "tier": "Plan",
+        "h5Remaining": "Kalan 5s",
+        "weeklyRemaining": "Kalan Haftalık",
+        "resetAt": "Haftalık Sıfırlama",
+        "windowDrop": "Aralık Düşüşü"
+      }
+    },
+    "context": {
+      "requestContext": "İstek bağlamı",
+      "coverage": "{{reported}} ölçülen · {{estimated}} tahmini · {{missing}} veri yok",
+      "largestGrowth": "En büyük artış {{total}} · Adım #{{step}}",
+      "growthParts": "Girdi {{input}} · Önbellek okuma {{read}} · Önbellek yazma {{write}}",
+      "method": "İstek bağlamı girdi ve önbellek jetonlarının toplamıdır. Değişimler, ölçümü olan ardışık istekleri karşılaştırır. İleti, araç ve ek payları bilinmiyor.",
+      "unplacedCompactions": "Adım numarası olmayan sıkıştırma {{count}}",
+      "compactionStep": "Bağlam sıkıştırma"
+    },
     "tab": "Oturum Kullanımı",
     "subtitle": "Antigravity oturumlarından yerel token kullanımı",
     "title": "Antigravity Oturum Token Kullanımı",
@@ -9677,7 +9786,9 @@
       "conversations": "Sohbetler",
       "turns": "Yanıt Turları",
       "coverage": "Kesin Kapsam",
-      "avgPerDay": "Ort. / Aktif Gün"
+      "avgPerDay": "Ort. / Aktif Gün",
+      "refCost": "API Eşdeğer Maliyet",
+      "cacheSavingsHint": "Önbellek ~{{savings}} tasarruf sağladı"
     },
     "estimated": {
       "notice": "Ham API verisi bulunmayan {{turns}} tur ayrıca tahmin edildi (Kesin Toplama eklenmez):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Token kullanımı yüklenemedi: {{error}}",
       "syncFailed": "Token kullanımı taranamadı: {{error}}"
+    },
+    "heatmap": {
+      "title": "365 Günlük Etkinlik Haritası",
+      "activeDays": "{{count}} aktif gün",
+      "peak": "Zirve {{date}} ({{tokens}})",
+      "less": "Az",
+      "more": "Çok"
+    },
+    "rehydrate": {
+      "title": "Sıkıştırma Sonrası Bellek Kancası",
+      "enabledBadge": "Etkin",
+      "disabledBadge": "Devre dışı",
+      "desc": "Bağlam sıkıştırmasından (CHECKPOINT) sonra istek geçmişini, düzenlenen dosyaları ve temel kararları otomatik olarak yeniden ekler.",
+      "noPython": "python3 bulunamadı",
+      "enableBtn": "Kancayı Etkinleştir",
+      "disableBtn": "Kancayı Kapat"
+    },
+    "audit": {
+      "title": "Bağlam ve Yürütme Denetimi",
+      "peakContext": "Adım Zirve Bağlamı",
+      "compactions": "{{count}} sıkıştırma",
+      "userPrompts": "İstemler",
+      "toolCalls": "Araç Çağrısı",
+      "fileOps": "Dosya O/Y",
+      "commands": "Komutlar",
+      "subagents": "Alt Ajanlar"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "{{platform}} hesaplarını ara...",
       "goAddSourceAccount": "{{platform}} İçinde Ekle",
       "emptyPoolDesc": "T3 Code içine bağlamak için önce {{platform}} sayfasında bir hesap ekleyin."
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code gizlilik ayarları",
+      "enableAll": "Tümünü aç",
+      "disableAll": "Telemetriyi kapat",
+      "statusOn": "Açık",
+      "statusOff": "Kapalı",
+      "connection": "Telemetri kapalıyken telefon yine de bilgisayarla eşleşebilir ve gerçek zamanlı iletişim kurabilir.",
+      "launchScope": "Telemetri ayarları 聚灵 üzerinden başlatılan varsayılan örneğe uygulanır.",
+      "restartPending": "Ayarlar kaydedildi. Telemetri değişiklikleri için T3 Code’u yeniden başlatın.",
+      "environmentBlocked": "{{variable}} ortam değişkeniyle kapatıldı.",
+      "policyBlocked": "Sistem ilkesiyle kapatıldı.",
+      "linked": "Kullanım analizini kapatmak bağlantı izlemeyi de kapatır.",
+      "statusPending": "Etkin değil",
+      "doNotTrack": {
+        "label": "Takip etme",
+        "description": "DO_NOT_TRACK kullanım analizini ve bağlantı izlemeyi duraklatır. Seçimleriniz kaydedilir."
+      },
+      "analytics": {
+        "label": "Kullanım analizi",
+        "description": "Uygulama sürümünü, platformu ve kullanım istatistiklerini T3 Code’a gönderir."
+      },
+      "tracing": {
+        "label": "Bağlantı izleme",
+        "description": "Bağlantı sürelerini ve hata türlerini gönderir. OpenTelemetry dışa aktarımlarını da denetler."
+      },
+      "agentActivity": {
+        "label": "Aracı etkinliği bildirimleri",
+        "description": "Proje adlarını, konuşma başlıklarını, model adlarını ve görev durumunu T3 Connect’e gönderir. Kapatıldığında telefondaki canlı etkinlikler ve çevrimdışı bildirimler durur."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Önbelleksiz giriş",
+    "other": "Diğer",
+    "tokensByType": "Türe göre jetonlar"
   }
 }

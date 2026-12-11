@@ -190,7 +190,11 @@
     "providerModelMismatch": "Jiný model: požadován {{requested}}, obdržen {{responded}}.",
     "providerSearch": "Hledat poskytovatele nebo název klíče",
     "providerEmpty": "Žádní odpovídající poskytovatelé",
-    "providerClear": "Zrušit výběr"
+    "providerClear": "Zrušit výběr",
+    "savePromptFailed": "Vlastní otázku se nepodařilo uložit. Zkuste to znovu.",
+    "unpinPrompt": "Odepnout otázku",
+    "replacePinnedPrompt": "Nahradit připnutou otázku",
+    "pinPrompt": "Připnout vlastní otázku"
   },
   "common": {
     "collapseAll": "Sbalit vše",
@@ -379,7 +383,9 @@
       "count": "Účty: {{count}}",
       "exportHint": "Exportuje soubor JSON, který lze znovu importovat. Obsahuje přihlašovací údaje účtů; uchovejte jej v bezpečí. Zrušení uložení ani neúspěšný export účty nesmaže.",
       "exported": "Účty byly exportovány.",
-      "confirmTitle": "Trvale odstranit účty?"
+      "confirmTitle": "Trvale odstranit účty?",
+      "allPlans": "Všechna předplatná",
+      "matchCount": "Zobrazeno {{visible}} z {{total}}"
     },
     "requestProxy": {
       "value": "Proxy server: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Spouštěcí cesta TraeWork CN",
       "reducedMotion": "Méně animací",
       "reducedMotionDesc": "Sníží mizení, přechody modalů, stíny, rozostření a plynulé rolování; ponechá jen nezbytnou zpětnou vazbu načítání",
-      "autoImportFromLocal": "Automatický import místních účtů",
-      "autoImportFromLocalDesc": "Po zapnutí hned naskenuje a importuje místní přihlášení; poté při změně v oficiálním klientu. Může požádat o klíčěnku.",
-      "autoImportFromLocalScanning": "Skenuji místní účty… lze kdykoli vypnout",
-      "autoImportFromLocalScanDone": "Hotovo: {{scanned}} nalezeno, {{imported}} importováno",
-      "autoImportFromLocalScanEmpty": "Hotovo: žádná importovatelná přihlášení",
-      "autoImportFromLocalScanPartial": "Hotovo: částečné chyby",
-      "autoImportFromLocalScanFailed": "Skenování selhalo: {{error}}",
-      "autoImportFromLocalScanCancelled": "Vypnuto; probíhající sken se ignoruje",
       "startupPage": "Úvodní stránka",
       "startupPageDesc": "Stránka při studeném startu. „Zapamatovat poslední“ obnoví předchozí stránku.",
       "startupPageLast": "Zapamatovat poslední",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Odhad kvóty v aktuálním cyklu",
+        "insufficient": "Jsou potřeba alespoň 3 po sobě jdoucí měření v rozmezí nejméně 30 minut.",
+        "stale": "Nastal čas obnovení nebo je poslední měření staré alespoň 5 hodin. Aktualizujte kvótu účtu.",
+        "unknownReset": "Poslední měření neobsahuje čas obnovení. Odhad není dostupný.",
+        "empty": "Při posledním měření zbývalo 0 %. Očekávané obnovení je {{reset}}.",
+        "flat": "Zůstatek se během měření nezměnil. Očekávané obnovení je {{reset}}.",
+        "resetFirst": "Průměrná spotřeba činila {{rate}} procentního bodu za hodinu. Tímto tempem by měla kvóta vydržet do obnovení {{reset}}.",
+        "needsReading": "Odhadovaný čas vyčerpání uplynul. Aktualizujte kvótu a ověřte zůstatek.",
+        "depletion": "Při spotřebě {{rate}} procentního bodu za hodinu se kvóta vyčerpá {{time}}, před obnovením {{reset}}.",
+        "coverage": "Počet měření pro tento účet a model od {{from}} do {{to}} — {{samples}}."
+      },
       "storage": {
         "title": "Úložiště historie",
         "recordCount": "Záznamy",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "Požadavky na obrázky na účet",
         "maxAccountConcurrency": "Souběžnost účtu",
         "accountConcurrencyWait": "Čekání (s)",
-        "optionsSaved": "Volby směrování uloženy"
+        "optionsSaved": "Volby směrování uloženy",
+        "accountConcurrencyLimit": "Limit souběžnosti",
+        "accountConcurrencyUnlimited": "Bez limitu",
+        "accountConcurrencyHint": "Přepíše limit souběžnosti pro tento účet (0 = bez limitu, max. 64). Prázdné pole převezme globální limit.",
+        "accountConcurrencyInvalid": "Zadejte celé číslo od 0 do 64.",
+        "accountConcurrencySaveFailed": "Limit souběžnosti účtu se nepodařilo uložit."
       },
       "validation": {
         "numberRange": "Zadejte číslo od {{min}} do {{max}}"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Nasazeno do Codexu: {{count}} modelů",
       "deployFailed": "Nasazení se nezdařilo: {{error}}",
       "useKey": "Použít klíč",
-      "deleteConfirm": "Smazat uložený klíč „{{name}}“? Tuto akci nelze vrátit zpět."
+      "deleteConfirm": "Smazat uložený klíč „{{name}}“? Tuto akci nelze vrátit zpět.",
+      "addToGeminiCliFailed": "Přidání do Gemini CLI selhalo: {{error}}",
+      "geminiCliAdded": "Gemini CLI přidán",
+      "addToGeminiCli": "Přidat do Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Nastavení vybrané služby bylo načteno. Před přidáním do Claude je potvrďte.",
@@ -8884,7 +8902,7 @@
       "title": "Použít klíč API",
       "family": "Skupina",
       "platform": "Aktuální systém",
-      "unsupportedGroup": "聚灵 zatím nemá šablonu nastavení klienta pro rozhraní APIKEY.FUN {{family}}. Klienta, který toto rozhraní podporuje, můžete nastavit ručně."
+      "unsupportedGroup": "聚灵 zatím nemá šablonu nastavení klienta pro rozhraní JIULING.FUN {{family}}. Klienta, který toto rozhraní podporuje, můžete nastavit ručně."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "Uloženo. Platí pro nové požadavky."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Využití relací",
+      "calibration": "Kapacita kvót"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Rozsah tarifu",
+        "accountLabel": "Účet",
+        "auto": "Auto (Nejaktivnější tarif)",
+        "all": "Všechny tarify",
+        "allAccounts": "Všechny účty v tarifu",
+        "resolved": "Rozsah: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Vlastní začátek"
+      },
+      "actions": {
+        "toggleMask": "Skrýt e-maily účtů",
+        "mask": "Skrýt e-maily",
+        "unmask": "Zobrazit e-maily"
+      },
+      "empty": {
+        "title": "Zatím nejsou zaznamenána žádná pozorování kvót",
+        "desc": "Obnovte účty Antigravity v Juling během používání IDE, aby bylo možné spárovat pokles kvóty s lokální spotřebou tokenů."
+      },
+      "attribution": {
+        "attributed": "Spotřeba tokenů je přiřazena jednotlivým účtům podle intervalů desktopových relací.",
+        "localPool": "Lokální protokoly tokenů jsou sdruženy napříč relacemi na tomto zařízení; pro nejvyšší přesnost filtrujte na aktivně používaný tarif."
+      },
+      "confidence": {
+        "high": "Vysoká spolehlivost",
+        "medium": "Střední spolehlivost",
+        "low": "Malý vzorek",
+        "lowHint": "Pokles v tomto okně je malý ({{weeklyDrop}}% týdně / {{h5Drop}}% 5h). Celočíselné zaokrouhlení může zvýšit odchylku do spotřebování ≥15% týdenní kvóty."
+      },
+      "era": {
+        "custom": "Vlastní okno",
+        "current": "Cyklus {{index}} (Aktuální)",
+        "historical": "Cyklus {{index}}",
+        "now": "Nyní"
+      },
+      "kpi": {
+        "weeklyPool": "Odhad 100% týdenního fondu / účet",
+        "projectedFrom5h": "Ref. 5h×4: {{usd}}",
+        "h5Pool": "Odhad 100% 5h fondu / účet",
+        "ratio5hWeekly": "Poměr poklesu 5h / týden: {{ratio}}×",
+        "no5hRatio": "Vzorek 5h není dostupný",
+        "windowSpend": "Útrata a pokles kvóty v okně",
+        "dropSummary": "-{{weekly}}% týd. · -{{h5}}% 5h · {{turns}} tahů",
+        "cacheMix": "Úspěšnost mezipaměti a struktura",
+        "mixObserved": "Zjištěná struktura ({{tokens}})",
+        "mixFallback": "Referenční struktura (90% cache / 9% vst. / 1% výst.)"
+      },
+      "sections": {
+        "modelCapacity": "Ekvivalentní kapacita tokenů podle modelu",
+        "modelCapacityHint": "Časově přesné oficiální ceny vážené aktivní strukturou mezipaměti",
+        "cycleHistory": "Historie kalibrace resetovacích cyklů",
+        "cycleCount": "Zjištěno {{count}} cyklů",
+        "accounts": "Účty a pozorování kvót",
+        "accountCount": "{{count}} v rozsahu / {{total}} celkem"
+      },
+      "columns": {
+        "model": "Model AI",
+        "blendedRate": "Vážená cena $/1M",
+        "weeklyCapacity": "100% týden / účet",
+        "h5Capacity": "100% 5h / účet",
+        "remainingWeekly": "Odhad zbývá (rozsah)",
+        "cycle": "Cyklus",
+        "window": "Časové okno",
+        "drops": "Pokles týden / 5h",
+        "geminiSpend": "Výdaj Gemini API",
+        "weeklyUsd": "100% týden USD",
+        "h5Usd": "100% 5h v USD",
+        "confidence": "Spolehlivost",
+        "account": "Účet",
+        "tier": "Tarif",
+        "h5Remaining": "Zbývá 5h",
+        "weeklyRemaining": "Zbývá týden",
+        "resetAt": "Týdenní reset",
+        "windowDrop": "Pokles v okně"
+      }
+    },
+    "context": {
+      "requestContext": "Kontext požadavku",
+      "coverage": "{{reported}} zaznamenáno · {{estimated}} odhadnuto · {{missing}} chybí",
+      "largestGrowth": "Největší nárůst {{total}} v kroku č. {{step}}",
+      "growthParts": "Vstup {{input}} · Čtení z mezipaměti {{read}} · Zápis do mezipaměti {{write}}",
+      "method": "Kontext požadavku sčítá tokeny vstupu a mezipaměti. Změny porovnávají sousední požadavky s naměřenými údaji. Podíly zpráv, nástrojů a příloh nejsou k dispozici.",
+      "unplacedCompactions": "Komprese bez čísla kroku {{count}}",
+      "compactionStep": "Komprese kontextu"
+    },
     "tab": "Využití relací",
     "subtitle": "Místní spotřeba tokenů z relací Antigravity",
     "title": "Spotřeba tokenů relací Antigravity",
@@ -9677,7 +9786,9 @@
       "conversations": "Konverzace",
       "turns": "Kola odpovědí",
       "coverage": "Přesné pokrytí",
-      "avgPerDay": "Prům. / aktivní den"
+      "avgPerDay": "Prům. / aktivní den",
+      "refCost": "Ekviv. cena API",
+      "cacheSavingsHint": "Mezipaměť ušetřila ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} kol bez surových metrik API bylo odhadnuto samostatně (nikdy se nepřičítá k přesnému součtu):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Nepodařilo se načíst spotřebu tokenů: {{error}}",
       "syncFailed": "Prohledání spotřeby tokenů selhalo: {{error}}"
+    },
+    "heatmap": {
+      "title": "Mapa aktivity za 365 dní",
+      "activeDays": "{{count}} aktivních dní",
+      "peak": "Maximum {{date}} ({{tokens}})",
+      "less": "Méně",
+      "more": "Více"
+    },
+    "rehydrate": {
+      "title": "Hook obnovy paměti po kompakci",
+      "enabledBadge": "Zapnuto",
+      "disabledBadge": "Vypnuto",
+      "desc": "Po kompakci kontextu (CHECKPOINT) automaticky znovu vloží historii požadavků, upravené soubory a klíčová rozhodnutí.",
+      "noPython": "python3 chybí",
+      "enableBtn": "Zapnout hook",
+      "disableBtn": "Vypnout hook"
+    },
+    "audit": {
+      "title": "Audit kontextu a nástrojů",
+      "peakContext": "Špičkový kontext kroku",
+      "compactions": "{{count}} kompakcí",
+      "userPrompts": "Dotazy",
+      "toolCalls": "Volání nástrojů",
+      "fileOps": "Soubory Č/Z",
+      "commands": "Příkazy",
+      "subagents": "Podagenti"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "Hledat účty {{platform}}...",
       "goAddSourceAccount": "Přidat v {{platform}}",
       "emptyPoolDesc": "Nejprve přidejte účet na stránce {{platform}} a poté jej připojte do T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "Soukromí T3 Code",
+      "enableAll": "Zapnout vše",
+      "disableAll": "Zapnout režim soukromí",
+      "statusOn": "Zapnuto",
+      "statusOff": "Vypnuto",
+      "connection": "Po vypnutí telemetrie se telefon může dál spárovat a komunikovat s počítačem v reálném čase.",
+      "launchScope": "Telemetrie platí pro výchozí instanci spuštěnou z 聚灵.",
+      "restartPending": "Nastavení uloženo. Změny telemetrie se projeví po restartu T3 Code.",
+      "environmentBlocked": "Vypnuto proměnnou prostředí {{variable}}.",
+      "policyBlocked": "Vypnuto zásadami systému.",
+      "linked": "Vypnutí analýzy využití vypne i trasování připojení.",
+      "statusPending": "Zatím neaktivní",
+      "doNotTrack": {
+        "label": "Nesledovat",
+        "description": "DO_NOT_TRACK pozastaví analytiku používání a sledování připojení. Vaše volby zůstanou uložené."
+      },
+      "analytics": {
+        "label": "Analýza využití",
+        "description": "Odesílá verzi aplikace, platformu a statistiky využití do T3 Code."
+      },
+      "tracing": {
+        "label": "Trasování připojení",
+        "description": "Odesílá časy připojení a typy chyb. Přepínač řídí i export OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "Oznámení o aktivitě agenta",
+        "description": "Odesílá názvy projektů, konverzací a modelů a stav úloh do T3 Connect. Vypnutí zastaví živé aktivity a oznámení při odpojení telefonu."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Necachovaný vstup",
+    "other": "Ostatní",
+    "tokensByType": "Tokeny podle typu"
   }
 }

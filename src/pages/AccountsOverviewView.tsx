@@ -1,6 +1,6 @@
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
-import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, BookOpen, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText, ChevronDown } from 'lucide-react';
+import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, BookOpen, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText, ChevronDown } from 'lucide-react';
 import * as accountService from '../services/accountService';
 import { getAntigravityTierBadge, getQuotaClass, formatResetTimeDisplay } from '../utils/account';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -21,7 +21,6 @@ import { MultiSelectFilterDropdown } from '../components/MultiSelectFilterDropdo
 import { AccountTagFilterDropdown } from '../components/AccountTagFilterDropdown';
 import { getMfaOtpToken } from '../utils/mfaVault';
 import { loadSavedMfaRecords } from '../services/mfaRecoveryService';
-import { ANTIGRAVITY_CLIENT_LABELS, ANTIGRAVITY_DESKTOP_CLIENTS } from '../utils/antigravityRuntimeTarget';
 import type { AccountsFilterType, useAccountsPageController } from "./AccountsPage";
 
 export type AccountsOverviewViewProps = Omit<ReturnType<typeof useAccountsPageController>,
@@ -103,10 +102,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     handleCustomSortDragMove,
     handleCustomSortDragStart,
     handleExport,
-    handleImportFromExtension,
     handleImportFromFiles,
-    handleImportFromLocal,
-    handleImportFromTools,
     handleOAuthComplete,
     handleOAuthStart,
     handlePendingOAuthComplete,
@@ -457,6 +453,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           <AccountSelectionToolbar
             selectedCount={selected.size}
             allSelected={allPaginatedSelected}
+            hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
             disabled={paginatedIds.length === 0}
             onToggleSelectAll={toggleSelectAll}
             onClearSelection={() => setSelected(new Set())}
@@ -689,7 +686,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                     <div className="oauth-link-row">
                       <input
                         type="text"
-                        value={oauthUrl || t('accounts.oauth.generatingLink')}
+                        value={oauthUrl || (addStatus === 'error' ? '' : t('accounts.oauth.generatingLink'))}
                         readOnly
                       />
                       <button
@@ -779,65 +776,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
               {addTab === 'import' && (
                 <div className="add-panel">
                   <div className="import-options">
-                    <button
-                      className="import-option"
-                      onClick={handleImportFromExtension}
-                      disabled={importing || addStatus === 'loading'}
-                    >
-                      <div className="import-option-icon">
-                        <Plug size={20} />
-                      </div>
-                      <div className="import-option-content">
-                        <div className="import-option-title">
-                          {t('modals.import.fromExtension')}
-                        </div>
-                        <div className="import-option-desc">
-                          {t('modals.import.syncBadge')}
-                        </div>
-                      </div>
-                    </button>
-
-                    {ANTIGRAVITY_DESKTOP_CLIENTS.map((target) => (
-                      <button
-                        key={target}
-                        className="import-option"
-                        onClick={() => void handleImportFromLocal(target)}
-                        disabled={importing || addStatus === 'loading'}
-                      >
-                        <div className="import-option-icon">
-                          <Database size={20} />
-                        </div>
-                        <div className="import-option-content">
-                          <div className="import-option-title">
-                            {t('modals.import.fromLocalApp')}
-                          </div>
-                          <div className="import-option-desc">
-                            {t('modals.import.localAppDesc', {
-                              appName: ANTIGRAVITY_CLIENT_LABELS[target],
-                            })}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-
-                    <button
-                      className="import-option"
-                      onClick={handleImportFromTools}
-                      disabled={importing || addStatus === 'loading'}
-                    >
-                      <div className="import-option-icon">
-                        <Rocket size={20} />
-                      </div>
-                      <div className="import-option-content">
-                        <div className="import-option-title">
-                          {t('modals.import.tools')}
-                        </div>
-                        <div className="import-option-desc">
-                          {t('modals.import.toolsDescMigrate')}
-                        </div>
-                      </div>
-                    </button>
-
                     <button
                       className="import-option"
                       onClick={handleImportFromFiles}

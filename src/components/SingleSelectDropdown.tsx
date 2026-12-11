@@ -1,3 +1,4 @@
+import { containsWithScrollbar } from '../utils/scrollbarContainment';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useEscCloseTopmost } from "../hooks/useEscClose";
@@ -10,6 +11,8 @@ const ENABLED_OPTION_SELECTOR = '[role="option"]:not(:disabled)';
 export interface SingleSelectOption {
   value: string;
   label: string;
+  title?: string;
+  leadingIcon?: ReactNode;
   badge?: ReactNode;
   disabled?: boolean;
 }
@@ -19,6 +22,7 @@ interface SingleSelectDropdownProps {
   options: SingleSelectOption[];
   onChange: (value: string) => void;
   className?: string;
+  variant?: "default" | "compact";
   menuClassName?: string;
   disabled?: boolean;
   ariaLabel?: string;
@@ -34,6 +38,7 @@ export function SingleSelectDropdown({
   options,
   onChange,
   className,
+  variant = "default",
   menuClassName,
   disabled = false,
   ariaLabel,
@@ -78,7 +83,7 @@ export function SingleSelectDropdown({
       if (
         event?.type === "scroll" &&
         eventTarget instanceof Node &&
-        menuRef.current?.contains(eventTarget)
+        containsWithScrollbar(menuRef.current, eventTarget)
       ) {
         return;
       }
@@ -106,8 +111,8 @@ export function SingleSelectDropdown({
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (!target) return;
-      if (rootRef.current?.contains(target)) return;
-      if (menuRef.current?.contains(target)) return;
+      if (containsWithScrollbar(rootRef.current, target)) return;
+      if (containsWithScrollbar(menuRef.current, target)) return;
       setOpen(false);
     };
 
@@ -143,6 +148,7 @@ export function SingleSelectDropdown({
       ref={rootRef}
       className={[
         "single-select-dropdown",
+        variant === "compact" ? "single-select-dropdown--compact" : "",
         disabled ? "disabled" : "",
         className ?? "",
       ]
@@ -169,6 +175,11 @@ export function SingleSelectDropdown({
         }}
         disabled={disabled}
       >
+        {selectedOption?.leadingIcon && (
+          <span className="single-select-dropdown-leading-icon" aria-hidden="true">
+            {selectedOption.leadingIcon}
+          </span>
+        )}
         <span className="single-select-dropdown-value" title={currentLabel}>
           {currentLabel}
         </span>
@@ -245,6 +256,7 @@ export function SingleSelectDropdown({
                       type="button"
                       className={`single-select-dropdown-item${active ? " active" : ""}`}
                       disabled={option.disabled}
+                      title={option.title}
                       onClick={() => {
                         if (option.disabled) return;
                         onChange(option.value);
@@ -255,9 +267,14 @@ export function SingleSelectDropdown({
                       aria-disabled={option.disabled || undefined}
                       tabIndex={search ? -1 : undefined}
                     >
+                      {option.leadingIcon && (
+                        <span className="single-select-dropdown-leading-icon" aria-hidden="true">
+                          {option.leadingIcon}
+                        </span>
+                      )}
                       <span
                         className="single-select-dropdown-item-label"
-                        title={option.label}
+                        title={option.title ?? option.label}
                       >
                         {option.label}
                       </span>

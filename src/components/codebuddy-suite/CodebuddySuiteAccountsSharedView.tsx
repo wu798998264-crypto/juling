@@ -322,7 +322,6 @@ export function CodebuddySuiteAccountsSharedView<
     closeAddModal,
     handleTokenImport,
     handleImportJsonFile,
-    handleImportFromLocal,
     handlePickImportFile,
     importFileInputRef,
     oauthUrl,
@@ -1267,6 +1266,7 @@ export function CodebuddySuiteAccountsSharedView<
         <AccountSelectionToolbar
           selectedCount={selected.size}
           allSelected={isAllPaginatedSelected}
+          hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
           onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -1933,30 +1933,6 @@ export function CodebuddySuiteAccountsSharedView<
                 )}
                 {addTab === "json" && (
                   <div className="add-section json-section">
-                    <p className="section-desc">
-                      {t(
-                        platformConfig.importLocalDescKey,
-                        platformConfig.importLocalDescDefault,
-                      )}
-                    </p>
-                    <button
-                      className="btn btn-secondary btn-full"
-                      onClick={() => handleImportFromLocal?.()}
-                      disabled={importing}
-                    >
-                      {importing ? (
-                        <RefreshCw size={16} className="loading-spinner" />
-                      ) : (
-                        <Database size={16} />
-                      )}
-                      {t(
-                        platformConfig.importLocalClientKey,
-                        platformConfig.importLocalClientDefault,
-                      )}
-                    </button>
-                    <div className="oauth-hint" style={{ margin: "8px 0 4px" }}>
-                      {t("common.shared.import.orJson", "或从 JSON 文件导入")}
-                    </div>
                     <input
                       ref={importFileInputRef}
                       type="file"

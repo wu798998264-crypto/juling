@@ -34,13 +34,6 @@ pub fn import_zed_from_json(
 }
 
 #[tauri::command]
-pub async fn import_zed_from_local(app: AppHandle) -> Result<Vec<ZedAccount>, String> {
-    let account = zed_account::import_from_local().await?;
-    let _ = crate::modules::tray::update_tray_menu(&app);
-    Ok(vec![account])
-}
-
-#[tauri::command]
 pub fn export_zed_accounts(account_ids: Vec<String>) -> Result<String, String> {
     zed_account::export_accounts(&account_ids)
 }

@@ -367,13 +367,12 @@ pub async fn prepare_account_for_quota_query(account_id: &str) -> Result<CodexAc
     {
         return Ok(account);
     }
-    let runtime_snapshot = CodexQuotaRuntimeSnapshot::capture().await?;
-    prepare_account_for_quota_query_with_runtime_snapshot(account_id, &runtime_snapshot).await
+    prepare_account_for_quota_query_with_runtime_snapshot(account_id, &CodexQuotaRuntimeSnapshot::empty()).await
 }
 
 pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
     account_id: &str,
-    runtime_snapshot: &CodexQuotaRuntimeSnapshot,
+    _runtime_snapshot: &CodexQuotaRuntimeSnapshot,
 ) -> Result<CodexAccount, String> {
     let lock = codex_token_lock_for(account_id);
     let _guard = lock.lock().await;
@@ -385,25 +384,6 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
         || account.is_web_session_auth()
     {
         return Ok(account);
-    }
-
-    let official_runtime_has_account = runtime_snapshot.has_running_oauth_account(&account.id);
-    let sync_result = if official_runtime_has_account {
-        sync_account_from_live_authority_sources_with_entries(
-            &mut account,
-            runtime_snapshot.process_entries(),
-        )
-    } else {
-        sync_account_from_authority_sources_with_entries(
-            &mut account,
-            runtime_snapshot.process_entries(),
-        )
-    };
-    if let Err(error) = sync_result {
-        logger::log_warn(&format!(
-            "Codex 额度查询前同步官方凭据失败，继续使用当前 access_token: account_id={}, error={}",
-            account.id, error
-        ));
     }
 
     clear_refresh_token_reused_state(&mut account)?;
@@ -434,37 +414,12 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
         return Ok(account);
     }
 
-    // 只有 AT 确认过期后才进入跨进程 RT 临界区。等待期间若其它 Juling 或
-    // 官方客户端已经写回新 AT，重新加载后直接复用，不再次轮换 RT。
+    // Recheck Juling's account under the refresh lock in case another request renewed it.
     let _file_guard = acquire_codex_token_refresh_file_lock(account_id, "quota-query").await?;
     account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
     if !codex_oauth::is_token_expired(&account.tokens.access_token) {
         return Ok(account);
     }
-    let fresh_runtime_snapshot = CodexQuotaRuntimeSnapshot::capture().await?;
-    let official_runtime_has_account =
-        fresh_runtime_snapshot.has_running_oauth_account(&account.id);
-    let sync_result = if official_runtime_has_account {
-        sync_account_from_live_authority_sources_with_entries(
-            &mut account,
-            fresh_runtime_snapshot.process_entries(),
-        )
-    } else {
-        sync_account_from_authority_sources_with_entries(
-            &mut account,
-            fresh_runtime_snapshot.process_entries(),
-        )
-    };
-    if let Err(error) = sync_result {
-        logger::log_warn(&format!(
-            "Codex 额度查询进入 RT 临界区后同步官方凭据失败: account_id={}, error={}",
-            account.id, error
-        ));
-    }
-    if !codex_oauth::is_token_expired(&account.tokens.access_token) {
-        return Ok(account);
-    }
-
     if account.requires_reauth {
         return Err(account
             .reauth_reason
@@ -536,15 +491,9 @@ fn oauth_account_id_for_runtime_snapshot(
     base_dir: &Path,
     accounts: &[CodexAccount],
 ) -> Option<String> {
-    let snapshot = load_local_oauth_snapshot_from_official_store(base_dir)?;
-    accounts
-        .iter()
-        .find(|account| {
-            !account.is_api_key_auth()
-                && !account.is_agent_identity_auth()
-                && !account.is_web_session_auth()
-                && local_oauth_snapshot_matches_account(&snapshot, account)
-        })
+    let projection = read_managed_projection_from_dir(base_dir)?;
+    let id = managed_projection_credential_account_id(&projection);
+    accounts.iter().find(|account| account.id == id && !account.is_api_key_auth())
         .map(|account| account.id.clone())
 }
 
@@ -943,8 +892,23 @@ where
     Ok((current, true))
 }
 
+pub(crate) const INDEPENDENT_CODEX_LOGIN_REQUIRED: &str =
+    "此账号的续期由 Codex 桌面端管理。请在聚灵的 Codex 账号卡片中重新授权，以启用聚灵独立续期。";
+
+fn refresh_grant_fingerprint(tokens: &CodexTokens) -> Option<String> {
+    tokens.refresh_token.as_deref().map(str::trim).filter(|token| !token.is_empty())
+        .map(|token| URL_SAFE_NO_PAD.encode(Sha256::digest(token.as_bytes())))
+}
+
+fn owns_refresh_grant(account: &CodexAccount) -> bool {
+    account.juling_refresh_grant.as_ref().is_some_and(|grant| {
+        refresh_grant_fingerprint(&account.tokens).as_ref() == Some(grant)
+    })
+}
+
 fn account_matches_refresh_snapshot(current: &CodexAccount, expected: &CodexAccount) -> bool {
-    current.token_generation == expected.token_generation
+    current.juling_refresh_grant == expected.juling_refresh_grant
+        && current.token_generation == expected.token_generation
         && account_credential_hash(current) == account_credential_hash(expected)
 }
 
@@ -972,7 +936,13 @@ fn persist_refreshed_account(
 ) -> Result<(CodexAccount, bool), String> {
     update_account_after_refresh_if_current(expected, |current| {
         let previous = current.clone();
+        let independently_authorized = owns_refresh_grant(current);
         current.tokens = tokens;
+        current.juling_refresh_grant = if independently_authorized {
+            refresh_grant_fingerprint(&current.tokens)
+        } else {
+            None
+        };
         sync_identity_from_tokens(current);
         if previous.subscription_query_last_success_at.is_some() {
             if subscription_workspace_unchanged(&previous, current) {

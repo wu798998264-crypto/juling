@@ -522,83 +522,30 @@ fn ensure_entitlement_raw_for_inject(account: &TraeAccount) -> Option<Value> {
     account.trae_entitlement_raw.clone()
 }
 
-fn read_local_trae_auth_from_storage_path(
-    storage_path: &Path,
-) -> Result<Option<TraeImportPayload>, String> {
-    if !storage_path.exists() {
-        return Ok(None);
-    }
-    let storage_root = read_storage_json(storage_path)?;
-    let payload = payload_from_storage_root(&storage_root)?;
-    Ok(Some(payload))
-}
-
 pub fn read_local_trae_auth() -> Result<Option<TraeImportPayload>, String> {
     read_local_trae_auth_for_platform(TraePlatformKind::Trae)
 }
 
-pub fn read_local_trae_auth_for_platform(
-    platform: TraePlatformKind,
-) -> Result<Option<TraeImportPayload>, String> {
-    let storage_path = get_default_trae_storage_path_for_platform(platform)?;
-    read_local_trae_auth_from_storage_path(&storage_path)
+pub fn read_local_trae_auth_for_platform(platform: TraePlatformKind) -> Result<Option<TraeImportPayload>, String> {
+    Err(format!("请通过 {} 官方登录或选择导出的账号文件。", platform.display_name()))
+}
+
+pub fn import_from_local_for_platform(platform: TraePlatformKind) -> Result<Option<TraeAccount>, String> {
+    Err(format!("请通过 {} 官方登录或选择账号导出文件。", platform.display_name()))
 }
 
 pub fn import_from_local() -> Result<Option<TraeAccount>, String> {
     import_from_local_for_platform(TraePlatformKind::Trae)
 }
 
-pub fn import_from_local_for_platform(
-    platform: TraePlatformKind,
-) -> Result<Option<TraeAccount>, String> {
-    let mut payload = match read_local_trae_auth_for_platform(platform)? {
-        Some(payload) => payload,
-        None => return Ok(None),
-    };
-    attach_platform_metadata_to_payload(&mut payload, platform);
-    let account = upsert_account(payload)?;
-    logger::log_info(&format!(
-        "[Trae Account] 本地导入成功: platform={}, id={}, email={}",
-        platform.provider_key(),
-        account.id,
-        account.email
-    ));
-    Ok(Some(account))
-}
-
 pub(crate) fn resolve_current_account_id_for_platform(
     accounts: &[TraeAccount],
     platform: TraePlatformKind,
 ) -> Option<String> {
-    let payload = read_local_trae_auth_for_platform(platform).ok()??;
-    let normalized_user_id = normalize_non_empty(payload.user_id.as_deref());
-    let normalized_email = normalize_email(Some(payload.email.as_str()));
-
-    accounts
-        .iter()
-        .find(|account| {
-            if resolve_account_platform_kind(account) != platform {
-                return false;
-            }
-
-            if let (Some(existing), Some(incoming)) = (
-                normalize_non_empty(account.user_id.as_deref()),
-                normalized_user_id.clone(),
-            ) {
-                if existing == incoming {
-                    return true;
-                }
-            }
-
-            if let (Some(existing), Some(incoming)) = (
-                normalize_email(Some(account.email.as_str())),
-                normalized_email.clone(),
-            ) {
-                return existing == incoming;
-            }
-
-            false
-        })
+    let bound = crate::modules::trae_instance::load_default_settings_for_platform(platform)
+        .ok()?.bind_account_id?;
+    accounts.iter()
+        .find(|account| account.id == bound && resolve_account_platform_kind(account) == platform)
         .map(|account| account.id.clone())
 }
 

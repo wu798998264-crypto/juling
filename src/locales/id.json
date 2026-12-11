@@ -190,7 +190,11 @@
     "providerModelMismatch": "Model berbeda: diminta {{requested}}, diterima {{responded}}.",
     "providerSearch": "Cari penyedia atau nama kunci",
     "providerEmpty": "Tidak ada penyedia yang cocok",
-    "providerClear": "Hapus pilihan"
+    "providerClear": "Hapus pilihan",
+    "savePromptFailed": "Pertanyaan khusus gagal disimpan. Coba lagi.",
+    "unpinPrompt": "Lepas sematan pertanyaan",
+    "replacePinnedPrompt": "Ganti pertanyaan yang disematkan",
+    "pinPrompt": "Sematkan pertanyaan khusus"
   },
   "common": {
     "collapseAll": "Ciutkan semua",
@@ -379,7 +383,9 @@
       "count": "{{count}} akun",
       "exportHint": "Mengekspor berkas JSON yang dapat diimpor kembali. Berkas berisi kredensial akun; simpan dengan aman. Membatalkan penyimpanan atau ekspor yang gagal tidak akan menghapus akun.",
       "exported": "Akun diekspor.",
-      "confirmTitle": "Hapus akun secara permanen?"
+      "confirmTitle": "Hapus akun secara permanen?",
+      "allPlans": "Semua paket",
+      "matchCount": "Menampilkan {{visible}} dari {{total}}"
     },
     "requestProxy": {
       "value": "Proksi: {{name}}",
@@ -1606,14 +1612,6 @@
       "traeSoloCnAppPath": "Jalur peluncuran TraeWork CN",
       "reducedMotion": "Kurangi animasi",
       "reducedMotionDesc": "Kurangi fade, transisi modal, bayangan, blur, dan gulir halus; hanya sisakan umpan balik muat yang perlu",
-      "autoImportFromLocal": "Impor otomatis akun lokal",
-      "autoImportFromLocalDesc": "Saat diaktifkan, langsung pindai dan impor login lokal; lalu saat klien resmi ganti akun. Mungkin minta izin keychain.",
-      "autoImportFromLocalScanning": "Memindai akun lokal… bisa dimatikan kapan saja",
-      "autoImportFromLocalScanDone": "Selesai: {{scanned}} ditemukan, {{imported}} diimpor",
-      "autoImportFromLocalScanEmpty": "Selesai: tidak ada login lokal",
-      "autoImportFromLocalScanPartial": "Selesai: sebagian gagal",
-      "autoImportFromLocalScanFailed": "Pindai gagal: {{error}}",
-      "autoImportFromLocalScanCancelled": "Dimatikan; hasil pindai yang berjalan akan diabaikan",
       "startupPage": "Halaman awal",
       "startupPageDesc": "Halaman saat cold start. “Ingat terakhir” memulihkan halaman sebelumnya.",
       "startupPageLast": "Ingat terakhir",
@@ -2845,6 +2843,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Perkiraan kuota siklus saat ini",
+        "insufficient": "Diperlukan setidaknya 3 pembacaan berurutan dalam rentang minimal 30 menit.",
+        "stale": "Waktu reset telah lewat atau pembacaan terakhir sudah berusia setidaknya 5 jam. Segarkan kuota akun.",
+        "unknownReset": "Pembacaan terakhir tidak memiliki waktu reset. Perkiraan tidak tersedia.",
+        "empty": "Pembacaan terakhir menunjukkan sisa 0%. Perkiraan waktu reset adalah {{reset}}.",
+        "flat": "Sisa kuota tetap selama pengamatan. Perkiraan waktu reset adalah {{reset}}.",
+        "resetFirst": "Konsumsi rata-rata {{rate}} poin persentase per jam. Dengan laju ini kuota diperkirakan cukup hingga reset pada {{reset}}.",
+        "needsReading": "Perkiraan waktu habis telah lewat. Segarkan kuota untuk memeriksa sisanya.",
+        "depletion": "Dengan konsumsi {{rate}} poin persentase per jam, kuota diperkirakan habis pada {{time}}, sebelum reset pada {{reset}}.",
+        "coverage": "Berdasarkan {{samples}} pembacaan akun dan model ini dari {{from}} hingga {{to}}."
+      },
       "storage": {
         "title": "Penyimpanan riwayat",
         "recordCount": "Jumlah catatan",
@@ -5345,7 +5355,12 @@
         "maxConcurrentImageRequests": "Permintaan gambar per akun",
         "maxAccountConcurrency": "Konkurensi akun",
         "accountConcurrencyWait": "Tunggu (dtk)",
-        "optionsSaved": "Opsi routing tersimpan"
+        "optionsSaved": "Opsi routing tersimpan",
+        "accountConcurrencyLimit": "Batas konkurensi",
+        "accountConcurrencyUnlimited": "Tanpa batas",
+        "accountConcurrencyHint": "Timpa batas konkurensi untuk akun ini (0 tanpa batas, maks. 64). Kosongkan untuk mengikuti batas global.",
+        "accountConcurrencyInvalid": "Masukkan bilangan bulat dari 0 hingga 64.",
+        "accountConcurrencySaveFailed": "Gagal menyimpan batas konkurensi akun."
       },
       "validation": {
         "numberRange": "Masukkan angka dari {{min}} hingga {{max}}"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Diterapkan ke Codex: {{count}} model",
       "deployFailed": "Deployment gagal: {{error}}",
       "useKey": "Gunakan kunci",
-      "deleteConfirm": "Hapus kunci tersimpan \"{{name}}\"? Tindakan ini tidak dapat dibatalkan."
+      "deleteConfirm": "Hapus kunci tersimpan \"{{name}}\"? Tindakan ini tidak dapat dibatalkan.",
+      "addToGeminiCliFailed": "Gagal tambah ke Gemini CLI: {{error}}",
+      "geminiCliAdded": "Gemini CLI ditambahkan",
+      "addToGeminiCli": "Tambah ke Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Pengaturan layanan pilihan Anda telah dimuat. Konfirmasikan sebelum menambahkannya ke Claude.",
@@ -8884,7 +8902,7 @@
       "title": "Gunakan kunci API",
       "family": "Grup",
       "platform": "Sistem saat ini",
-      "unsupportedGroup": "聚灵 belum memiliki templat konfigurasi klien untuk antarmuka {{family}} dari APIKEY.FUN. Anda dapat mengaturnya secara manual pada klien yang mendukung antarmuka ini."
+      "unsupportedGroup": "聚灵 belum memiliki templat konfigurasi klien untuk antarmuka {{family}} dari JIULING.FUN. Anda dapat mengaturnya secara manual pada klien yang mendukung antarmuka ini."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "Tersimpan. Berlaku untuk permintaan baru."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Penggunaan Sesi",
+      "calibration": "Kapasitas Kuota"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Cakupan Paket",
+        "accountLabel": "Akun",
+        "auto": "Otomatis (Paket paling aktif)",
+        "all": "Semua paket",
+        "allAccounts": "Semua akun dalam paket",
+        "resolved": "Cakupan: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Mulai Kustom"
+      },
+      "actions": {
+        "toggleMask": "Sembunyikan email akun",
+        "mask": "Samarkan Email",
+        "unmask": "Tampilkan Email"
+      },
+      "empty": {
+        "title": "Belum ada riwayat observasi kuota",
+        "desc": "Segarkan akun Antigravity Anda di Juling saat menggunakan IDE agar penurunan kuota dapat dikorelasikan dengan konsumsi token lokal."
+      },
+      "attribution": {
+        "attributed": "Penggunaan token dikaitkan per akun berdasarkan rentang sesi desktop.",
+        "localPool": "Log token lokal digabungkan di seluruh sesi perangkat ini; filter ke paket yang aktif digunakan untuk akurasi tertinggi."
+      },
+      "confidence": {
+        "high": "Akurasi tinggi",
+        "medium": "Akurasi sedang",
+        "low": "Sampel kecil",
+        "lowHint": "Penurunan pada jendela ini kecil ({{weeklyDrop}}% mingguan / {{h5Drop}}% 5j). Pembulatan bilangan bulat dapat memperbesar variasi hingga ≥15% kuota mingguan terpakai."
+      },
+      "era": {
+        "custom": "Jendela kustom",
+        "current": "Siklus {{index}} (Saat ini)",
+        "historical": "Siklus {{index}}",
+        "now": "Sekarang"
+      },
+      "kpi": {
+        "weeklyPool": "Est. Nilai Kuota Mingguan 100% / Akun",
+        "projectedFrom5h": "Ref. 5j×4: {{usd}}",
+        "h5Pool": "Est. Nilai Kuota 5j 100% / Akun",
+        "ratio5hWeekly": "Rasio turun 5j / mingguan: {{ratio}}×",
+        "no5hRatio": "Sampel 5j tidak tersedia",
+        "windowSpend": "Pengeluaran & Penurunan Kuota",
+        "dropSummary": "-{{weekly}}% mingguan · -{{h5}}% 5j · {{turns}} giliran",
+        "cacheMix": "Rasio Cache & Komposisi",
+        "mixObserved": "Komposisi terukur ({{tokens}})",
+        "mixFallback": "Komposisi acuan (90% cache / 9% masuk / 1% keluar)"
+      },
+      "sections": {
+        "modelCapacity": "Kapasitas Token Setara per Model",
+        "modelCapacityHint": "Tarif resmi berbasis waktu yang ditimbang struktur cache aktif",
+        "cycleHistory": "Riwayat Kalibrasi Siklus Reset",
+        "cycleCount": "{{count}} siklus terdeteksi",
+        "accounts": "Akun & Observasi Kuota",
+        "accountCount": "{{count}} dalam cakupan / {{total}} total"
+      },
+      "columns": {
+        "model": "Model AI",
+        "blendedRate": "Tarif Campuran $/1M",
+        "weeklyCapacity": "100% Mingguan / Akun",
+        "h5Capacity": "100% 5j / Akun",
+        "remainingWeekly": "Est. Sisa (Cakupan)",
+        "cycle": "Siklus",
+        "window": "Rentang Waktu",
+        "drops": "Turun Mingguan / 5j",
+        "geminiSpend": "Biaya API Gemini",
+        "weeklyUsd": "100% Mingguan USD",
+        "h5Usd": "100% 5j USD",
+        "confidence": "Kepercayaan",
+        "account": "Akun",
+        "tier": "Paket",
+        "h5Remaining": "Sisa 5j",
+        "weeklyRemaining": "Sisa Mingguan",
+        "resetAt": "Reset Mingguan",
+        "windowDrop": "Turun di Jendela"
+      }
+    },
+    "context": {
+      "requestContext": "Konteks permintaan",
+      "coverage": "{{reported}} tercatat · {{estimated}} perkiraan · {{missing}} tidak tersedia",
+      "largestGrowth": "Kenaikan terbesar {{total}} pada langkah #{{step}}",
+      "growthParts": "Masukan {{input}} · Baca tembolok {{read}} · Tulis tembolok {{write}}",
+      "method": "Konteks permintaan menjumlahkan token masukan dan tembolok. Perubahan membandingkan permintaan berurutan yang terukur. Rincian pesan, alat, dan lampiran tidak tersedia.",
+      "unplacedCompactions": "Kompresi tanpa nomor langkah {{count}}",
+      "compactionStep": "Kompresi konteks"
+    },
     "tab": "Pemakaian Sesi",
     "subtitle": "Pemakaian token lokal dari sesi Antigravity",
     "title": "Pemakaian Token Sesi Antigravity",
@@ -9677,7 +9786,9 @@
       "conversations": "Percakapan",
       "turns": "Giliran",
       "coverage": "Cakupan Pasti",
-      "avgPerDay": "Rata-rata / Hari Aktif"
+      "avgPerDay": "Rata-rata / Hari Aktif",
+      "refCost": "Estimasi Biaya API",
+      "cacheSavingsHint": "Cache menghemat ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} giliran tanpa data mentah API diestimasi secara terpisah (tidak ditambahkan ke Jumlah Pasti):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Gagal memuat pemakaian token: {{error}}",
       "syncFailed": "Gagal memindai pemakaian token: {{error}}"
+    },
+    "heatmap": {
+      "title": "Peta Aktivitas 365 Hari",
+      "activeDays": "{{count}} hari aktif",
+      "peak": "Puncak {{date}} ({{tokens}})",
+      "less": "Sedikit",
+      "more": "Banyak"
+    },
+    "rehydrate": {
+      "title": "Hook Rehidrasi Pasca-Kompaksi",
+      "enabledBadge": "Aktif",
+      "disabledBadge": "Nonaktif",
+      "desc": "Menyuntikkan kembali linimasa permintaan, file yang diubah, dan keputusan penting secara otomatis setelah kompaksi konteks (CHECKPOINT).",
+      "noPython": "python3 tidak ada",
+      "enableBtn": "Aktifkan Hook",
+      "disableBtn": "Matikan Hook"
+    },
+    "audit": {
+      "title": "Audit Konteks & Eksekusi",
+      "peakContext": "Konteks Puncak Langkah",
+      "compactions": "{{count}} kompaksi",
+      "userPrompts": "Permintaan",
+      "toolCalls": "Panggilan Alat",
+      "fileOps": "File B/T",
+      "commands": "Perintah",
+      "subagents": "Subagen"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "Cari akun {{platform}}...",
       "goAddSourceAccount": "Tambah di {{platform}}",
       "emptyPoolDesc": "Tambahkan akun di halaman {{platform}} terlebih dahulu sebelum mengalihkannya ke T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "Privasi T3 Code",
+      "enableAll": "Aktifkan semua",
+      "disableAll": "Nonaktifkan telemetri",
+      "statusOn": "Aktif",
+      "statusOff": "Nonaktif",
+      "connection": "Saat telemetri nonaktif, ponsel tetap dapat dipasangkan dan berkomunikasi dengan komputer secara langsung.",
+      "launchScope": "Telemetri berlaku untuk instans bawaan yang dijalankan dari 聚灵.",
+      "restartPending": "Setelan disimpan. Mulai ulang T3 Code untuk menerapkan perubahan telemetri.",
+      "environmentBlocked": "Dinonaktifkan oleh variabel lingkungan {{variable}}.",
+      "policyBlocked": "Dinonaktifkan oleh kebijakan sistem.",
+      "linked": "Mematikan analitik penggunaan juga mematikan pelacakan koneksi.",
+      "statusPending": "Belum aktif",
+      "doNotTrack": {
+        "label": "Jangan lacak",
+        "description": "DO_NOT_TRACK menjeda analitik penggunaan dan pelacakan koneksi. Pilihan Anda tetap tersimpan."
+      },
+      "analytics": {
+        "label": "Analitik penggunaan",
+        "description": "Mengirim versi aplikasi, platform, dan statistik penggunaan ke T3 Code."
+      },
+      "tracing": {
+        "label": "Pelacakan koneksi desktop",
+        "description": "Mengirim durasi koneksi dan jenis kesalahan. Opsi ini juga mengatur ekspor OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "Notifikasi aktivitas agen",
+        "description": "Mengirim nama proyek, judul percakapan, nama model, dan status tugas ke T3 Connect. Menonaktifkannya akan mematikan Aktivitas Langsung dan notifikasi luring di ponsel."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Input tanpa cache",
+    "other": "Lainnya",
+    "tokensByType": "Token per jenis"
   }
 }

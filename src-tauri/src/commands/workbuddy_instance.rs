@@ -5,51 +5,6 @@ use crate::modules;
 
 const DEFAULT_INSTANCE_ID: &str = "__default__";
 
-async fn inject_bound_account_for_instance_start(
-    user_data_dir: &str,
-    bind_account_id: Option<&str>,
-) -> Result<(), String> {
-    let bind_id = bind_account_id
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-    let Some(bind_id) = bind_id else {
-        return Ok(());
-    };
-
-    let user_data_dir = user_data_dir.to_string();
-    let bind_id = bind_id.to_string();
-    tauri::async_runtime::spawn_blocking(move || {
-        inject_bound_account_for_instance_start_blocking(&user_data_dir, &bind_id)
-    })
-    .await
-    .map_err(|error| format!("WorkBuddy 账号切换后台任务失败: {}", error))?
-}
-
-fn inject_bound_account_for_instance_start_blocking(
-    user_data_dir: &str,
-    bind_id: &str,
-) -> Result<(), String> {
-    let account = modules::workbuddy_account::load_account(bind_id)
-        .ok_or_else(|| format!("绑定账号不存在: {}", bind_id))?;
-    modules::logger::log_info(&format!(
-        "[WorkBuddy Instance] 实例启动检测到绑定账号，准备注入: bind_account_id={}, email={}, user_data_dir={}",
-        bind_id, account.email, user_data_dir
-    ));
-
-    modules::workbuddy_session_transfer::prepare_account_switch(
-        Path::new(user_data_dir),
-        &account,
-    )?;
-
-    modules::logger::log_info(&format!(
-        "[WorkBuddy Instance] 账号注入完成: email={}, user_data_dir={}",
-        account.email, user_data_dir
-    ));
-
-    modules::workbuddy_account::touch_last_used(bind_id)?;
-    Ok(())
-}
-
 fn is_profile_initialized(user_data_dir: &str) -> bool {
     let path = Path::new(user_data_dir);
     if !path.exists() {
@@ -211,13 +166,8 @@ pub async fn workbuddy_delete_instance(instance_id: String) -> Result<(), String
 }
 
 #[tauri::command]
-pub async fn workbuddy_start_instance(instance_id: String) -> Result<InstanceProfileView, String> {
-    start_workbuddy_instance_with_account(&instance_id, None).await
-}
-
-pub(super) async fn start_workbuddy_instance_with_account(
-    instance_id: &str,
-    switch_account_id: Option<&str>,
+pub async fn workbuddy_start_instance(
+    instance_id: String,
 ) -> Result<InstanceProfileView, String> {
     modules::process::ensure_workbuddy_launch_path_configured()?;
 
@@ -225,15 +175,12 @@ pub(super) async fn start_workbuddy_instance_with_account(
         let default_dir = modules::workbuddy_instance::get_default_workbuddy_user_data_dir()?;
         let default_dir_str = default_dir.to_string_lossy().to_string();
         let default_settings = modules::workbuddy_instance::load_default_settings()?;
-        let bind_account_id = switch_account_id
-            .map(str::to_owned)
-            .or(default_settings.bind_account_id);
+        let bind_account_id = default_settings.bind_account_id;
+        crate::modules::official_client_login::check_binding("WorkBuddy", bind_account_id.as_deref())?;
 
         close_workbuddy_instance(&default_dir_str).await?;
         let _ = modules::workbuddy_instance::update_default_pid(None)?;
 
-        inject_bound_account_for_instance_start(&default_dir_str, bind_account_id.as_deref())
-            .await?;
 
         let extra_args = modules::process::parse_extra_args(&default_settings.extra_args);
         let pid =
@@ -264,15 +211,11 @@ pub(super) async fn start_workbuddy_instance_with_account(
         .into_iter()
         .find(|item| item.id == instance_id)
         .ok_or("实例不存在")?;
+    crate::modules::official_client_login::check_binding("WorkBuddy", instance.bind_account_id.as_deref())?;
 
     close_workbuddy_instance(&instance.user_data_dir).await?;
     let _ = modules::workbuddy_instance::update_instance_pid(&instance.id, None)?;
 
-    inject_bound_account_for_instance_start(
-        &instance.user_data_dir,
-        instance.bind_account_id.as_deref(),
-    )
-    .await?;
 
     let extra_args = modules::process::parse_extra_args(&instance.extra_args);
     let pid = modules::process::start_workbuddy_with_args_with_new_window(

@@ -177,8 +177,6 @@ pub struct GeneralConfig {
     pub app_auto_launch_enabled: bool,
     /// 是否启用后台账号授权保活
     pub token_keeper_enabled: bool,
-    /// 是否启用本机账号变更后自动导入
-    pub auto_import_from_local_enabled: bool,
     /// 是否在应用启动后触发 Antigravity IDE 唤醒
     pub antigravity_startup_wakeup_enabled: bool,
     /// Antigravity IDE 启动后唤醒延时（秒）
@@ -1300,7 +1298,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "floating_card_background_opacity"
             | "app_auto_launch_enabled"
             | "token_keeper_enabled"
-            | "auto_import_from_local_enabled"
             | "antigravity_startup_wakeup_enabled"
             | "antigravity_startup_wakeup_delay_seconds"
             | "codex_startup_wakeup_enabled"

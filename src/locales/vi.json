@@ -190,7 +190,11 @@
     "providerModelMismatch": "Mô hình khác: yêu cầu {{requested}}, nhận {{responded}}.",
     "providerSearch": "Tìm nhà cung cấp hoặc tên khóa",
     "providerEmpty": "Không có nhà cung cấp phù hợp",
-    "providerClear": "Bỏ chọn"
+    "providerClear": "Bỏ chọn",
+    "savePromptFailed": "Không thể lưu câu hỏi tùy chỉnh. Vui lòng thử lại.",
+    "unpinPrompt": "Bỏ ghim câu hỏi",
+    "replacePinnedPrompt": "Thay thế câu hỏi đã ghim",
+    "pinPrompt": "Ghim câu hỏi tùy chỉnh"
   },
   "common": {
     "collapseAll": "Thu gọn tất cả",
@@ -379,7 +383,9 @@
       "count": "{{count}} tài khoản",
       "exportHint": "Xuất tệp JSON có thể nhập lại, chứa thông tin xác thực tài khoản. Hãy lưu giữ an toàn. Hủy lưu hoặc xuất thất bại sẽ không xóa tài khoản.",
       "exported": "Đã xuất tài khoản.",
-      "confirmTitle": "Xóa tài khoản vĩnh viễn?"
+      "confirmTitle": "Xóa tài khoản vĩnh viễn?",
+      "allPlans": "Tất cả gói",
+      "matchCount": "Hiển thị {{visible}} trên {{total}}"
     },
     "requestProxy": {
       "value": "Ủy nhiệm: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Đường dẫn khởi động TraeWork CN",
       "reducedMotion": "Giảm chuyển động",
       "reducedMotionDesc": "Giảm fade, chuyển modal, bóng, blur và cuộn mượt; chỉ giữ phản hồi tải cần thiết",
-      "autoImportFromLocal": "Tự nhập tài khoản cục bộ",
-      "autoImportFromLocalDesc": "Bật sẽ quét và nhập đăng nhập cục bộ ngay; sau đó tự nhập khi client chính thức đổi tài khoản. Có thể hỏi quyền keychain.",
-      "autoImportFromLocalScanning": "Đang quét tài khoản cục bộ… có thể tắt bất cứ lúc nào",
-      "autoImportFromLocalScanDone": "Xong: tìm {{scanned}}, đã nhập {{imported}}",
-      "autoImportFromLocalScanEmpty": "Xong: không có đăng nhập để nhập",
-      "autoImportFromLocalScanPartial": "Xong: một số nền tảng lỗi",
-      "autoImportFromLocalScanFailed": "Quét thất bại: {{error}}",
-      "autoImportFromLocalScanCancelled": "Đã tắt; kết quả quét đang chạy sẽ bị bỏ qua",
       "startupPage": "Trang khởi động",
       "startupPageDesc": "Trang mở khi khởi động lạnh. “Nhớ lần trước” khôi phục trang trước đó.",
       "startupPageLast": "Nhớ lần trước",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Ước tính hạn mức trong chu kỳ hiện tại",
+        "insufficient": "Cần ít nhất 3 lần đo liên tiếp trong khoảng thời gian từ 30 phút trở lên.",
+        "stale": "Đã đến thời điểm đặt lại hoặc lần đo gần nhất cách đây ít nhất 5 giờ. Hãy làm mới hạn mức tài khoản.",
+        "unknownReset": "Lần đo gần nhất không có thời điểm đặt lại nên chưa thể ước tính.",
+        "empty": "Lần đo gần nhất còn 0%. Dự kiến đặt lại vào {{reset}}.",
+        "flat": "Hạn mức còn lại ổn định trong thời gian đo. Dự kiến đặt lại vào {{reset}}.",
+        "resetFirst": "Mức tiêu thụ trung bình là {{rate}} điểm phần trăm mỗi giờ. Với tốc độ này, hạn mức sẽ đủ dùng đến khi đặt lại vào {{reset}}.",
+        "needsReading": "Đã qua thời điểm dự kiến hết hạn mức. Hãy làm mới để kiểm tra số dư.",
+        "depletion": "Với mức tiêu thụ {{rate}} điểm phần trăm mỗi giờ, hạn mức dự kiến hết vào {{time}}, trước thời điểm đặt lại {{reset}}.",
+        "coverage": "Dựa trên {{samples}} lần đo cho tài khoản và mô hình này từ {{from}} đến {{to}}."
+      },
       "storage": {
         "title": "Lưu trữ lịch sử",
         "recordCount": "Số bản ghi",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "Yêu cầu ảnh mỗi tài khoản",
         "maxAccountConcurrency": "Đồng thời mỗi tài khoản",
         "accountConcurrencyWait": "Chờ (giây)",
-        "optionsSaved": "Đã lưu tùy chọn định tuyến"
+        "optionsSaved": "Đã lưu tùy chọn định tuyến",
+        "accountConcurrencyLimit": "Giới hạn đồng thời",
+        "accountConcurrencyUnlimited": "Không giới hạn",
+        "accountConcurrencyHint": "Ghi đè mức đồng thời cho tài khoản này (0 là không giới hạn, tối đa 64). Để trống để dùng giới hạn chung.",
+        "accountConcurrencyInvalid": "Nhập số nguyên từ 0 đến 64.",
+        "accountConcurrencySaveFailed": "Không thể lưu giới hạn đồng thời của tài khoản."
       },
       "validation": {
         "numberRange": "Nhập số từ {{min}} đến {{max}}"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Đã triển khai tới Codex: {{count}} mô hình",
       "deployFailed": "Triển khai thất bại: {{error}}",
       "useKey": "Dùng khóa",
-      "deleteConfirm": "Xóa khóa đã lưu \"{{name}}\"? Hành động này không thể hoàn tác."
+      "deleteConfirm": "Xóa khóa đã lưu \"{{name}}\"? Hành động này không thể hoàn tác.",
+      "addToGeminiCliFailed": "Thêm vào Gemini CLI lỗi: {{error}}",
+      "geminiCliAdded": "Đã thêm Gemini CLI",
+      "addToGeminiCli": "Thêm vào Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Đã tải cấu hình dịch vụ bạn chọn. Hãy xác nhận trước khi thêm vào Claude.",
@@ -8884,7 +8902,7 @@
       "title": "Dùng khóa API",
       "family": "Nhóm",
       "platform": "Hệ thống hiện tại",
-      "unsupportedGroup": "聚灵 chưa có mẫu cấu hình ứng dụng khách cho điểm cuối {{family}} của APIKEY.FUN. Bạn có thể cấu hình thủ công trong ứng dụng khách hỗ trợ điểm cuối này."
+      "unsupportedGroup": "聚灵 chưa có mẫu cấu hình ứng dụng khách cho điểm cuối {{family}} của JIULING.FUN. Bạn có thể cấu hình thủ công trong ứng dụng khách hỗ trợ điểm cuối này."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "Đã lưu. Áp dụng cho yêu cầu mới."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Mức dùng phiên",
+      "calibration": "Dung lượng hạn mức"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Phạm vi gói",
+        "accountLabel": "Tài khoản",
+        "auto": "Tự động (Gói hoạt động nhất)",
+        "all": "Tất cả gói",
+        "allAccounts": "Tất cả tài khoản trong gói",
+        "resolved": "Phạm vi: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Bắt đầu tùy chọn"
+      },
+      "actions": {
+        "toggleMask": "Ẩn hoặc hiện email tài khoản",
+        "mask": "Ẩn email",
+        "unmask": "Hiện email"
+      },
+      "empty": {
+        "title": "Chưa có lịch sử quan sát hạn mức",
+        "desc": "Hãy làm mới tài khoản Antigravity trong Juling khi đang dùng IDE để đối chiếu mức giảm hạn mức với lượng token cục bộ."
+      },
+      "attribution": {
+        "attributed": "Chi phí token được phân bổ theo từng tài khoản dựa trên khoảng thời gian phiên desktop.",
+        "localPool": "Nhật ký token cục bộ được gộp chung trên thiết bị này; hãy lọc theo gói đang tiêu thụ hạn mức để đạt độ chính xác cao nhất."
+      },
+      "confidence": {
+        "high": "Độ tin cậy cao",
+        "medium": "Độ tin cậy trung bình",
+        "low": "Mẫu còn ít",
+        "lowHint": "Mức giảm trong cửa sổ này còn nhỏ (tuần {{weeklyDrop}}% / 5h {{h5Drop}}%). Làm tròn số nguyên có thể làm tăng sai số cho đến khi dùng ≥15% hạn mức tuần."
+      },
+      "era": {
+        "custom": "Cửa sổ tùy chọn",
+        "current": "Chu kỳ {{index}} (Hiện tại)",
+        "historical": "Chu kỳ {{index}}",
+        "now": "Hiện tại"
+      },
+      "kpi": {
+        "weeklyPool": "Ước tính quỹ tuần 100% / tài khoản",
+        "projectedFrom5h": "Tham chiếu 5h×4: {{usd}}",
+        "h5Pool": "Ước tính quỹ 5h 100% / tài khoản",
+        "ratio5hWeekly": "Tỷ lệ giảm 5h / tuần: {{ratio}}×",
+        "no5hRatio": "Chưa có mẫu giảm 5h",
+        "windowSpend": "Chi phí & mức giảm trong cửa sổ",
+        "dropSummary": "-{{weekly}}% tuần · -{{h5}}% 5h · {{turns}} lượt",
+        "cacheMix": "Tỷ lệ trúng bộ nhớ đệm & cơ cấu",
+        "mixObserved": "Cơ cấu thực tế ({{tokens}})",
+        "mixFallback": "Cơ cấu chuẩn (90% đệm / 9% vào / 1% ra)"
+      },
+      "sections": {
+        "modelCapacity": "Dung lượng token quy đổi theo mô hình",
+        "modelCapacityHint": "Đơn giá chính thức theo thời điểm tính theo tỷ lệ bộ nhớ đệm hiện tại",
+        "cycleHistory": "Lịch sử hiệu chỉnh theo chu kỳ đặt lại",
+        "cycleCount": "Phát hiện {{count}} chu kỳ",
+        "accounts": "Tài khoản & quan sát hạn mức",
+        "accountCount": "{{count}} trong phạm vi / {{total}} tổng"
+      },
+      "columns": {
+        "model": "Mô hình",
+        "blendedRate": "Đơn giá gộp $/1M",
+        "weeklyCapacity": "100% tuần / tài khoản",
+        "h5Capacity": "100% 5h / tài khoản",
+        "remainingWeekly": "Ước tính còn lại (phạm vi)",
+        "cycle": "Chu kỳ",
+        "window": "Khung thời gian",
+        "drops": "Giảm tuần / 5h",
+        "geminiSpend": "Chi phí API Gemini",
+        "weeklyUsd": "USD tuần 100%",
+        "h5Usd": "USD 5h 100%",
+        "confidence": "Độ tin cậy",
+        "account": "Tài khoản",
+        "tier": "Gói",
+        "h5Remaining": "Còn lại 5h",
+        "weeklyRemaining": "Còn lại tuần",
+        "resetAt": "Đặt lại tuần",
+        "windowDrop": "Giảm trong cửa sổ"
+      }
+    },
+    "context": {
+      "requestContext": "Ngữ cảnh yêu cầu",
+      "coverage": "{{reported}} lượt ghi nhận · {{estimated}} lượt ước tính · {{missing}} lượt thiếu dữ liệu",
+      "largestGrowth": "Tăng nhiều nhất {{total}} tại bước #{{step}}",
+      "growthParts": "Đầu vào {{input}} · Đọc bộ đệm {{read}} · Ghi bộ đệm {{write}}",
+      "method": "Ngữ cảnh yêu cầu là tổng token đầu vào và bộ nhớ đệm. Mức thay đổi so sánh các yêu cầu liên tiếp có số đo. Không có số liệu riêng cho tin nhắn, công cụ và tệp đính kèm.",
+      "unplacedCompactions": "Số lần nén thiếu số bước {{count}}",
+      "compactionStep": "Nén ngữ cảnh"
+    },
     "tab": "Mức dùng phiên",
     "subtitle": "Thống kê token cục bộ từ phiên Antigravity",
     "title": "Thống kê Token sử dụng (Antigravity)",
@@ -9677,7 +9786,9 @@
       "conversations": "Phiên hội thoại",
       "turns": "Lượt phản hồi",
       "coverage": "Độ phủ chính xác",
-      "avgPerDay": "TB / ngày hoạt động"
+      "avgPerDay": "TB / ngày hoạt động",
+      "refCost": "Chi phí API quy đổi",
+      "cacheSavingsHint": "Bộ đệm tiết kiệm ~{{savings}}"
     },
     "estimated": {
       "notice": "Có {{turns}} lượt thiếu số liệu API gốc được ước tính riêng (không cộng vào Tổng chính xác):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Không thể tải thống kê token: {{error}}",
       "syncFailed": "Quét dữ liệu token thất bại: {{error}}"
+    },
+    "heatmap": {
+      "title": "Biểu đồ hoạt động 365 ngày",
+      "activeDays": "{{count}} ngày hoạt động",
+      "peak": "Đỉnh {{date}} ({{tokens}})",
+      "less": "Ít",
+      "more": "Nhiều"
+    },
+    "rehydrate": {
+      "title": "Hook khôi phục trí nhớ sau nén",
+      "enabledBadge": "Đã bật",
+      "disabledBadge": "Đã tắt",
+      "desc": "Tự động nạp lại dòng thời gian yêu cầu, tệp đã sửa và quyết định quan trọng ngay sau khi nén ngữ cảnh (CHECKPOINT).",
+      "noPython": "Thiếu python3",
+      "enableBtn": "Bật Hook",
+      "disableBtn": "Tắt Hook"
+    },
+    "audit": {
+      "title": "Kiểm toán ngữ cảnh & công cụ",
+      "peakContext": "Ngữ cảnh đỉnh mỗi bước",
+      "compactions": "Nén {{count}} lần",
+      "userPrompts": "Câu hỏi",
+      "toolCalls": "Gọi công cụ",
+      "fileOps": "Tệp Đọc/Ghi",
+      "commands": "Lệnh chạy",
+      "subagents": "Tác tử phụ"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "Tìm tài khoản {{platform}}...",
       "goAddSourceAccount": "Thêm tại {{platform}}",
       "emptyPoolDesc": "Hãy thêm tài khoản trên trang {{platform}} trước, sau đó chuyển vào T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "Quyền riêng tư của T3 Code",
+      "enableAll": "Bật tất cả",
+      "disableAll": "Bật chế độ riêng tư",
+      "statusOn": "Bật",
+      "statusOff": "Tắt",
+      "connection": "Khi tắt dữ liệu đo từ xa, điện thoại vẫn có thể ghép nối và liên lạc với máy tính theo thời gian thực.",
+      "launchScope": "Cài đặt đo từ xa áp dụng cho phiên bản mặc định khởi chạy từ 聚灵.",
+      "restartPending": "Đã lưu cài đặt. Khởi động lại T3 Code để áp dụng thay đổi đo từ xa.",
+      "environmentBlocked": "Đã tắt bởi biến môi trường {{variable}}.",
+      "policyBlocked": "Đã tắt bởi chính sách hệ thống.",
+      "linked": "Tắt phân tích sử dụng cũng tắt theo dõi kết nối.",
+      "statusPending": "Chưa áp dụng",
+      "doNotTrack": {
+        "label": "Không theo dõi",
+        "description": "DO_NOT_TRACK tạm dừng phân tích sử dụng và theo dõi kết nối. Lựa chọn của bạn vẫn được lưu."
+      },
+      "analytics": {
+        "label": "Phân tích sử dụng",
+        "description": "Gửi phiên bản ứng dụng, nền tảng và thống kê sử dụng đến T3 Code."
+      },
+      "tracing": {
+        "label": "Theo dõi kết nối máy tính",
+        "description": "Gửi thời gian kết nối và loại lỗi. Tùy chọn này cũng kiểm soát xuất dữ liệu OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "Thông báo hoạt động tác tử",
+        "description": "Gửi tên dự án, tiêu đề cuộc trò chuyện, tên mô hình và trạng thái tác vụ đến T3 Connect. Khi tắt, điện thoại sẽ dừng Hoạt động trực tiếp và thông báo ngoại tuyến."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Đầu vào không đệm",
+    "other": "Khác",
+    "tokensByType": "Token theo loại"
   }
 }

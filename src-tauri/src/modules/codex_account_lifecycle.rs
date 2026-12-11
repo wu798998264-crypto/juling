@@ -93,13 +93,17 @@ pub fn upsert_account(tokens: CodexTokens) -> Result<CodexAccount, String> {
     upsert_account_with_hints(tokens, None, None)
 }
 
+pub(crate) fn upsert_independent_oauth_account(tokens: CodexTokens) -> Result<CodexAccount, String> {
+    upsert_account_with_hints_and_reauth_target(tokens, None, None, None, None, None, true)
+}
+
 /// The selected OAuth proxy is written with the tokens, before any quota call.
 pub fn upsert_account_with_proxy(
     tokens: CodexTokens,
     proxy_url: String,
 ) -> Result<CodexAccount, String> {
     let normalized = crate::modules::codex_proxy_runtime::normalize_binding(&proxy_url)?;
-    upsert_account_with_hints_and_reauth_target(tokens, None, None, None, None, Some(normalized))
+    upsert_account_with_hints_and_reauth_target(tokens, None, None, None, None, Some(normalized), true)
 }
 
 fn build_agent_identity_account_draft(
@@ -197,6 +201,7 @@ pub fn upsert_account_for_reauth(
         None,
         Some(target_account_id),
         None,
+        true,
     )
 }
 
@@ -334,6 +339,7 @@ fn upsert_account_with_hints(
         None,
         None,
         None,
+        false,
     )
 }
 
@@ -350,6 +356,7 @@ fn upsert_account_with_import_hints(
         subscription_active_until_hint,
         None,
         None,
+        false,
     )
 }
 
@@ -468,7 +475,9 @@ fn upsert_account_with_hints_and_reauth_target(
     subscription_active_until_hint: Option<String>,
     reauth_target_account_id: Option<&str>,
     selected_proxy: Option<String>,
+    independent_login: bool,
 ) -> Result<CodexAccount, String> {
+    let new_grant = if independent_login { refresh_grant_fingerprint(&tokens) } else { None };
     crate::modules::codex_auth_diagnostic::log_event(
         if reauth_target_account_id.is_some() {
             "reauth_upsert_start"
@@ -536,7 +545,9 @@ fn upsert_account_with_hints_and_reauth_target(
 
     let mut account = if let Some(mut acc) = load_account(&existing_id) {
         // 更新现有账号
-        tokens = retain_existing_refresh_token_if_missing(tokens, Some(&acc));
+        if !independent_login {
+            tokens = retain_existing_refresh_token_if_missing(tokens, Some(&acc));
+        }
         acc.tokens = tokens;
         mark_token_chain_updated(&mut acc);
         acc.auth_mode = CodexAuthMode::OAuth;
@@ -611,6 +622,8 @@ fn upsert_account_with_hints_and_reauth_target(
         account.egress_proxy_disabled = false;
         account.egress_proxy_client_defaults = false;
     }
+
+    account.juling_refresh_grant = new_grant;
 
     // Save the replacement before removing an existing duplicate.
     save_account_from_user_action_unlocked(&mut account)?;

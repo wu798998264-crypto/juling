@@ -1362,15 +1362,6 @@ pub(crate) fn read_current_accounts_for_platforms(
         .into_iter()
         .map(|platform| {
             let key = platform.provider_key();
-            if let Ok(Some(payload)) = read_local_trae_auth_for_platform(platform) {
-                let user = normalize_non_empty(payload.user_id.as_deref());
-                let email = normalize_email(Some(&payload.email));
-                if let Some(account) = find_current_account_in_index(
-                    &index, platform, user.as_deref(), email.as_deref(), load_account,
-                ) {
-                    return Ok((key.to_string(), Some(account)));
-                }
-            }
             // The index can outlive an unreadable detail. A scheduler read must
             // never clear the stored current account as a side effect.
             let stored_id = crate::modules::provider_current_state::get_current_account_id(key)?

@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modellabweichung: angefordert {{requested}}, erhalten {{responded}}.",
     "providerSearch": "Anbieter oder Schlüsselnamen suchen",
     "providerEmpty": "Keine passenden Anbieter",
-    "providerClear": "Auswahl leeren"
+    "providerClear": "Auswahl leeren",
+    "savePromptFailed": "Die eigene Frage konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "unpinPrompt": "Anheftung aufheben",
+    "replacePinnedPrompt": "Angeheftete Frage ersetzen",
+    "pinPrompt": "Eigene Frage anheften"
   },
   "common": {
     "collapseAll": "Alle einklappen",
@@ -379,7 +383,9 @@
       "count": "{{count}} Konten",
       "exportHint": "Exportiert eine erneut importierbare JSON-Datei mit Zugangsdaten der Konten. Bewahren Sie sie sicher auf. Bei Abbruch des Speicherns oder fehlgeschlagenem Export werden keine Konten gelöscht.",
       "exported": "Konten exportiert.",
-      "confirmTitle": "Konten endgültig entfernen?"
+      "confirmTitle": "Konten endgültig entfernen?",
+      "allPlans": "Alle Tarife",
+      "matchCount": "{{visible}} von {{total}} angezeigt"
     },
     "requestProxy": {
       "value": "Proxyserver: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "TraeWork CN-Startpfad",
       "reducedMotion": "Bewegung reduzieren",
       "reducedMotionDesc": "Fades, Modal-Übergänge, Schatten, Weichzeichnung und Smooth-Scroll verringern; nur nötiges Lade-Feedback behalten",
-      "autoImportFromLocal": "Lokale Konten auto-importieren",
-      "autoImportFromLocalDesc": "Beim Aktivieren werden lokale Client-Anmeldungen sofort importiert; danach bei Kontowechsel im offiziellen Client. Keychain ggf. einmal freigeben.",
-      "autoImportFromLocalScanning": "Lokale Konten werden gescannt… jederzeit abschaltbar",
-      "autoImportFromLocalScanDone": "Scan fertig: {{scanned}} gefunden, {{imported}} importiert",
-      "autoImportFromLocalScanEmpty": "Scan fertig: keine importierbaren Anmeldungen",
-      "autoImportFromLocalScanPartial": "Scan fertig: teilweise fehlgeschlagen",
-      "autoImportFromLocalScanFailed": "Scan fehlgeschlagen: {{error}}",
-      "autoImportFromLocalScanCancelled": "Aus; laufender Scan wird verworfen",
       "startupPage": "Startseite",
       "startupPageDesc": "Seite beim Kaltstart. „Zuletzt merken“ stellt die vorherige Seite wieder her.",
       "startupPageLast": "Zuletzt merken",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Schätzung für den aktuellen Kontingentzeitraum",
+        "insufficient": "Mindestens 3 aufeinanderfolgende Messungen über mindestens 30 Minuten erforderlich.",
+        "stale": "Der Rücksetzzeitpunkt ist erreicht oder die letzte Messung ist mindestens 5 Stunden alt. Bitte das Kontingent aktualisieren.",
+        "unknownReset": "Ohne Rücksetzzeitpunkt ist keine Schätzung möglich.",
+        "empty": "Bei der letzten Messung waren 0 % übrig. Rücksetzung voraussichtlich am {{reset}}.",
+        "flat": "Der Restwert blieb konstant. Rücksetzung voraussichtlich am {{reset}}.",
+        "resetFirst": "Verbrauch von durchschnittlich {{rate}} Prozentpunkten pro Stunde. Das Kontingent reicht voraussichtlich bis zur Rücksetzung am {{reset}}.",
+        "needsReading": "Der geschätzte Endzeitpunkt ist überschritten. Bitte das Kontingent aktualisieren.",
+        "depletion": "Bei {{rate}} Prozentpunkten pro Stunde ist das Kontingent voraussichtlich am {{time}} erschöpft. Rücksetzung am {{reset}}.",
+        "coverage": "{{samples}} Messungen für dieses Konto und Modell von {{from}} bis {{to}}."
+      },
       "storage": {
         "title": "Verlaufsspeicher",
         "recordCount": "Einträge",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "Bildanfragen pro Konto",
         "maxAccountConcurrency": "Konten-Parallelität",
         "accountConcurrencyWait": "Wartezeit (s)",
-        "optionsSaved": "Routingoptionen gespeichert"
+        "optionsSaved": "Routingoptionen gespeichert",
+        "accountConcurrencyLimit": "Parallelitätslimit",
+        "accountConcurrencyUnlimited": "Unbegrenzt",
+        "accountConcurrencyHint": "Überschreibt das Parallelitätslimit für dieses Konto (0 = unbegrenzt, max. 64). Leer lassen, um den globalen Wert zu übernehmen.",
+        "accountConcurrencyInvalid": "Gib eine ganze Zahl von 0 bis 64 ein.",
+        "accountConcurrencySaveFailed": "Das Parallelitätslimit des Kontos konnte nicht gespeichert werden."
       },
       "validation": {
         "numberRange": "Zahl von {{min}} bis {{max}} eingeben"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "In Codex bereitgestellt: {{count}} Modelle",
       "deployFailed": "Bereitstellung fehlgeschlagen: {{error}}",
       "useKey": "Schlüssel verwenden",
-      "deleteConfirm": "Gespeicherten Schlüssel \"{{name}}\" löschen? Dieser Vorgang kann nicht rückgängig gemacht werden."
+      "deleteConfirm": "Gespeicherten Schlüssel \"{{name}}\" löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "addToGeminiCliFailed": "Gemini-CLI-Import fehlgeschlagen: {{error}}",
+      "geminiCliAdded": "Gemini CLI hinzugefügt",
+      "addToGeminiCli": "Zu Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Die Einstellungen Ihres gewählten Dienstes sind geladen. Bestätigen Sie sie vor dem Hinzufügen zu Claude.",
@@ -8884,7 +8902,7 @@
       "title": "API-Schlüssel verwenden",
       "family": "Gruppe",
       "platform": "Aktuelles System",
-      "unsupportedGroup": "聚灵 bietet derzeit keine Client-Konfigurationsvorlage für die {{family}}-Schnittstelle von APIKEY.FUN. Sie können einen Client, der diese Schnittstelle unterstützt, manuell konfigurieren."
+      "unsupportedGroup": "聚灵 bietet derzeit keine Client-Konfigurationsvorlage für die {{family}}-Schnittstelle von JIULING.FUN. Sie können einen Client, der diese Schnittstelle unterstützt, manuell konfigurieren."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "Gespeichert. Gilt für neue Anfragen."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Sitzungsnutzung",
+      "calibration": "Kontingentkapazität"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Tarifbereich",
+        "accountLabel": "Konto",
+        "auto": "Auto (Aktivster Tarif)",
+        "all": "Alle Tarife",
+        "allAccounts": "Alle Konten im Tarif",
+        "resolved": "Bereich: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Benutzerdefinierter Start"
+      },
+      "actions": {
+        "toggleMask": "Konto-E-Mails maskieren",
+        "mask": "E-Mails maskieren",
+        "unmask": "E-Mails zeigen"
+      },
+      "empty": {
+        "title": "Noch keine Kontingent-Beobachtungen erfasst",
+        "desc": "Aktualisieren Sie Ihre Antigravity-Konten während der IDE-Nutzung in Juling, um Kontingentrückgänge mit dem lokalen Token-Verbrauch abzugleichen."
+      },
+      "attribution": {
+        "attributed": "Token-Ausgaben werden anhand von Desktop-Sitzungszeiträumen je Konto zugeordnet.",
+        "localPool": "Lokale Token-Protokolle werden über alle Antigravity-Sitzungen auf diesem Gerät zusammengefasst; wählen Sie für höchste Genauigkeit den aktiv genutzten Tarif."
+      },
+      "confidence": {
+        "high": "Hohe Konfidenz",
+        "medium": "Mittlere Konfidenz",
+        "low": "Kleine Stichprobe",
+        "lowHint": "Der Kontingentrückgang in diesem Fenster ist gering ({{weeklyDrop}}% wöchentlich / {{h5Drop}}% 5h). Ganzzahlige Rundung kann Schwankungen verstärken, bis ≥15% verbraucht sind."
+      },
+      "era": {
+        "custom": "Benutzerdefiniertes Fenster",
+        "current": "Zyklus {{index}} (Aktuell)",
+        "historical": "Zyklus {{index}}",
+        "now": "Jetzt"
+      },
+      "kpi": {
+        "weeklyPool": "Gesch. 100%-Wochenpool / Konto",
+        "projectedFrom5h": "5h×4 Ref.: {{usd}}",
+        "h5Pool": "Gesch. 100%-5h-Pool / Konto",
+        "ratio5hWeekly": "5h- / Wochen-Verhältnis: {{ratio}}×",
+        "no5hRatio": "Keine 5h-Stichprobe verfügbar",
+        "windowSpend": "Fensterausgaben & Kontingentabnahme",
+        "dropSummary": "-{{weekly}}% Woche · -{{h5}}% 5h · {{turns}} Züge",
+        "cacheMix": "Cache-Trefferquote & Mix",
+        "mixObserved": "Beobachteter Mix ({{tokens}})",
+        "mixFallback": "Referenzmix (90% Cache / 9% Eingabe / 1% Ausgabe)"
+      },
+      "sections": {
+        "modelCapacity": "Äquivalente Modell-Token-Kapazität",
+        "modelCapacityHint": "Zeitabhängige offizielle Preise, gewichtet nach aktiver Cache-Struktur",
+        "cycleHistory": "Kalibrierungsverlauf der Reset-Zyklen",
+        "cycleCount": "{{count}} erkannte Zyklen",
+        "accounts": "Konten & Kontingent-Beobachtungen",
+        "accountCount": "{{count}} im Bereich / {{total}} gesamt"
+      },
+      "columns": {
+        "model": "Modell",
+        "blendedRate": "Mischpreis $/1M",
+        "weeklyCapacity": "100% Woche / Konto",
+        "h5Capacity": "100% 5h / Konto",
+        "remainingWeekly": "Gesch. Verbleibend (Bereich)",
+        "cycle": "Zyklus",
+        "window": "Zeitfenster",
+        "drops": "Wochen- / 5h-Abnahme",
+        "geminiSpend": "Gemini-API-Wert",
+        "weeklyUsd": "100% Woche USD",
+        "h5Usd": "100% 5h (USD)",
+        "confidence": "Konfidenz",
+        "account": "Konto",
+        "tier": "Tarif",
+        "h5Remaining": "5h verbleibend",
+        "weeklyRemaining": "Woche verbleibend",
+        "resetAt": "Wöchentlicher Reset",
+        "windowDrop": "Fensterabnahme"
+      }
+    },
+    "context": {
+      "requestContext": "Anfragekontext",
+      "coverage": "{{reported}} erfasst · {{estimated}} geschätzt · {{missing}} fehlen",
+      "largestGrowth": "Größter Anstieg {{total}} bei Schritt #{{step}}",
+      "growthParts": "Eingabe {{input}} · Cache-Lesen {{read}} · Cache-Schreiben {{write}}",
+      "method": "Der Anfragekontext summiert Eingabe- und Cache-Tokens. Änderungen vergleichen aufeinanderfolgende Anfragen mit Messwerten. Anteile für Nachrichten, Werkzeuge und Anhänge fehlen.",
+      "unplacedCompactions": "Komprimierungen ohne Schrittnummer {{count}}",
+      "compactionStep": "Kontextkomprimierung"
+    },
     "tab": "Sitzungsnutzung",
     "subtitle": "Lokaler Token-Verbrauch aus Antigravity-Sitzungen",
     "title": "Antigravity-Sitzungs-Token-Nutzung",
@@ -9677,7 +9786,9 @@
       "conversations": "Unterhaltungen",
       "turns": "Antwortrunden",
       "coverage": "Exakte Abdeckung",
-      "avgPerDay": "Ø / aktiver Tag"
+      "avgPerDay": "Ø / aktiver Tag",
+      "refCost": "API-Referenzkosten",
+      "cacheSavingsHint": "Cache sparte ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} Runden ohne direkte API-Messwerte wurden separat geschätzt (nicht zur exakten Summe addiert):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Token-Nutzung konnte nicht geladen werden: {{error}}",
       "syncFailed": "Scan der Token-Nutzung fehlgeschlagen: {{error}}"
+    },
+    "heatmap": {
+      "title": "365-Tage-Aktivitätskarte",
+      "activeDays": "{{count}} aktive Tage",
+      "peak": "Spitze {{date}} ({{tokens}})",
+      "less": "Weniger",
+      "more": "Mehr"
+    },
+    "rehydrate": {
+      "title": "Gedächtnis-Hook nach Komprimierung",
+      "enabledBadge": "Aktiv",
+      "disabledBadge": "Inaktiv",
+      "desc": "Fügt nach einer Kontextkomprimierung (CHECKPOINT) automatisch Anfrageverlauf, bearbeitete Dateien und Entscheidungen wieder ein.",
+      "noPython": "python3 fehlt",
+      "enableBtn": "Hook aktivieren",
+      "disableBtn": "Hook deaktivieren"
+    },
+    "audit": {
+      "title": "Kontext- & Ausführungsaudit",
+      "peakContext": "Spitzenkontext pro Schritt",
+      "compactions": "{{count}} Komprimierungen",
+      "userPrompts": "Anfragen",
+      "toolCalls": "Werkzeuge",
+      "fileOps": "Dateien L/S",
+      "commands": "Befehle",
+      "subagents": "Subagenten"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "{{platform}}-Konten suchen...",
       "goAddSourceAccount": "In {{platform}} hinzufügen",
       "emptyPoolDesc": "Fügen Sie zuerst auf der Seite {{platform}} ein Konto hinzu, um es in T3 Code zu nutzen."
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code Datenschutz",
+      "enableAll": "Alles einschalten",
+      "disableAll": "Telemetrie deaktivieren",
+      "statusOn": "Ein",
+      "statusOff": "Aus",
+      "connection": "Auch bei ausgeschalteter Telemetrie kann das Telefon gekoppelt werden und in Echtzeit mit dem Computer kommunizieren.",
+      "launchScope": "Die Telemetrie-Einstellungen gelten für die aus 聚灵 gestartete Standardinstanz.",
+      "restartPending": "Gespeichert. Telemetrie-Änderungen werden nach einem Neustart von T3 Code wirksam.",
+      "environmentBlocked": "Durch die Umgebungsvariable {{variable}} deaktiviert.",
+      "policyBlocked": "Durch die Systemrichtlinie deaktiviert.",
+      "linked": "Das Abschalten der Nutzungsanalyse schaltet auch die Verbindungsdiagnose ab.",
+      "statusPending": "Noch nicht aktiv",
+      "doNotTrack": {
+        "label": "Nicht verfolgen",
+        "description": "DO_NOT_TRACK pausiert Nutzungsanalyse und Verbindungsverfolgung. Ihre Einstellungen bleiben gespeichert."
+      },
+      "analytics": {
+        "label": "Nutzungsanalyse",
+        "description": "Sendet App-Version, Plattform und Nutzungsstatistiken an T3 Code."
+      },
+      "tracing": {
+        "label": "Verbindungsdiagnose",
+        "description": "Sendet Verbindungszeiten und Fehlertypen. Der Schalter steuert auch OpenTelemetry-Exporte."
+      },
+      "agentActivity": {
+        "label": "Agentenaktivität melden",
+        "description": "Sendet Projekt- und Modellnamen, Unterhaltungstitel und Aufgabenstatus an T3 Connect. Beim Abschalten entfallen Live-Aktivitäten und Offline-Mitteilungen am Smartphone."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Ungecachete Eingabe",
+    "other": "Sonstige",
+    "tokensByType": "Token nach Typ"
   }
 }

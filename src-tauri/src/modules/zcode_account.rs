@@ -8,7 +8,6 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -22,9 +21,6 @@ const CONFIG_FILE: &str = "config.json";
 const SETTINGS_FILE: &str = "setting.json";
 const DEVICE_MID_FILE: &str = "zcode_device_mid";
 const CREDENTIAL_PREFIX: &str = "enc:v1:";
-const CREDENTIAL_V2_PREFIX: &str = "enc:v2:";
-const CREDENTIAL_KEYRING_SERVICE: &str = "ZCode Credential Encryption";
-const CREDENTIAL_SECRET_FILE: &str = "credential-secret";
 // 安装路径可读取时优先使用 ZCode 的实际版本。
 const DEFAULT_APP_VERSION: &str = "3.18.2";
 const BILLING_BALANCE_URL: &str = "https://zcode.z.ai/api/v1/zcode-plan/billing/balance";
@@ -353,16 +349,19 @@ fn credential_key(home_dir: &Path) -> [u8; 32] {
     Sha256::digest(credential_secret_for_home(home_dir).as_bytes()).into()
 }
 
+#[cfg(test)]
 fn credential_key_from_fallback(platform: &str, home_dir: &Path, username: &str) -> [u8; 32] {
     Sha256::digest(fallback_credential_secret(platform, home_dir, username).as_bytes()).into()
 }
 
+#[cfg(test)]
 fn decode_component(value: &str) -> Result<Vec<u8>, String> {
     URL_SAFE_NO_PAD
         .decode(value)
         .map_err(|error| format!("解析 ZCode 凭据密文失败: {}", error))
 }
 
+#[cfg(test)]
 fn decrypt_credential(value: &str, home_dir: &Path) -> Result<String, String> {
     let Some(payload) = value.strip_prefix(CREDENTIAL_PREFIX) else {
         return if value.starts_with("enc:") {
@@ -381,10 +380,12 @@ fn decrypt_credential(value: &str, home_dir: &Path) -> Result<String, String> {
 }
 
 #[cfg(test)]
+#[cfg(test)]
 fn decrypt_credential_with_key(value: &str, key: &[u8; 32]) -> Result<String, String> {
     decrypt_payload(value.strip_prefix(CREDENTIAL_PREFIX).unwrap(), key)
 }
 
+#[cfg(test)]
 fn decrypt_payload(payload: &str, key: &[u8; 32]) -> Result<String, String> {
     let [nonce, tag, encrypted] = payload.split('.').collect::<Vec<_>>()[..] else {
         return Err("ZCode 凭据密文格式无效".to_string());
@@ -402,106 +403,6 @@ fn decrypt_payload(payload: &str, key: &[u8; 32]) -> Result<String, String> {
         .decrypt(Nonce::from_slice(&nonce), encrypted.as_ref())
         .map_err(|_| "ZCode 凭据解密失败，当前用户或 HOME 与写入环境不一致".to_string())?;
     String::from_utf8(plain).map_err(|error| format!("ZCode 凭据不是有效 UTF-8: {}", error))
-}
-
-fn zcode_keyring_account(credentials_path: &Path) -> Result<String, String> {
-    // Use the same lexical absolute path as Node path.resolve. Resolving symlinks
-    // could change the name of the keyring entry created by ZCode.
-    let absolute = std::path::absolute(credentials_path)
-        .map_err(|_| "无法解析 ZCode 凭据文件路径".to_string())?;
-    let mut resolved = PathBuf::new();
-    for component in absolute.components() {
-        match component {
-            std::path::Component::ParentDir => {
-                resolved.pop();
-            }
-            std::path::Component::CurDir => {}
-            _ => resolved.push(component),
-        }
-    }
-    let resolved = resolved.to_string_lossy();
-    #[cfg(target_os = "windows")]
-    let resolved = resolved.replace('/', "\\");
-    Ok(format!("{:x}", Sha256::digest(resolved.as_bytes())))
-}
-
-fn zcode_v2_system_key(credentials_path: &Path) -> Result<[u8; 32], String> {
-    let account = zcode_keyring_account(credentials_path)?;
-    let entry = keyring::Entry::new(CREDENTIAL_KEYRING_SERVICE, &account)
-        .map_err(|_| "无法打开 ZCode 的系统凭据库条目".to_string())?;
-    let value = entry.get_password().map_err(|error| match error {
-        keyring::Error::NoEntry => "系统凭据库中缺少该 ZCode 文件对应的密钥".to_string(),
-        _ => "无法读取 ZCode 系统凭据密钥，请检查凭据库是否解锁".to_string(),
-    })?;
-    decode_component(value.trim())?
-        .try_into()
-        .map_err(|_| "ZCode 系统凭据密钥长度无效".to_string())
-}
-
-fn zcode_v2_managed_key(credentials_path: &Path) -> Result<[u8; 32], String> {
-    let secret = std::env::var("ZCODE_CREDENTIAL_SECRET")
-        .ok()
-        .filter(|value| !value.is_empty());
-    let explicit_file = std::env::var_os("ZCODE_CREDENTIAL_SECRET_FILE")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from);
-    if let Some(secret) = secret {
-        if explicit_file.is_some() {
-            return Err("ZCode 的环境密钥和密钥文件不能同时配置".to_string());
-        }
-        return Ok(Sha256::digest(secret.as_bytes()).into());
-    }
-    let path = explicit_file
-        .clone()
-        .unwrap_or_else(|| credentials_path.with_file_name(CREDENTIAL_SECRET_FILE));
-    let metadata = fs::metadata(&path)
-        .map_err(|_| "找不到可读的 ZCode 凭据密钥文件".to_string())?;
-    if !metadata.is_file() || !(32..=4096).contains(&metadata.len()) {
-        return Err("ZCode 凭据密钥文件必须为 32–4096 字节".to_string());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if explicit_file.is_none() && metadata.permissions().mode() & 0o077 != 0 {
-            return Err("ZCode 的默认凭据密钥文件权限必须仅限当前用户".to_string());
-        }
-    }
-    let mut content = Vec::new();
-    fs::File::open(path)
-        .and_then(|file| file.take(4097).read_to_end(&mut content))
-        .map_err(|_| "无法读取 ZCode 凭据密钥文件".to_string())?;
-    if !(32..=4096).contains(&content.len()) {
-        return Err("ZCode 凭据密钥文件必须为 32–4096 字节".to_string());
-    }
-    Ok(Sha256::digest(String::from_utf8_lossy(&content).as_bytes()).into())
-}
-
-fn decrypt_credential_v2_payload(
-    value: &str,
-    path: &Path,
-    cached_key: &mut Option<(&'static str, [u8; 32])>,
-) -> Result<String, String> {
-    let [source, fingerprint, payload] = value.split(':').collect::<Vec<_>>()[..] else {
-        return Err("ZCode v2 凭据密文格式无效".to_string());
-    };
-    if fingerprint.len() != 24
-        || !fingerprint.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-    {
-        return Err("ZCode v2 凭据的密钥指纹无效".to_string());
-    }
-    let (key_source, key) = match *cached_key {
-        Some((cached_source, key)) if cached_source == source => (cached_source, key),
-        _ => match source {
-            "os" => ("os", zcode_v2_system_key(path)?),
-            "env" => ("env", zcode_v2_managed_key(path)?),
-            _ => return Err("不支持的 ZCode v2 密钥来源".to_string()),
-        },
-    };
-    if &format!("{:x}", Sha256::digest(key))[..24] != fingerprint {
-        return Err("ZCode v2 凭据的密钥指纹不匹配".to_string());
-    }
-    *cached_key = Some((key_source, key));
-    decrypt_payload(payload, &key)
 }
 
 pub fn encrypt_credential(value: &str, home_dir: &Path) -> Result<String, String> {
@@ -602,13 +503,6 @@ pub(super) fn settings_path_for_instance_root(root: &Path) -> PathBuf {
 }
 
 #[cfg(test)]
-fn decrypt_credential_v2(value: &str, path: &Path) -> Result<String, String> {
-    let payload = value.strip_prefix(CREDENTIAL_V2_PREFIX)
-        .ok_or_else(|| "ZCode v2 凭据密文格式无效".to_string())?;
-    decrypt_credential_v2_payload(payload, path, &mut None)
-}
-
-#[cfg(test)]
 fn decrypted_value(
     values: &Map<String, Value>,
     name: &str,
@@ -619,11 +513,7 @@ fn decrypted_value(
         .get(name)
         .and_then(Value::as_str)
         .map(|value| {
-            if value.starts_with(CREDENTIAL_V2_PREFIX) {
-                decrypt_credential_v2(value, credentials_path)
-            } else {
-                decrypt_credential(value, home)
-            }
+            decrypt_credential(value, home)
         })
         .transpose()
 }
@@ -649,11 +539,7 @@ fn bigmodel_team_plan_from_settings(path: &Path) -> Option<ZcodeTeamPlan> {
     })
 }
 
-pub fn account_from_credentials_path(path: &Path) -> Result<ZcodeAccount, String> {
-    let home = dirs::home_dir().ok_or_else(|| "无法获取用户主目录".to_string())?;
-    account_from_credentials_path_with_home(path, &home)
-}
-
+#[cfg(test)]
 fn account_from_credentials_path_with_home(
     path: &Path,
     home: &Path,
@@ -662,21 +548,13 @@ fn account_from_credentials_path_with_home(
     account_from_credential_map(&values, path, home)
 }
 
+#[cfg(test)]
 fn account_from_credential_map(
     values: &Map<String, Value>,
     path: &Path,
     home: &Path,
 ) -> Result<ZcodeAccount, String> {
-    let mut cached_key = None;
-    let mut decrypt = |name: &str| {
-        values.get(name).and_then(Value::as_str).map(|value| {
-            if let Some(payload) = value.strip_prefix(CREDENTIAL_V2_PREFIX) {
-                decrypt_credential_v2_payload(payload, path, &mut cached_key)
-            } else {
-                decrypt_credential(value, home)
-            }
-        }).transpose()
-    };
+    let decrypt = |name: &str| decrypted_value(values, name, path, home);
     let provider = decrypt(ACTIVE_PROVIDER_KEY)?
         .ok_or_else(|| "ZCode 本地凭据缺少 active provider".to_string())?;
     let provider = normalize_provider(&provider)?;
@@ -836,30 +714,6 @@ fn api_key_accounts_from_config(path: &Path) -> Result<Vec<ZcodeAccount>, String
     }
     let root = read_json_map(path)?;
     api_key_accounts_from_values(&root)
-}
-
-pub async fn import_from_local() -> Result<Vec<ZcodeAccount>, String> {
-    let mut imported = Vec::new();
-    let oauth = tokio::task::spawn_blocking(|| {
-        let path = default_credentials_path()?;
-        path.exists().then(|| account_from_credentials_path(&path)).transpose()
-    }).await.map_err(|_| "读取 ZCode 本地凭据失败".to_string())?;
-    let oauth_error = match oauth {
-        Ok(Some(account)) => {
-            let account = upsert_account(account)?;
-            imported.push(refresh_account_quota(&account.id).await.unwrap_or(account));
-            None
-        }
-        Ok(None) => None,
-        Err(error) => Some(error),
-    };
-    for account in api_key_accounts_from_config(&default_config_path()?)? {
-        imported.push(upsert_account(account)?);
-    }
-    if imported.is_empty() {
-        return Err(oauth_error.unwrap_or_else(|| "未找到可导入的 ZCode OAuth 凭据或 API Key".to_string()));
-    }
-    Ok(imported)
 }
 
 fn official_user_info(account: &ZcodeAccount) -> Value {
@@ -1592,7 +1446,7 @@ pub fn export_accounts(account_ids: &[String]) -> Result<String, String> {
 
 fn parse_import_accounts(
     content: &str,
-    source_path: Option<&Path>,
+    _source_path: Option<&Path>,
 ) -> Result<Vec<ZcodeAccount>, String> {
     let root: Value =
         serde_json::from_str(content).map_err(|error| format!("JSON 解析失败: {}", error))?;
@@ -1604,11 +1458,7 @@ fn parse_import_accounts(
             } else if object.contains_key(ZCODE_JWT_KEY)
                 || object.keys().any(|key| key.starts_with("oauth:"))
             {
-                let home = dirs::home_dir().ok_or_else(|| "无法获取用户主目录".to_string())?;
-                let default = resolve_default_v2_dir_for_home(&home).join(CREDENTIALS_FILE);
-                let path = source_path.unwrap_or(&default);
-                return account_from_credential_map(&object, path, &home)
-                    .map(|account| vec![account]);
+                return Err("请在 ZCode 官方客户端登录，或选择聚灵导出的账号 JSON。".into());
             } else if object.get("provider").is_some_and(Value::is_object) {
                 let accounts = api_key_accounts_from_values(&object)?;
                 if accounts.is_empty() {
@@ -1723,81 +1573,6 @@ mod tests {
             decrypt_credential(&encrypted, home).unwrap(),
             "secret-value"
         );
-    }
-
-    fn seal_v2_payload(value: &str, key: &[u8; 32]) -> String {
-        use aes_gcm::aead::Aead;
-        let mut nonce = [0u8; 12];
-        rand::thread_rng().fill_bytes(&mut nonce);
-        let cipher = Aes256Gcm::new_from_slice(key).unwrap();
-        let encrypted = cipher.encrypt(Nonce::from_slice(&nonce), value.as_bytes()).unwrap();
-        let tag = encrypted[encrypted.len() - 16..].to_vec();
-        let body = &encrypted[..encrypted.len() - 16];
-        [
-            URL_SAFE_NO_PAD.encode(nonce),
-            URL_SAFE_NO_PAD.encode(tag),
-            URL_SAFE_NO_PAD.encode(body),
-        ]
-        .join(".")
-    }
-
-    fn v2_env_ciphertext(value: &str, secret: &str, fingerprint: Option<String>) -> String {
-        let key: [u8; 32] = Sha256::digest(secret.as_bytes()).into();
-        let fingerprint =
-            fingerprint.unwrap_or_else(|| format!("{:x}", Sha256::digest(key))[..24].to_owned());
-        format!(
-            "{}{}:{}:{}",
-            CREDENTIAL_V2_PREFIX, "env", fingerprint,
-            seal_v2_payload(value, &key)
-        )
-    }
-
-    #[test]
-    fn v2_payload_round_trips_with_fixed_key() {
-        let key: [u8; 32] = Sha256::digest(b"fixture-secret").into();
-        let payload = seal_v2_payload("官方 v2 明文", &key);
-        assert_eq!(decrypt_payload(&payload, &key).unwrap(), "官方 v2 明文");
-    }
-
-    #[test]
-    fn v2_decrypt_reads_env_source_from_credential_secret_file() {
-        let root = make_temp_dir("zcode-v2-env-secret");
-        let credentials_path = root.join(CREDENTIALS_FILE);
-        let secret = "a".repeat(48);
-        let secret_path = root.join(CREDENTIAL_SECRET_FILE);
-        fs::write(&secret_path, &secret).unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&secret_path, fs::Permissions::from_mode(0o600)).unwrap();
-        }
-        let value = v2_env_ciphertext("token-value", &secret, None);
-        assert_eq!(
-            decrypt_credential_v2(&value, &credentials_path).unwrap(),
-            "token-value"
-        );
-        // 指纹不匹配（密钥已更换）必须报错，不能静默返回错误明文。
-        let mut mismatched = v2_env_ciphertext("token-value", &secret, None).into_bytes();
-        // 把指纹第一个字符替换成不同的 hex 字符。
-        let index = CREDENTIAL_V2_PREFIX.len() + "env".len() + 1;
-        mismatched[index] = if mismatched[index] == b'0' { b'1' } else { b'0' };
-        let error = decrypt_credential_v2(std::str::from_utf8(&mismatched).unwrap(), &credentials_path)
-            .unwrap_err();
-        assert!(error.contains("指纹不匹配"));
-        fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn v2_decrypt_rejects_bad_format_and_unknown_source() {
-        let path = Path::new("/tmp/zcode-v2-format-test/credentials.json");
-        assert!(decrypt_credential_v2("enc:v2:only:two", path).is_err());
-        assert!(decrypt_credential_v2("enc:v2:os::payload", path).is_err());
-        assert!(decrypt_credential_v2("enc:v2:bad:source:value", path).is_err());
-        let bad_fingerprint = format!(
-            "{}{}:{}:{}",
-            CREDENTIAL_V2_PREFIX, "os", "zz", "payload"
-        );
-        assert!(decrypt_credential_v2(&bad_fingerprint, path).is_err());
     }
 
     #[test]
@@ -2314,58 +2089,13 @@ mod tests {
         assert_eq!(parsed[0].api_key.as_deref(), Some("bigmodel-test-key"));
     }
 
-    fn fixture_v2_container(source: &str, key: &[u8; 32]) -> Value {
-        let digest = format!("{:x}", Sha256::digest(key));
-        let encrypt = |value: &str| {
-            let payload = encrypt_payload(value, key).unwrap();
-            format!("{CREDENTIAL_V2_PREFIX}{source}:{}:{payload}", &digest[..24])
-        };
-        json!({
-            ACTIVE_PROVIDER_KEY: encrypt("bigmodel"),
-            "oauth:bigmodel:access_token": encrypt("fixture-access"),
-            "oauth:bigmodel:refresh_token": encrypt("fixture-refresh"),
-            "oauth:bigmodel:user_info": encrypt(r#"{"id":"fixture-zcode-user","username":"fixture","displayName":"Fixture"}"#),
-            ZCODE_JWT_KEY: encrypt("e30.eyJzdWIiOiJmaXh0dXJlLXpjb2RlLXVzZXIifQ.fixture"),
-        })
-    }
-
     #[test]
-    fn v2_import_reads_secret_beside_selected_file_and_preserves_switch_profile() {
-        let source = tempfile::tempdir().unwrap();
-        let selected_path = source.path().join(CREDENTIALS_FILE);
-        let secret = b"zcode-test-credential-file-secret";
-        let mut options = fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
+    fn manual_import_zcode_native_credentials_require_official_login() {
+        let native = json!({ ZCODE_JWT_KEY: "enc:v2:fixture" });
+        for path in [None, Some(Path::new("unavailable/credentials.json"))] {
+            let error = parse_import_accounts(&native.to_string(), path).unwrap_err();
+            assert!(error.contains("ZCode 官方客户端"));
         }
-        {
-            use std::io::Write;
-            options.open(source.path().join(CREDENTIAL_SECRET_FILE)).unwrap()
-                .write_all(secret).unwrap();
-        }
-
-        let key = Sha256::digest(secret).into();
-        let values = fixture_v2_container("env", &key);
-        fs::write(&selected_path, values.to_string()).unwrap();
-        let target = tempfile::tempdir().unwrap();
-        let local = account_from_credentials_path_with_home(&selected_path, target.path()).unwrap();
-        let selected = parse_import_accounts(&values.to_string(), Some(&selected_path)).unwrap();
-        assert_eq!(selected[0].id, local.id);
-        assert_eq!(selected[0].user_id.as_deref(), Some("fixture-zcode-user"));
-        assert_eq!(selected[0].refresh_token.as_deref(), Some("fixture-refresh"));
-
-        write_default_account_for_home(&selected[0], target.path(), true).unwrap();
-        let injected_path = resolve_default_v2_dir_for_home(target.path()).join(CREDENTIALS_FILE);
-        let injected = account_from_credentials_path_with_home(&injected_path, target.path()).unwrap();
-        assert_eq!(injected.user_info_raw, local.user_info_raw);
-        assert_eq!(injected.access_token, "fixture-access");
-
-        let wrong_key = fixture_v2_container("env", &[0; 32]);
-        let error = parse_import_accounts(&wrong_key.to_string(), Some(&selected_path)).unwrap_err();
-        assert!(error.contains("指纹不匹配"));
     }
 
     #[test]
@@ -2379,52 +2109,6 @@ mod tests {
         assert_eq!(accounts.len(), 2);
         assert_eq!(accounts[0].api_key.as_deref(), Some("fixture-zai"));
         assert_eq!(accounts[1].api_key.as_deref(), Some("fixture-bigmodel"));
-    }
-
-    #[test]
-    #[ignore = "requires an unlocked native system credential store"]
-    fn v2_import_reads_only_the_selected_files_native_keyring_entry() {
-        let source = tempfile::tempdir().unwrap();
-        let real_path = source.path().join(CREDENTIALS_FILE);
-        let path_with_dot_dot = source.path().join("nested").join("..").join(CREDENTIALS_FILE);
-        let account = zcode_keyring_account(&real_path).unwrap();
-        let entry = keyring::Entry::new(CREDENTIAL_KEYRING_SERVICE, &account).unwrap();
-        let fixture_key = [17; 32];
-        let values = fixture_v2_container("os", &fixture_key);
-        entry.set_password(&URL_SAFE_NO_PAD.encode(fixture_key)).unwrap();
-        let parsed = parse_import_accounts(&values.to_string(), Some(&path_with_dot_dot));
-        entry.delete_credential().unwrap();
-        assert_eq!(parsed.unwrap()[0].access_token, "fixture-access");
-    }
-
-    #[test]
-    fn import_parser_accepts_official_v1_credentials_container() {
-        let root = make_temp_dir("zcode-import-container");
-        // v1 密钥始终按真实主目录派生，测试加密必须与解析路径一致。
-        let home = dirs::home_dir().unwrap();
-        let mut container = Map::new();
-        let mut put = |key: &str, value: &str| {
-            container.insert(
-                key.to_string(),
-                Value::String(encrypt_credential(value, &home).unwrap()),
-            );
-        };
-        put(ACTIVE_PROVIDER_KEY, "zai");
-        put("oauth:zai:access_token", "access-token-value");
-        put("oauth:zai:refresh_token", "refresh-token-value");
-        put("oauth:zai:user_info", r#"{"user_id":"user-1","email":"u@z.ai"}"#);
-        put(ZCODE_JWT_KEY, "jwt-token-value");
-
-        let parsed = parse_import_accounts(&Value::Object(container).to_string(), None).unwrap();
-        assert_eq!(parsed.len(), 1);
-        assert_eq!(parsed[0].id, account_id("zai", Some("user-1"), Some("u@z.ai")));
-        assert_eq!(parsed[0].provider, "zai");
-        assert_eq!(parsed[0].access_token, "access-token-value");
-        assert_eq!(parsed[0].refresh_token.as_deref(), Some("refresh-token-value"));
-        assert_eq!(parsed[0].zcode_jwt_token, "jwt-token-value");
-        assert_eq!(parsed[0].user_id.as_deref(), Some("user-1"));
-        assert_eq!(parsed[0].email, "u@z.ai");
-        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -2456,18 +2140,6 @@ mod tests {
     fn import_parser_still_rejects_unrelated_objects() {
         let error = parse_import_accounts(&json!({"foo": 1}).to_string(), None).unwrap_err();
         assert!(error.contains("ZCode 导入账号格式无效"));
-    }
-
-    /// 真机冒烟测试：验证默认安装的 ZCode 3.18+ 凭据（enc:v2:os）可被解密导入。
-    /// 只断言结构，不打印任何凭据值；系统凭据库缺少条目时跳过。
-    #[test]
-    #[ignore = "requires real ZCode credentials and system keyring on this machine"]
-    fn real_local_credentials_smoke() {
-        let path = default_credentials_path().unwrap();
-        let account = account_from_credentials_path(&path).unwrap();
-        assert!(matches!(account.provider.as_str(), "zai" | "bigmodel"));
-        assert!(!account.access_token.trim().is_empty());
-        assert!(!account.zcode_jwt_token.trim().is_empty());
     }
 
     #[test]

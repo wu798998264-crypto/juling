@@ -201,9 +201,6 @@ export async function listClaudeDesktopGatewayModels(input: {
   });
 }
 
-export async function importClaudeCliFromLocal(): Promise<ClaudeAccount> {
-  return await invoke('import_claude_cli_from_local');
-}
 
 export async function claudeDesktopLoginStart(progressId?: string): Promise<ClaudeDesktopLoginStartResponse> {
   const raw = await invoke<ClaudeDesktopLoginStartResponseRaw>('claude_desktop_login_start', {

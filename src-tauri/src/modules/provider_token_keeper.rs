@@ -12,7 +12,7 @@ use tokio::sync::Notify;
 use crate::modules::{
     codebuddy_account, codebuddy_cn_account, codex_account, config, cursor_account,
     github_copilot_account, grok_account, kiro_account, kiro_instance, logger,
-    minimax_code_account, process, trae_account, workbuddy_account,
+    minimax_code_account, trae_account, workbuddy_account,
 };
 
 const TOKEN_KEEPER_TICK_SECONDS: u64 = 60;
@@ -601,7 +601,6 @@ async fn refresh_due_codebuddy_accounts() -> bool {
             }
         };
 
-    let current_id = codebuddy_account::resolve_current_account_id(&accounts);
     let mut refreshed_any = false;
     let mut attempted_refreshes = 0usize;
 
@@ -623,15 +622,6 @@ async fn refresh_due_codebuddy_accounts() -> bool {
             Ok(updated) => {
                 clear_attempt_backoff(&key);
                 refreshed_any = true;
-                if current_id.as_deref() == Some(updated.id.as_str()) {
-                    if let Err(err) = codebuddy_account::sync_account_to_default_client(&updated.id)
-                    {
-                        logger::log_warn(&format!(
-                            "[TokenKeeper][CodeBuddy] 当前本地登录回写失败: account_id={}, error={}",
-                            updated.id, err
-                        ));
-                    }
-                }
                 logger::log_info(&format!(
                     "[TokenKeeper][CodeBuddy] Token 保活成功: account_id={}, email={}",
                     updated.id, updated.email
@@ -665,7 +655,6 @@ async fn refresh_due_codebuddy_cn_accounts() -> bool {
             }
         };
 
-    let current_id = codebuddy_cn_account::resolve_current_account_id(&accounts);
     let mut refreshed_any = false;
     let mut attempted_refreshes = 0usize;
 
@@ -687,16 +676,6 @@ async fn refresh_due_codebuddy_cn_accounts() -> bool {
             Ok(updated) => {
                 clear_attempt_backoff(&key);
                 refreshed_any = true;
-                if current_id.as_deref() == Some(updated.id.as_str()) {
-                    if let Err(err) =
-                        codebuddy_cn_account::sync_account_to_default_client(&updated.id)
-                    {
-                        logger::log_warn(&format!(
-                            "[TokenKeeper][CodeBuddyCN] 当前本地登录回写失败: account_id={}, error={}",
-                            updated.id, err
-                        ));
-                    }
-                }
                 logger::log_info(&format!(
                     "[TokenKeeper][CodeBuddyCN] Token 保活成功: account_id={}, email={}",
                     updated.id, updated.email
@@ -728,7 +707,6 @@ async fn refresh_due_workbuddy_accounts() -> bool {
             }
         };
 
-    let current_id = workbuddy_account::resolve_current_account_id(&accounts);
     let mut refreshed_any = false;
     let mut attempted_refreshes = 0usize;
 
@@ -750,21 +728,6 @@ async fn refresh_due_workbuddy_accounts() -> bool {
             Ok(updated) => {
                 clear_attempt_backoff(&key);
                 refreshed_any = true;
-                if current_id.as_deref() == Some(updated.id.as_str()) {
-                    let account_id = updated.id.clone();
-                    let sync_result = tauri::async_runtime::spawn_blocking(move || {
-                        workbuddy_account::sync_account_to_default_client(&account_id)
-                    })
-                    .await
-                    .map_err(|error| format!("WorkBuddy 登录回写后台任务失败: {}", error))
-                    .and_then(|result| result);
-                    if let Err(err) = sync_result {
-                        logger::log_warn(&format!(
-                            "[TokenKeeper][WorkBuddy] 当前本地登录回写失败: account_id={}, error={}",
-                            updated.id, err
-                        ));
-                    }
-                }
                 logger::log_info(&format!(
                     "[TokenKeeper][WorkBuddy] Token 保活成功: account_id={}, email={}",
                     updated.id, updated.email
@@ -911,32 +874,6 @@ async fn refresh_due_trae_accounts() -> bool {
                     clear_attempt_backoff(&key);
                     mark_trae_strict_check_done(updated.id.as_str());
                     refreshed_any = true;
-                    // Never inject while this account is live in a Trae process; inject itself
-                    // also refuses live storage, but skip early for clearer logs.
-                    if current_id.as_deref() == Some(updated.id.as_str()) {
-                        if protection_map.contains_key(updated.id.as_str()) {
-                            logger::log_info(&format!(
-                                "[TokenKeeper][Trae] 账号受运行中保护，跳过本地回写: account_id={}",
-                                updated.id
-                            ));
-                        } else {
-                            let platform = trae_account::resolve_account_platform_kind(&updated);
-                            if process::is_trae_running_for_platform(platform) {
-                                logger::log_info(&format!(
-                                    "[TokenKeeper][Trae] {} 运行中，跳过当前账号本地回写: account_id={}",
-                                    platform.display_name(),
-                                    updated.id
-                                ));
-                            } else if let Err(err) =
-                                trae_account::inject_to_trae_for_platform(platform, &updated.id)
-                            {
-                                logger::log_warn(&format!(
-                                    "[TokenKeeper][Trae] 当前本地登录回写失败: account_id={}, error={}",
-                                    updated.id, err
-                                ));
-                            }
-                        }
-                    }
                     logger::log_info(&format!(
                         "[TokenKeeper][Trae] Token 保活成功: account_id={}, email={}",
                         updated.id, updated.email

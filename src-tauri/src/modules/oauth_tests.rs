@@ -6,6 +6,19 @@ const CLIENT_ID: &str = "juling-unit-test.apps.example.invalid";
 const CLIENT_SECRET: &str = "juling-unit-test-secret";
 
 #[test]
+fn authorization_preparation_returns_a_google_url_or_the_configuration_error() {
+    let result = get_auth_url("http://127.0.0.1:12345/oauth-callback", Some("test-state"));
+    match oauth_client_config(None) {
+        Ok(_) => {
+            let url = url::Url::parse(&result.unwrap()).unwrap();
+            assert_eq!(url.host_str(), Some("accounts.google.com"));
+            assert!(url.query_pairs().any(|(key, value)| key == "state" && value == "test-state"));
+        }
+        Err(missing) => assert_eq!(result.unwrap_err(), missing),
+    }
+}
+
+#[test]
 fn authorization_url_matches_upstream_consent_and_preserves_voice_scope() {
     let redirect = "http://localhost:12345/oauth-callback";
     let url = url::Url::parse(&build_auth_url(redirect, Some("state & value"), CLIENT_ID)).unwrap();

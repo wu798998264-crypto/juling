@@ -352,12 +352,27 @@ pub fn handle_window_close(
     // 执行操作
     match action.as_str() {
         "minimize" => {
-            if !config::get_user_config().show_tray_icon {
+            let config = config::get_user_config();
+            if !config.show_tray_icon {
                 return window.minimize().map_err(|err| err.to_string());
+            }
+            if crate::should_preserve_main_window_for_background_refresh(
+                cfg!(target_os = "macos"),
+                cfg!(target_os = "windows"),
+                config.menu_bar_quota_enabled,
+                &config,
+            ) {
+                window.hide().map_err(|err| err.to_string())?;
+                #[cfg(target_os = "windows")]
+                modules::process_memory::sync_main_webview_memory_target(window.app_handle());
+                let _ = modules::tray::update_tray_menu(window.app_handle());
+                return Ok(());
             }
             if let Err(err) = modules::floating_card_window::destroy_main_window_to_tray(&window) {
                 modules::logger::log_warn(&format!("[Window] 销毁主窗口失败，回退隐藏: {}", err));
-                let _ = window.hide();
+                window.hide().map_err(|err| err.to_string())?;
+                #[cfg(target_os = "windows")]
+                modules::process_memory::sync_main_webview_memory_target(window.app_handle());
                 modules::process_memory::trim_idle_process_memory();
             }
             modules::logger::log_info("[Window] 窗口已关闭到托盘");

@@ -190,7 +190,11 @@
     "providerModelMismatch": "Modelo diferente: solicitado {{requested}}, recebido {{responded}}.",
     "providerSearch": "Buscar fornecedor ou nome da chave",
     "providerEmpty": "Nenhum fornecedor correspondente",
-    "providerClear": "Limpar seleção"
+    "providerClear": "Limpar seleção",
+    "savePromptFailed": "Não foi possível salvar a pergunta personalizada. Tente novamente.",
+    "unpinPrompt": "Desafixar pergunta",
+    "replacePinnedPrompt": "Substituir a pergunta fixada",
+    "pinPrompt": "Fixar pergunta personalizada"
   },
   "common": {
     "collapseAll": "Recolher tudo",
@@ -379,7 +383,9 @@
       "count": "{{count}} contas",
       "exportHint": "Exporta um arquivo JSON que pode ser importado novamente. Ele contém credenciais das contas; guarde-o em segurança. Cancelar o salvamento ou uma falha na exportação não excluirá as contas.",
       "exported": "Contas exportadas.",
-      "confirmTitle": "Remover contas permanentemente?"
+      "confirmTitle": "Remover contas permanentemente?",
+      "allPlans": "Todos os planos",
+      "matchCount": "Exibindo {{visible}} de {{total}}"
     },
     "requestProxy": {
       "value": "Servidor proxy: {{name}}",
@@ -1559,14 +1565,6 @@
       "traeSoloCnAppPath": "Caminho de inicialização do TraeWork CN",
       "reducedMotion": "Reduzir animação",
       "reducedMotionDesc": "Reduz fades, transições de modal, sombras, desfoque e rolagem suave; mantém só o feedback de carregamento essencial",
-      "autoImportFromLocal": "Importar contas locais auto",
-      "autoImportFromLocalDesc": "Ao ativar, varre e importa logins locais; depois, ao trocar no cliente oficial. Pode pedir permissão do chaveiro.",
-      "autoImportFromLocalScanning": "Varrendo contas locais… pode desligar a qualquer momento",
-      "autoImportFromLocalScanDone": "Concluído: {{scanned}} achadas, {{imported}} importadas",
-      "autoImportFromLocalScanEmpty": "Concluído: nenhum login importável",
-      "autoImportFromLocalScanPartial": "Concluído: falhas parciais",
-      "autoImportFromLocalScanFailed": "Falha na varredura: {{error}}",
-      "autoImportFromLocalScanCancelled": "Desligado; a varredura em andamento será ignorada",
       "startupPage": "Página inicial",
       "startupPageDesc": "Página no cold start. “Lembrar última” restaura a página anterior.",
       "startupPageLast": "Lembrar última",
@@ -2798,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Estimativa da cota do ciclo atual",
+        "insufficient": "São necessárias pelo menos 3 leituras consecutivas ao longo de 30 minutos ou mais.",
+        "stale": "O horário de renovação passou ou a última leitura tem pelo menos 5 horas. Atualize a cota da conta.",
+        "unknownReset": "A última leitura não contém o horário de renovação. Estimativa indisponível.",
+        "empty": "A última leitura indicou 0% de saldo. Renovação prevista para {{reset}}.",
+        "flat": "O saldo permaneceu estável. Renovação prevista para {{reset}}.",
+        "resetFirst": "O consumo médio foi de {{rate}} pontos percentuais por hora. Nesse ritmo, o saldo deve durar até a renovação em {{reset}}.",
+        "needsReading": "O horário estimado de esgotamento passou. Atualize a cota para conferir o saldo.",
+        "depletion": "A {{rate}} pontos percentuais por hora, a cota deve acabar em {{time}}, antes da renovação em {{reset}}.",
+        "coverage": "{{samples}} leituras desta conta e deste modelo entre {{from}} e {{to}}."
+      },
       "storage": {
         "title": "Armazenamento do histórico",
         "recordCount": "Registros",
@@ -5298,7 +5308,12 @@
         "maxConcurrentImageRequests": "Solicitações de imagem por conta",
         "maxAccountConcurrency": "Concorrência por conta",
         "accountConcurrencyWait": "Espera (s)",
-        "optionsSaved": "Opções de rota salvas"
+        "optionsSaved": "Opções de rota salvas",
+        "accountConcurrencyLimit": "Limite de concorrência",
+        "accountConcurrencyUnlimited": "Ilimitado",
+        "accountConcurrencyHint": "Substitui a concorrência desta conta (0 para ilimitado, máx. 64). Deixe em branco para herdar o limite global.",
+        "accountConcurrencyInvalid": "Digite um número inteiro de 0 a 64.",
+        "accountConcurrencySaveFailed": "Não foi possível salvar o limite de concorrência da conta."
       },
       "validation": {
         "numberRange": "Digite um número de {{min}} a {{max}}"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "Implantado no Codex: {{count}} modelos",
       "deployFailed": "Falha na implantação: {{error}}",
       "useKey": "Usar chave",
-      "deleteConfirm": "Excluir a chave salva \"{{name}}\"? Esta ação não pode ser desfeita."
+      "deleteConfirm": "Excluir a chave salva \"{{name}}\"? Esta ação não pode ser desfeita.",
+      "addToGeminiCliFailed": "Falha ao adicionar ao Gemini CLI: {{error}}",
+      "geminiCliAdded": "Gemini CLI adicionado",
+      "addToGeminiCli": "Adicionar ao Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "As configurações do serviço escolhido foram carregadas. Confirme antes de adicioná-las ao Claude.",
@@ -8884,7 +8902,7 @@
       "title": "Usar chave de API",
       "family": "Grupo",
       "platform": "Sistema atual",
-      "unsupportedGroup": "O 聚灵 ainda não tem um modelo de configuração para a interface {{family}} do APIKEY.FUN. Você pode configurá-la manualmente em um cliente compatível."
+      "unsupportedGroup": "O 聚灵 ainda não tem um modelo de configuração para a interface {{family}} do JIULING.FUN. Você pode configurá-la manualmente em um cliente compatível."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "Salvo. Aplicado às próximas solicitações."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Uso de sessões",
+      "calibration": "Capacidade da cota"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Escopo do plano",
+        "accountLabel": "Conta",
+        "auto": "Auto (Plano mais ativo)",
+        "all": "Todos os planos",
+        "allAccounts": "Todas as contas do plano",
+        "resolved": "Escopo: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Início personalizado"
+      },
+      "actions": {
+        "toggleMask": "Ocultar e-mails das contas",
+        "mask": "Ocultar e-mails",
+        "unmask": "Mostrar e-mails"
+      },
+      "empty": {
+        "title": "Nenhum histórico de cota registrado ainda",
+        "desc": "Atualize suas contas Antigravity no Juling enquanto usa a IDE para correlacionar quedas de cota com o consumo local de tokens."
+      },
+      "attribution": {
+        "attributed": "O consumo de tokens é atribuído por conta usando intervalos de sessão no desktop.",
+        "localPool": "Os registros locais de tokens são agrupados entre sessões no dispositivo; filtre pelo plano em uso para maior precisão."
+      },
+      "confidence": {
+        "high": "Alta confiança",
+        "medium": "Confiança média",
+        "low": "Amostra baixa",
+        "lowHint": "A queda nesta janela é pequena ({{weeklyDrop}}% semanal / {{h5Drop}}% 5h). O arredondamento inteiro pode ampliar variações até consumir ≥15% da cota semanal."
+      },
+      "era": {
+        "custom": "Janela personalizada",
+        "current": "Ciclo {{index}} (Atual)",
+        "historical": "Ciclo {{index}}",
+        "now": "Agora"
+      },
+      "kpi": {
+        "weeklyPool": "Pool semanal 100% est. / conta",
+        "projectedFrom5h": "Ref. 5h×4: {{usd}}",
+        "h5Pool": "Pool 5h 100% est. / conta",
+        "ratio5hWeekly": "Proporção queda 5h / semanal: {{ratio}}×",
+        "no5hRatio": "Amostra de 5h indisponível",
+        "windowSpend": "Gasto e queda na janela",
+        "dropSummary": "-{{weekly}}% sem. · -{{h5}}% 5h · {{turns}} turnos",
+        "cacheMix": "Acerto de cache e proporção",
+        "mixObserved": "Proporção observada ({{tokens}})",
+        "mixFallback": "Proporção padrão (90% cache / 9% ent. / 1% saí.)"
+      },
+      "sections": {
+        "modelCapacity": "Capacidade equivalente de tokens por modelo",
+        "modelCapacityHint": "Tarifas oficiais temporais ponderadas pela estrutura de cache ativa",
+        "cycleHistory": "Histórico de calibração por ciclo de reinício",
+        "cycleCount": "{{count}} ciclos detectados",
+        "accounts": "Contas e observações de cota",
+        "accountCount": "{{count}} no escopo / {{total}} total"
+      },
+      "columns": {
+        "model": "Modelo",
+        "blendedRate": "Tarifa média $/1M",
+        "weeklyCapacity": "100% semanal / conta",
+        "h5Capacity": "100% 5h / conta",
+        "remainingWeekly": "Restante est. (escopo)",
+        "cycle": "Ciclo",
+        "window": "Janela de tempo",
+        "drops": "Queda sem. / 5h",
+        "geminiSpend": "Gasto API Gemini",
+        "weeklyUsd": "USD semanal 100%",
+        "h5Usd": "USD 5h 100%",
+        "confidence": "Confiança",
+        "account": "Conta",
+        "tier": "Plano",
+        "h5Remaining": "Restante 5h",
+        "weeklyRemaining": "Restante semanal",
+        "resetAt": "Reinício semanal",
+        "windowDrop": "Queda na janela"
+      }
+    },
+    "context": {
+      "requestContext": "Contexto da solicitação",
+      "coverage": "{{reported}} registradas · {{estimated}} estimadas · {{missing}} sem dados",
+      "largestGrowth": "Maior aumento {{total}} na etapa #{{step}}",
+      "growthParts": "Entrada {{input}} · Leitura do cache {{read}} · Gravação no cache {{write}}",
+      "method": "O contexto soma os tokens de entrada e de cache. As mudanças comparam solicitações consecutivas com medições. A divisão entre mensagens, ferramentas e anexos está indisponível.",
+      "unplacedCompactions": "Compactações sem número de etapa {{count}}",
+      "compactionStep": "Compactação do contexto"
+    },
     "tab": "Uso da sessão",
     "subtitle": "Consumo local de tokens das sessões do Antigravity",
     "title": "Uso de Tokens por Sessão (Antigravity)",
@@ -9677,7 +9786,9 @@
       "conversations": "Conversas",
       "turns": "Turnos",
       "coverage": "Cobertura exata",
-      "avgPerDay": "Média / dia ativo"
+      "avgPerDay": "Média / dia ativo",
+      "refCost": "Custo equiv. API",
+      "cacheSavingsHint": "Cache economizou ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} turnos sem métricas brutas da API foram estimados separadamente (nunca somados ao total exato):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "Falha ao carregar uso de tokens: {{error}}",
       "syncFailed": "Falha ao verificar uso de tokens: {{error}}"
+    },
+    "heatmap": {
+      "title": "Mapa de atividade (365 dias)",
+      "activeDays": "{{count}} dias ativos",
+      "peak": "Pico {{date}} ({{tokens}})",
+      "less": "Menos",
+      "more": "Mais"
+    },
+    "rehydrate": {
+      "title": "Hook de reidratação pós-compactação",
+      "enabledBadge": "Ativado",
+      "disabledBadge": "Desativado",
+      "desc": "Reinjeta automaticamente histórico de pedidos, arquivos editados e decisões-chave após a compactação de contexto (CHECKPOINT).",
+      "noPython": "python3 ausente",
+      "enableBtn": "Ativar hook",
+      "disableBtn": "Desativar hook"
+    },
+    "audit": {
+      "title": "Auditoria de contexto e execução",
+      "peakContext": "Pico de contexto por passo",
+      "compactions": "{{count}} compactações",
+      "userPrompts": "Prompts",
+      "toolCalls": "Ferramentas",
+      "fileOps": "Arquivos L/G",
+      "commands": "Comandos",
+      "subagents": "Subagentes"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "Buscar contas {{platform}}...",
       "goAddSourceAccount": "Adicionar no {{platform}}",
       "emptyPoolDesc": "Adicione primeiro uma conta na página {{platform}} para vinculá-la ao T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "Privacidade do T3 Code",
+      "enableAll": "Ativar tudo",
+      "disableAll": "Ativar modo de privacidade",
+      "statusOn": "Ativado",
+      "statusOff": "Desativado",
+      "connection": "Com a telemetria desativada, o celular ainda pode ser pareado e se comunicar com o computador em tempo real.",
+      "launchScope": "A telemetria se aplica à instância padrão iniciada pelo 聚灵.",
+      "restartPending": "Configurações salvas. Reinicie o T3 Code para aplicar as mudanças de telemetria.",
+      "environmentBlocked": "Desativado pela variável de ambiente {{variable}}.",
+      "policyBlocked": "Desativado pela política do sistema.",
+      "linked": "Desativar a análise de uso também desativa o rastreamento de conexões.",
+      "statusPending": "Inativo",
+      "doNotTrack": {
+        "label": "Não rastrear",
+        "description": "DO_NOT_TRACK pausa a análise de uso e o rastreamento de conexões. Suas escolhas continuam salvas."
+      },
+      "analytics": {
+        "label": "Análise de uso",
+        "description": "Envia a versão do app, a plataforma e estatísticas de uso ao T3 Code."
+      },
+      "tracing": {
+        "label": "Rastreamento de conexões",
+        "description": "Envia tempos de conexão e tipos de erro. Também controla as exportações do OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "Notificações do agente",
+        "description": "Envia nomes de projetos e modelos, títulos de conversas e status de tarefas ao T3 Connect. Ao desativar, as Atividades ao Vivo e notificações offline no celular são interrompidas."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Entrada sem cache",
+    "other": "Outros",
+    "tokensByType": "Tokens por tipo"
   }
 }

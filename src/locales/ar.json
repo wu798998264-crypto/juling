@@ -190,7 +190,11 @@
     "providerModelMismatch": "النموذج مختلف: المطلوب {{requested}}، المستلم {{responded}}.",
     "providerSearch": "ابحث عن مزوّد أو اسم مفتاح",
     "providerEmpty": "لا توجد مزوّدات مطابقة",
-    "providerClear": "مسح التحديد"
+    "providerClear": "مسح التحديد",
+    "savePromptFailed": "تعذّر حفظ السؤال المخصص. حاول مرة أخرى.",
+    "unpinPrompt": "إلغاء تثبيت السؤال",
+    "replacePinnedPrompt": "استبدال السؤال المثبت",
+    "pinPrompt": "تثبيت السؤال المخصص"
   },
   "common": {
     "collapseAll": "طي الكل",
@@ -379,7 +383,9 @@
       "count": "{{count}} حسابًا",
       "exportHint": "يُصدّر ملف JSON يمكن استيراده مجددًا ويحتوي على بيانات اعتماد الحسابات؛ احفظه بأمان. لن تُحذف الحسابات عند إلغاء الحفظ أو فشل التصدير.",
       "exported": "تم تصدير الحسابات.",
-      "confirmTitle": "إزالة الحسابات نهائيًا؟"
+      "confirmTitle": "إزالة الحسابات نهائيًا؟",
+      "allPlans": "كل الاشتراكات",
+      "matchCount": "عرض {{visible}} من {{total}}"
     },
     "requestProxy": {
       "value": "الوكيل: {{name}}",
@@ -1606,14 +1612,6 @@
       "traeSoloCnAppPath": "مسار تشغيل TraeWork CN",
       "reducedMotion": "تقليل الحركة",
       "reducedMotionDesc": "يقلل التلاشي وانتقالات النوافذ والظلال والضبابية والتمرير السلس، ويبقي فقط ملاحظات التحميل الضرورية",
-      "autoImportFromLocal": "استيراد الحسابات المحلية تلقائياً",
-      "autoImportFromLocalDesc": "عند التفعيل يُمسح ويُستورد تسجيل الدخول المحلي فوراً، ثم عند تبديل الحساب في العميل الرسمي. قد يُطلب إذن سلسلة المفاتيح.",
-      "autoImportFromLocalScanning": "جارٍ فحص الحسابات المحلية… يمكن الإيقاف في أي وقت",
-      "autoImportFromLocalScanDone": "اكتمل: عُثر على {{scanned}}، استُورد {{imported}}",
-      "autoImportFromLocalScanEmpty": "اكتمل: لا يوجد تسجيل دخول للاستيراد",
-      "autoImportFromLocalScanPartial": "اكتمل: فشل جزئي؛ يمكن الاستيراد يدوياً",
-      "autoImportFromLocalScanFailed": "فشل الفحص: {{error}}",
-      "autoImportFromLocalScanCancelled": "تم الإيقاف؛ سيتم تجاهل الفحص الجاري",
       "startupPage": "صفحة البدء",
       "startupPageDesc": "الصفحة عند التشغيل البارد. «تذكر الأخيرة» يستعيد الصفحة السابقة.",
       "startupPageLast": "تذكر الأخيرة",
@@ -2845,6 +2843,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "تقدير الحصة للدورة الحالية",
+        "insufficient": "يلزم توفر 3 قراءات متتالية على الأقل تغطي مدة لا تقل عن 30 دقيقة.",
+        "stale": "حان موعد إعادة الضبط أو مضت 5 ساعات على الأقل منذ آخر قراءة. حدّث حصة الحساب.",
+        "unknownReset": "وقت إعادة الضبط غير متوفر في آخر قراءة، لذا يتعذر تقدير الحصة لهذه الدورة.",
+        "empty": "أظهرت آخر قراءة أن المتبقي 0٪. موعد إعادة الضبط المتوقع {{reset}}.",
+        "flat": "بقي الرصيد ثابتًا خلال فترة القياس. موعد إعادة الضبط المتوقع {{reset}}.",
+        "resetFirst": "بلغ متوسط الاستهلاك {{rate}} نقطة مئوية في الساعة. بهذا المعدل يُتوقع أن تكفي الحصة حتى موعد إعادة الضبط في {{reset}}.",
+        "needsReading": "انقضى الوقت المتوقع لنفاد الحصة. حدّث الحصة للتحقق من الرصيد الفعلي.",
+        "depletion": "بمعدل {{rate}} نقطة مئوية في الساعة، يُتوقع نفاد الحصة في {{time}} قبل إعادة الضبط في {{reset}}.",
+        "coverage": "يستند التقدير إلى {{samples}} قراءات لهذا الحساب والنموذج من {{from}} إلى {{to}}."
+      },
       "storage": {
         "title": "تخزين السجل",
         "recordCount": "عدد السجلات",
@@ -5345,7 +5355,12 @@
         "maxConcurrentImageRequests": "طلبات الصور لكل حساب",
         "maxAccountConcurrency": "تزامن الحساب",
         "accountConcurrencyWait": "انتظار التزامن (ث)",
-        "optionsSaved": "تم حفظ خيارات التوجيه"
+        "optionsSaved": "تم حفظ خيارات التوجيه",
+        "accountConcurrencyLimit": "حد التزامن",
+        "accountConcurrencyUnlimited": "غير محدود",
+        "accountConcurrencyHint": "يُخصص حد التزامن لهذا الحساب (0 يعني غير محدود، والحد الأقصى 64). اتركه فارغًا لاستخدام الحد العام.",
+        "accountConcurrencyInvalid": "أدخل عددًا صحيحًا من 0 إلى 64.",
+        "accountConcurrencySaveFailed": "تعذر حفظ حد التزامن للحساب."
       },
       "validation": {
         "numberRange": "أدخل رقما بين {{min}} و {{max}}"
@@ -8862,7 +8877,10 @@
       "deploySuccess": "تم النشر إلى Codex: {{count}} طراز",
       "deployFailed": "فشل النشر: {{error}}",
       "useKey": "استخدام المفتاح",
-      "deleteConfirm": "هل تريد حذف المفتاح المحفوظ \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء."
+      "deleteConfirm": "هل تريد حذف المفتاح المحفوظ \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+      "addToGeminiCliFailed": "فشل الإضافة إلى Gemini CLI: {{error}}",
+      "geminiCliAdded": "تمت إضافة Gemini CLI",
+      "addToGeminiCli": "إضافة إلى Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "تم تحميل إعدادات الخدمة التي اخترتها. أكدها قبل إضافتها إلى Claude.",
@@ -8884,7 +8902,7 @@
       "title": "استخدام مفتاح API",
       "family": "المجموعة",
       "platform": "النظام الحالي",
-      "unsupportedGroup": "لا يتوفر في 聚灵 حاليًا قالب إعداد للعميل يدعم واجهة APIKEY.FUN ‏{{family}}. يمكنك الإعداد يدويًا في عميل يدعم هذه الواجهة."
+      "unsupportedGroup": "لا يتوفر في 聚灵 حاليًا قالب إعداد للعميل يدعم واجهة JIULING.FUN ‏{{family}}. يمكنك الإعداد يدويًا في عميل يدعم هذه الواجهة."
     }
   },
   "grok": {
@@ -9599,6 +9617,97 @@
     "saved": "تم الحفظ. تُطبّق الإعدادات على الطلبات الجديدة."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "استخدام الجلسات",
+      "calibration": "سعة الحصة"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "نطاق الفئة",
+        "accountLabel": "الحساب",
+        "auto": "تلقائي (الفئة الأكثر نشاطاً)",
+        "all": "جميع الفئات",
+        "allAccounts": "جميع حسابات الفئة",
+        "resolved": "النطاق: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "بداية مخصصة"
+      },
+      "actions": {
+        "toggleMask": "إخفاء رسائل البريد للحسابات",
+        "mask": "إخفاء البريد",
+        "unmask": "إظهار البريد"
+      },
+      "empty": {
+        "title": "لا يوجد سجل لمراقبة الحصص بعد",
+        "desc": "قم بتحديث حسابات Antigravity في Juling أثناء استخدام المحرر لربط استهلاك الحصة باستهلاك الرموز المحلي."
+      },
+      "attribution": {
+        "attributed": "تم نسب استهلاك الرموز لكل حساب بناءً على فترات جلسات سطح المكتب.",
+        "localPool": "يتم تجميع سجلات الرموز المحلية عبر جلسات هذا الجهاز؛ قم بالتصفية للفئة النشطة للحصول على أعلى دقة."
+      },
+      "confidence": {
+        "high": "موثوقية عالية",
+        "medium": "موثوقية متوسطة",
+        "low": "عينة منخفضة",
+        "lowHint": "الانخفاض في هذه النافذة صغير ({{weeklyDrop}}% أسبوعياً / {{h5Drop}}% لـ 5 ساعات). قد يضخم التقريب الصحيح التباين حتى استهلاك ≥15%."
+      },
+      "era": {
+        "custom": "نافذة مخصصة",
+        "current": "الدورة {{index}} (الحالية)",
+        "historical": "الدورة {{index}}",
+        "now": "الآن"
+      },
+      "kpi": {
+        "weeklyPool": "القيمة التقديرية 100% أسبوعياً / حساب",
+        "projectedFrom5h": "مرجع 5س×4: {{usd}}",
+        "h5Pool": "القيمة التقديرية 100% لـ 5 ساعات / حساب",
+        "ratio5hWeekly": "نسبة استهلاك 5س / أسبوعي: {{ratio}}×",
+        "no5hRatio": "عينة 5 ساعات غير متاحة",
+        "windowSpend": "الإنفاق وانخفاض الحصة",
+        "dropSummary": "-{{weekly}}% أسبوعي · -{{h5}}% 5س · {{turns}} جولة",
+        "cacheMix": "معدل إصابة الذاكرة المؤقتة",
+        "mixObserved": "النسبة المرصودة ({{tokens}})",
+        "mixFallback": "نسبة مرجعية (90% تخزين مؤقت / 9% إدخال / 1% إخراج)"
+      },
+      "sections": {
+        "modelCapacity": "السعة المكافئة للرموز حسب النموذج",
+        "modelCapacityHint": "الأسعار الرسمية الزمنية المرجحة ببنية التخزين المؤقت النشطة",
+        "cycleHistory": "سجل معايرة دورات إعادة التعيين",
+        "cycleCount": "{{count}} دورات مكتشفة",
+        "accounts": "الحسابات وملاحظات الحصة",
+        "accountCount": "{{count}} ضمن النطاق / {{total}} إجمالي"
+      },
+      "columns": {
+        "model": "النموذج",
+        "blendedRate": "السعر المرجح $/1M",
+        "weeklyCapacity": "100% أسبوعي / حساب",
+        "h5Capacity": "100% 5س / حساب",
+        "remainingWeekly": "المتبقي التقديري (النطاق)",
+        "cycle": "الدورة",
+        "window": "النافذة الزمنية",
+        "drops": "انخفاض أسبوعي / 5س",
+        "geminiSpend": "إنفاق Gemini API",
+        "weeklyUsd": "100% أسبوعي دولار",
+        "h5Usd": "100% 5س دولار",
+        "confidence": "الموثوقية",
+        "account": "الحساب",
+        "tier": "الفئة",
+        "h5Remaining": "المتبقي 5س",
+        "weeklyRemaining": "المتبقي أسبوعياً",
+        "resetAt": "إعادة التعيين الأسبوعية",
+        "windowDrop": "انخفاض النافذة"
+      }
+    },
+    "context": {
+      "requestContext": "سياق الطلب",
+      "coverage": "مسجّل {{reported}} · تقديري {{estimated}} · غير متاح {{missing}}",
+      "largestGrowth": "أكبر زيادة {{total}} في الخطوة #{{step}}",
+      "growthParts": "إدخال {{input}} · قراءة ذاكرة مؤقتة {{read}} · كتابة ذاكرة مؤقتة {{write}}",
+      "method": "يجمع سياق الطلب رموز الإدخال والذاكرة المؤقتة. تُحسب التغيرات بين الطلبات المتتالية ذات القياسات المسجّلة. لا تتوفر حصص الرسائل والأدوات والمرفقات.",
+      "unplacedCompactions": "عمليات ضغط بلا رقم خطوة {{count}}",
+      "compactionStep": "ضغط السياق"
+    },
     "tab": "استهلاك الجلسات",
     "subtitle": "استهلاك الرموز المحلي من جلسات Antigravity",
     "title": "استهلاك رموز جلسات Antigravity",
@@ -9677,7 +9786,9 @@
       "conversations": "المحادثات",
       "turns": "الأدوار",
       "coverage": "التغطية الدقيقة",
-      "avgPerDay": "المتوسط / يوم نشط"
+      "avgPerDay": "المتوسط / يوم نشط",
+      "refCost": "التكلفة المكافئة لـ API",
+      "cacheSavingsHint": "وفّر التخزين المؤقت ~{{savings}}"
     },
     "estimated": {
       "notice": "تم تقدير {{turns}} دور يفتقر لبيانات API الخام بشكل منفصل (لا يُضاف للإجمالي الدقيق):"
@@ -9716,6 +9827,32 @@
     "errors": {
       "loadFailed": "تعذر تحميل إحصاءات الرموز: {{error}}",
       "syncFailed": "فشل فحص استهلاك الرموز: {{error}}"
+    },
+    "heatmap": {
+      "title": "خريطة النشاط لـ 365 يوماً",
+      "activeDays": "{{count}} يوم نشط",
+      "peak": "الذروة {{date}} ({{tokens}})",
+      "less": "أقل",
+      "more": "أكثر"
+    },
+    "rehydrate": {
+      "title": "خطاف استعادة الذاكرة بعد الضغط",
+      "enabledBadge": "مفعّل",
+      "disabledBadge": "معطّل",
+      "desc": "يعيد حقن التسلسل الزمني للطلبات والملفات المعدلة والقرارات الرئيسية تلقائياً بعد ضغط السياق (CHECKPOINT).",
+      "noPython": "python3 غير موجود",
+      "enableBtn": "تفعيل الخطاف",
+      "disableBtn": "تعطيل الخطاف"
+    },
+    "audit": {
+      "title": "تدقيق السياق وتنفيذ الأدوات",
+      "peakContext": "ذروة سياق الخطوة",
+      "compactions": "{{count}} عمليات ضغط",
+      "userPrompts": "طلبات المستخدم",
+      "toolCalls": "استدعاء الأدوات",
+      "fileOps": "ملفات ق/ك",
+      "commands": "الأوامر",
+      "subagents": "الوكلاء الفرعيون"
     }
   },
   "t3code": {
@@ -9906,6 +10043,41 @@
       "searchAccountsPlaceholder": "ابحث في حسابات {{platform}}...",
       "goAddSourceAccount": "إضافة في {{platform}}",
       "emptyPoolDesc": "أضف حسابًا متاحًا في صفحة {{platform}} أولاً ثم قم بتبديله إلى T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "خصوصية T3 Code",
+      "enableAll": "تشغيل الكل",
+      "disableAll": "تفعيل وضع الخصوصية",
+      "statusOn": "قيد التشغيل",
+      "statusOff": "متوقف",
+      "connection": "يمكن للهاتف الاقتران والتواصل الفوري مع الكمبيوتر بعد إيقاف بيانات القياس عن بُعد.",
+      "launchScope": "تسري إعدادات القياس عن بُعد على النسخة الافتراضية المشغّلة من 聚灵.",
+      "restartPending": "حُفظت الإعدادات. أعد تشغيل T3 Code لتطبيقها.",
+      "environmentBlocked": "أوقفه متغير البيئة {{variable}}.",
+      "policyBlocked": "أوقفته سياسة النظام.",
+      "linked": "إيقاف تحليلات الاستخدام يوقف تتبّع الاتصال أيضًا.",
+      "statusPending": "غير مطبّق",
+      "doNotTrack": {
+        "label": "عدم التتبع",
+        "description": "يوقف DO_NOT_TRACK تحليلات الاستخدام وتتبع الاتصال مؤقتًا. تبقى اختياراتك محفوظة."
+      },
+      "analytics": {
+        "label": "تحليلات الاستخدام",
+        "description": "يرسل إصدار التطبيق والمنصة وإحصاءات الاستخدام إلى T3 Code."
+      },
+      "tracing": {
+        "label": "تتبّع اتصال سطح المكتب",
+        "description": "يرسل مدد الاتصال وأنواع الأخطاء. يتحكم هذا الخيار أيضًا في تصدير OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "إشعارات نشاط الوكيل",
+        "description": "يرسل أسماء المشاريع وعناوين المحادثات وأسماء النماذج وحالة المهام إلى T3 Connect. يوقف تعطيله الأنشطة المباشرة وإشعارات الهاتف في وضع عدم الاتصال."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "إدخال غير مخبأ",
+    "other": "أخرى",
+    "tokensByType": "الرموز حسب النوع"
   }
 }

@@ -30,6 +30,7 @@ test("the quota page queries its selected account, date and minute interval and 
       jobs.push({ args, result });
       return result.promise;
     } },
+    "../../hooks/useLocalCalendarRollover": { useLocalCalendarRollover() {} },
     "react-i18next": { useTranslation: () => ({
       t: (key: string) => key.split(".").reduce<unknown>((value, part) =>
         (value as Record<string, unknown> | undefined)?.[part], zhCN) ?? key,
