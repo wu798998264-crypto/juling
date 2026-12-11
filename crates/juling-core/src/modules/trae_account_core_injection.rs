@@ -522,48 +522,20 @@ fn ensure_entitlement_raw_for_inject(account: &TraeAccount) -> Option<Value> {
     account.trae_entitlement_raw.clone()
 }
 
-fn read_local_trae_auth_from_storage_path(
-    storage_path: &Path,
-) -> Result<Option<TraeImportPayload>, String> {
-    if !storage_path.exists() {
-        return Ok(None);
-    }
-    let storage_root = read_storage_json(storage_path)?;
-    let payload = payload_from_storage_root(&storage_root)?;
-    Ok(Some(payload))
-}
-
 pub fn read_local_trae_auth() -> Result<Option<TraeImportPayload>, String> {
     read_local_trae_auth_for_platform(TraePlatformKind::Trae)
 }
 
-pub fn read_local_trae_auth_for_platform(
-    platform: TraePlatformKind,
-) -> Result<Option<TraeImportPayload>, String> {
-    let storage_path = get_default_trae_storage_path_for_platform(platform)?;
-    read_local_trae_auth_from_storage_path(&storage_path)
+pub fn read_local_trae_auth_for_platform(platform: TraePlatformKind) -> Result<Option<TraeImportPayload>, String> {
+    Err(format!("请通过 {} 官方登录或选择导出的账号文件。", platform.display_name()))
+}
+
+pub fn import_from_local_for_platform(platform: TraePlatformKind) -> Result<Option<TraeAccount>, String> {
+    Err(format!("请通过 {} 官方登录或选择账号导出文件。", platform.display_name()))
 }
 
 pub fn import_from_local() -> Result<Option<TraeAccount>, String> {
     import_from_local_for_platform(TraePlatformKind::Trae)
-}
-
-pub fn import_from_local_for_platform(
-    platform: TraePlatformKind,
-) -> Result<Option<TraeAccount>, String> {
-    let mut payload = match read_local_trae_auth_for_platform(platform)? {
-        Some(payload) => payload,
-        None => return Ok(None),
-    };
-    attach_platform_metadata_to_payload(&mut payload, platform);
-    let account = upsert_account(payload)?;
-    logger::log_info(&format!(
-        "[Trae Account] 本地导入成功: platform={}, id={}, email={}",
-        platform.provider_key(),
-        account.id,
-        account.email
-    ));
-    Ok(Some(account))
 }
 
 pub(crate) fn resolve_current_account_id_for_platform(

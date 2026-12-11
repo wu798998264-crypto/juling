@@ -12,7 +12,7 @@ use tokio::sync::Notify;
 use crate::modules::{
     codebuddy_account, codebuddy_cn_account, codex_account, config, cursor_account,
     github_copilot_account, grok_account, kiro_account, kiro_instance, logger,
-    minimax_code_account, process, trae_account, workbuddy_account,
+    minimax_code_account, trae_account, workbuddy_account,
 };
 
 const TOKEN_KEEPER_TICK_SECONDS: u64 = 60;
@@ -874,32 +874,6 @@ async fn refresh_due_trae_accounts() -> bool {
                     clear_attempt_backoff(&key);
                     mark_trae_strict_check_done(updated.id.as_str());
                     refreshed_any = true;
-                    // Never inject while this account is live in a Trae process; inject itself
-                    // also refuses live storage, but skip early for clearer logs.
-                    if current_id.as_deref() == Some(updated.id.as_str()) {
-                        if protection_map.contains_key(updated.id.as_str()) {
-                            logger::log_info(&format!(
-                                "[TokenKeeper][Trae] 账号受运行中保护，跳过本地回写: account_id={}",
-                                updated.id
-                            ));
-                        } else {
-                            let platform = trae_account::resolve_account_platform_kind(&updated);
-                            if process::is_trae_running_for_platform(platform) {
-                                logger::log_info(&format!(
-                                    "[TokenKeeper][Trae] {} 运行中，跳过当前账号本地回写: account_id={}",
-                                    platform.display_name(),
-                                    updated.id
-                                ));
-                            } else if let Err(err) =
-                                trae_account::inject_to_trae_for_platform(platform, &updated.id)
-                            {
-                                logger::log_warn(&format!(
-                                    "[TokenKeeper][Trae] 当前本地登录回写失败: account_id={}, error={}",
-                                    updated.id, err
-                                ));
-                            }
-                        }
-                    }
                     logger::log_info(&format!(
                         "[TokenKeeper][Trae] Token 保活成功: account_id={}, email={}",
                         updated.id, updated.email

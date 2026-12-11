@@ -32,6 +32,7 @@ import {
   SingleSelectDropdown,
   type SingleSelectOption,
 } from '../components/SingleSelectDropdown';
+import { AntigravityQuotaCalibration } from '../components/antigravity/AntigravityQuotaCalibration';
 import { AntigravityUsageTrend } from '../components/antigravity/AntigravityUsageTrend';
 import {
   AntigravityActivityHeatmap,
@@ -121,6 +122,7 @@ export function AntigravityTokenUsagePage({
   const lang = i18n.resolvedLanguage || i18n.language || 'en';
 
   const [range, setRange] = useAntigravityUsageRange();
+  const [activeTab, setActiveTab] = useState<'usage' | 'calibration'>('usage');
   const [granularity, setGranularity] = useState<TimeGranularity>('day');
   const [kindFilter, setKindFilter] = useState<string>('');
   const [modelFilter, setModelFilter] = useState<string>('');
@@ -561,17 +563,44 @@ export function AntigravityTokenUsagePage({
               )}
             </p>
           </div>
-          {onNavigate ? (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => onNavigate('overview')}
-            >
-              {t('antigravityTokenUsage.actions.backToAccounts', 'Back to Accounts')}
-            </button>
-          ) : null}
+          <div className="ag-token-usage__intro-actions">
+            <div className="usage-editorial-segmented" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'usage'}
+                className={`usage-editorial-segmented__btn ${
+                  activeTab === 'usage' ? 'is-active' : ''
+                }`}
+                onClick={() => setActiveTab('usage')}
+              >
+                {t('antigravityTokenUsage.tabs.usage', 'Session Usage')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'calibration'}
+                className={`usage-editorial-segmented__btn ${
+                  activeTab === 'calibration' ? 'is-active' : ''
+                }`}
+                onClick={() => setActiveTab('calibration')}
+              >
+                {t('antigravityTokenUsage.tabs.calibration', 'Quota Capacity')}
+              </button>
+            </div>
+            {onNavigate ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => onNavigate('overview')}
+              >
+                {t('antigravityTokenUsage.actions.backToAccounts', 'Back to Accounts')}
+              </button>
+            ) : null}
+          </div>
         </div>
 
+        {activeTab === 'calibration' ? <AntigravityQuotaCalibration /> : <>
         {settings ? (
           <div className="ag-token-usage__dir-bar">
             <span className="ag-token-usage__dir-path">
@@ -1699,6 +1728,7 @@ export function AntigravityTokenUsagePage({
             </section>
           </>
         )}
+        </>}
       </div>
 
       {selectedConvId

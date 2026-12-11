@@ -15,7 +15,7 @@ mod tests {
 
     #[test]
     fn manual_import_bound_instance_requires_official_login() {
-        for client in ["WorkBuddy", "WorkBuddy 国际版", "CodeBuddy", "CodeBuddy CN", "VS Code（GitHub Copilot）", "Windsurf", "Qoder"] {
+        for client in ["WorkBuddy", "WorkBuddy 国际版", "CodeBuddy", "CodeBuddy CN", "VS Code（GitHub Copilot）", "Windsurf", "Qoder", "Trae", "Trae CN"] {
             assert_eq!(check_binding(client, Some("selected")), Err(message(client)));
             assert!(check_binding(client, None).is_ok());
             assert!(check_binding(client, Some(" ")).is_ok());
