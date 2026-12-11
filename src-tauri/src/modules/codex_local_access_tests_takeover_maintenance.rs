@@ -307,10 +307,7 @@ async fn passive_takeover_preserves_user_selection_and_settings() {
         doc["model_providers"]["codex_local_access"]["experimental_bearer_token"].as_str(),
         Some("rotated-test-key")
     );
-    let auth: Value =
-        serde_json::from_str(&fs::read_to_string(profile.join(CODEX_PROFILE_AUTH_FILE)).unwrap())
-            .unwrap();
-    assert_eq!(auth["OPENAI_API_KEY"].as_str(), Some("rotated-test-key"));
+    assert!(!profile.join(CODEX_PROFILE_AUTH_FILE).exists());
     // An unchanged reconciliation must not invalidate an official cache.
     fs::write(profile.join(CODEX_MODEL_CACHE_FILE), "cache sentinel").unwrap();
     super::maintain_local_access_profile(&profile, &collection).unwrap();

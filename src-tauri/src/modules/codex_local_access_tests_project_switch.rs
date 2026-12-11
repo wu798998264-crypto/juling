@@ -330,7 +330,7 @@ async fn project_switch_publishes_relay_catalog_without_inherited_alias_conflict
         let config = crate::modules::codex_config_format::load_codex_config_doc(&config_path).unwrap();
         assert_eq!(config["model"].as_str(), Some("gpt-5.5"));
         let gateway = config["model_providers"]["codex_local_access"]["base_url"].as_str().unwrap();
-        let auth: Value = serde_json::from_slice(&fs::read(profile.join(CODEX_PROFILE_AUTH_FILE)).unwrap()).unwrap();
+        let bearer = config["model_providers"]["codex_local_access"]["experimental_bearer_token"].as_str().unwrap();
         let client = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(5)).build().unwrap();
         for (model, upstream_model) in [
             ("gpt-6-astra", "gpt-6-astra"),
@@ -341,7 +341,7 @@ async fn project_switch_publishes_relay_catalog_without_inherited_alias_conflict
             ("qwen3-coder", "qwen3-coder"),
         ] {
             let response = client.post(format!("{gateway}/responses"))
-                .bearer_auth(auth["OPENAI_API_KEY"].as_str().unwrap())
+                .bearer_auth(bearer)
                 .json(&json!({"model": model, "input": "fixture"}))
                 .send().await.unwrap();
             let status = response.status();
@@ -564,9 +564,6 @@ async fn project_switch_responses_gateway_repairs_receipts_for_legacy_provider_w
         account.api_instance_access_mode = Some("gateway".into());
         codex_account::save_account(&account).unwrap();
         super::ensure_provider_gateway_for_dir(&profile, &account.id).await.unwrap();
-        let auth: Value = serde_json::from_str(
-            &fs::read_to_string(profile.join(CODEX_PROFILE_AUTH_FILE)).unwrap(),
-        ).unwrap();
         let config = crate::modules::codex_config_format::read_codex_config_doc_from_str(
             &fs::read_to_string(profile.join(CODEX_PROFILE_CONFIG_FILE)).unwrap(),
         ).unwrap();
@@ -574,7 +571,7 @@ async fn project_switch_responses_gateway_repairs_receipts_for_legacy_provider_w
         let base_url = config["model_providers"]["codex_local_access"]["base_url"].as_str().unwrap();
         let result = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(5))
             .build().unwrap().post(format!("{base_url}/responses"))
-            .bearer_auth(auth["OPENAI_API_KEY"].as_str().unwrap())
+            .bearer_auth(config["model_providers"]["codex_local_access"]["experimental_bearer_token"].as_str().unwrap())
             .json(&json!({"model":"vendor/model-without-catalog","input":[
                 {"role":"user","content":"Continue the conversation"},
                 {"type":"function_call_output","namespace":"agent","name":"codex_apps_open_page",

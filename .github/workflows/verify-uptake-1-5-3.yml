@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suite in manual_import_gateway_takeover provider_gateway_publish_failure mixed_model_activation_snapshot mixed_model_gateway_restore mixed_model_profile_detection takeover_backup_restore_restores_auth passive_takeover_marker_failure; do
+          for suite in manual_import_gateway_takeover provider_gateway_publish_failure mixed_model_activation_snapshot mixed_model_gateway_restore mixed_model_profile_detection takeover_backup_restore_restores_auth passive_takeover_marker_failure native_profiles_failed_publish passive_takeover_preserves_user_selection mixed_realtime_takeover_preserves_bound_oauth explicit_routing_sync_repairs_owned_oauth explicit_websocket_sync_updates_only local_access_profile_attachment_accepts_bound_oauth project_switch_publishes_relay_catalog project_switch_responses_gateway_repairs_receipts local_history_excludes_unreleased antigravity_wakeup_weekly_reset_uses_explicit_windows; do
             cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
             grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
           done

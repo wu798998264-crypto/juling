@@ -189,9 +189,7 @@ fn sync_owned_oauth_profile_websockets(
         .and_then(|item| item.as_str())
         .map(str::trim)
         != Some(collection.api_key.trim())
-        || !read_legacy_takeover_auth(profile_dir, false)?
-            .as_deref()
-            .is_some_and(is_codex_oauth_auth_text)
+        || provider.get("requires_openai_auth").and_then(|item| item.as_bool()) != Some(true)
     {
         return Ok(());
     }

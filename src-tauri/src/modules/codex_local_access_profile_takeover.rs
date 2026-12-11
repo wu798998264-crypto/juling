@@ -336,31 +336,25 @@ fn inspect_local_access_profile_attachment(
         error: None,
     };
 
-    let auth_text = match read_legacy_takeover_auth(profile_dir, false) {
-        Ok(content) => content,
-        Err(error) => {
-            attachment.error = Some(error);
-            None
-        }
-    };
-    let uses_bound_oauth_auth = auth_text
-        .as_deref()
-        .is_some_and(|text| has_bound_oauth && is_codex_oauth_auth_text(text));
-    attachment.auth_attached = auth_text.as_deref().is_some_and(|text| {
-        uses_bound_oauth_auth || is_codex_local_access_auth_text(text, expected_api_key)
-    });
-
     match crate::modules::codex_config_format::load_codex_config_doc(&profile_config_path(profile_dir))
-        .map(|mut doc| crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc))
+        .map(|mut doc| {
+            let uses_bound_oauth = has_bound_oauth && doc.get("model_providers")
+                .and_then(|providers| providers.get(CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID))
+                .and_then(|provider| provider.get("requires_openai_auth"))
+                .and_then(|item| item.as_bool()) == Some(true);
+            (crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc), uses_bound_oauth)
+        })
     {
-        Ok(config_text) if !config_text.trim().is_empty() => match inspect_local_access_profile_config(
+        Ok((config_text, uses_bound_oauth)) if !config_text.trim().is_empty() => match inspect_local_access_profile_config(
             &config_text,
             &expected_base_url,
             expected_api_key,
-            uses_bound_oauth_auth,
+            uses_bound_oauth,
         ) {
             Ok(inspection) => {
                 attachment.config_attached = inspection.config_attached;
+                attachment.auth_attached = inspection.config_attached && uses_bound_oauth
+                    && profile_auth_path(profile_dir).is_file();
                 attachment.model_provider = inspection.model_provider;
                 attachment.base_url = inspection.base_url;
                 if !inspection.token_matched && attachment.config_attached {
