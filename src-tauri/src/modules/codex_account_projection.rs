@@ -936,7 +936,7 @@ fn write_api_key_provider_override_to_config_toml(
 }
 
 /// 按账号当前模型目录刷新 profile 上的 provider 生图 header（有则写、无则清）。
-fn refresh_api_key_provider_projection_in_dir(
+pub(super) fn refresh_api_key_provider_projection_in_dir(
     base_dir: &Path,
     account: &CodexAccount,
 ) -> Result<(), String> {

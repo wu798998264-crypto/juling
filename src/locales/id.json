@@ -2843,6 +2843,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Perkiraan kuota siklus saat ini",
+        "insufficient": "Diperlukan setidaknya 3 pembacaan berurutan dalam rentang minimal 30 menit.",
+        "stale": "Waktu reset telah lewat atau pembacaan terakhir sudah berusia setidaknya 5 jam. Segarkan kuota akun.",
+        "unknownReset": "Pembacaan terakhir tidak memiliki waktu reset. Perkiraan tidak tersedia.",
+        "empty": "Pembacaan terakhir menunjukkan sisa 0%. Perkiraan waktu reset adalah {{reset}}.",
+        "flat": "Sisa kuota tetap selama pengamatan. Perkiraan waktu reset adalah {{reset}}.",
+        "resetFirst": "Konsumsi rata-rata {{rate}} poin persentase per jam. Dengan laju ini kuota diperkirakan cukup hingga reset pada {{reset}}.",
+        "needsReading": "Perkiraan waktu habis telah lewat. Segarkan kuota untuk memeriksa sisanya.",
+        "depletion": "Dengan konsumsi {{rate}} poin persentase per jam, kuota diperkirakan habis pada {{time}}, sebelum reset pada {{reset}}.",
+        "coverage": "Berdasarkan {{samples}} pembacaan akun dan model ini dari {{from}} hingga {{to}}."
+      },
       "storage": {
         "title": "Penyimpanan riwayat",
         "recordCount": "Jumlah catatan",

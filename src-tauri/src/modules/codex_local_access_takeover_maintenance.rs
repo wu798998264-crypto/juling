@@ -189,7 +189,7 @@ fn sync_owned_oauth_profile_websockets(
         .and_then(|item| item.as_str())
         .map(str::trim)
         != Some(collection.api_key.trim())
-        || !read_optional_profile_file(&profile_auth_path(profile_dir))?
+        || !read_legacy_takeover_auth(profile_dir, false)?
             .as_deref()
             .is_some_and(is_codex_oauth_auth_text)
     {
@@ -368,12 +368,14 @@ fn maintain_local_access_profile(
     let config = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     let original_config =
         std::fs::read_to_string(&config_path).map_err(|error| error.to_string())?;
-    let auth_path = profile_auth_path(profile_dir);
-    let original_auth = read_optional_profile_file(&auth_path)?;
+    let original_auth = if old_key == collection.api_key {
+        None
+    } else {
+        read_legacy_takeover_auth(profile_dir, false)?
+    };
     let updated_auth = original_auth
         .as_deref()
         .filter(|text| is_exact_codex_local_access_auth_text(text, &old_key))
-        .filter(|_| old_key != collection.api_key)
         .map(|text| {
             let mut auth: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
             auth["OPENAI_API_KEY"] = json!(collection.api_key);
@@ -422,7 +424,11 @@ fn persist_takeover_connection(
     })();
     if let Err(error) = result {
         let config_rollback = write_optional_profile_file(&config_path, Some(original_config));
-        let auth_rollback = write_optional_profile_file(&auth_path, original_auth);
+        let auth_rollback = if updated_auth.is_some() {
+            write_optional_profile_file(&auth_path, original_auth)
+        } else {
+            Ok(())
+        };
         let ownership_rollback =
             write_optional_profile_file(&ownership_path, original_ownership.as_deref());
         return Err(format!("API profile maintenance failed: {error}; config rollback={config_rollback:?}; auth rollback={auth_rollback:?}; ownership rollback={ownership_rollback:?}"));

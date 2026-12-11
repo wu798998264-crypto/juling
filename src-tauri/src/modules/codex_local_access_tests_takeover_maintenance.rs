@@ -488,6 +488,7 @@ async fn passive_takeover_disable_does_not_restore_over_user_auth() {
     let user_auth = "{\"auth_mode\":\"apikey\",\"OPENAI_API_KEY\":\"user-new-key\"}";
     fs::write(profile.join(CODEX_PROFILE_AUTH_FILE), user_auth).unwrap();
     let backup = CodexLocalAccessProfileTakeoverBackup {
+        config_only: false,
         profile_dir: profile.to_string_lossy().to_string(),
         auth_json: Some("{\"OPENAI_API_KEY\":\"old-key\"}".into()),
         config_toml: Some("model_provider = \"old-provider\"\n".into()),
@@ -553,6 +554,7 @@ async fn passive_takeover_restores_owned_oauth_without_replaying_old_refresh_tok
         .unwrap();
         codex_account::write_account_bundle_to_dir(&profile, &original).unwrap();
         let backup = CodexLocalAccessProfileTakeoverBackup {
+            config_only: false,
             profile_dir: profile.to_string_lossy().to_string(),
             auth_json: Some(fs::read_to_string(profile.join(CODEX_PROFILE_AUTH_FILE)).unwrap()),
             config_toml: Some(fs::read_to_string(profile.join(CODEX_PROFILE_CONFIG_FILE)).unwrap()),
@@ -933,6 +935,7 @@ async fn realtime_recorded_stale_disable_cleans_and_restores_only_owned_voice() 
             }
             if restore {
                 let backup = CodexLocalAccessProfileTakeoverBackup {
+                    config_only: false,
                     profile_dir: profile.to_string_lossy().to_string(),
                     auth_json: None,
                     config_toml: Some(

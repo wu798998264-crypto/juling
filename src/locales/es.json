@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Estimación de cuota del ciclo actual",
+        "insufficient": "Se necesitan al menos 3 lecturas consecutivas que abarquen 30 minutos.",
+        "stale": "Ya llegó la hora de reinicio o la última lectura tiene al menos 5 horas. Actualiza la cuota.",
+        "unknownReset": "La última lectura no indica cuándo se reinicia la cuota. No se puede calcular la estimación.",
+        "empty": "La última lectura mostró un 0 % disponible. Reinicio previsto el {{reset}}.",
+        "flat": "El saldo se mantuvo estable. Reinicio previsto el {{reset}}.",
+        "resetFirst": "El consumo medio fue de {{rate}} puntos porcentuales por hora. A este ritmo, el saldo debería durar hasta el reinicio del {{reset}}.",
+        "needsReading": "Ha pasado la hora estimada de agotamiento. Actualiza la cuota para comprobar el saldo.",
+        "depletion": "A {{rate}} puntos porcentuales por hora, la cuota se agotaría el {{time}}, antes del reinicio del {{reset}}.",
+        "coverage": "{{samples}} lecturas de esta cuenta y modelo entre {{from}} y {{to}}."
+      },
       "storage": {
         "title": "Almacenamiento del historial",
         "recordCount": "Registros",

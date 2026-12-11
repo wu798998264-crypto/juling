@@ -10,6 +10,9 @@
 
 ## [1.5.10] - 2026-12-10
 
+- Antigravity 的「额度历史」可查看所选账号与模型的消耗速度和预计耗尽时间。估算只使用同一重置周期的读数，到期自动失效。
+- Codex 桌面端连接未绑定 OAuth 的聚灵本地 API 时，只写入连接设置。断开后恢复此前的自定义服务地址。网关启动失败时，桌面端刚刷新的登录状态也会保留。
+
 - Claude Desktop 在浏览器打开官方登录页，Gateway 配置可从导出文件添加。Claude Code 在聚灵中使用独立 OAuth 授权，桌面切号请在官方客户端完成。Codex 切号时已停用向 OpenClaw 复制登录信息的选项。
 - ZCode 支持导入聚灵导出的账号 JSON 或手动选择的 API Key 配置。加密会话请在 ZCode 官方客户端登录。
 - WorkBuddy 国内版和国际版、CodeBuddy 国内版和国际版、Windsurf、Qoder 和 GitHub Copilot 的桌面切号改为提示在官方客户端登录。聚灵继续管理已导入的账号、标签和额度。

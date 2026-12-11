@@ -220,8 +220,6 @@ fn mixed_model_profile_activation_paths(profile_dir: &Path) -> Vec<PathBuf> {
     let mut seen = HashSet::new();
     for path in [
         profile_config_path(profile_dir),
-        profile_auth_path(profile_dir),
-        profile_dir.join(CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE),
         profile_dir.join(CODEX_LOCAL_ACCESS_MODEL_CATALOG_FILE),
         profile_dir.join(CODEX_LEGACY_LOCAL_ACCESS_MODEL_CATALOG_FILE),
         profile_dir.join(CODEX_LEGACY_PROVIDER_MODEL_CATALOG_FILE),
@@ -262,13 +260,9 @@ fn capture_mixed_model_profile_activation_snapshot(
         .into_iter()
         .find(|backup| backup.profile_dir == profile_key);
     let current_config = read_optional_profile_file(&profile_config_path(profile_dir))?;
-    let current_auth = read_optional_profile_file(&profile_auth_path(profile_dir))?;
     let started_from_mixed_takeover = current_config
         .as_deref()
-        .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key))
-        || current_auth
-            .as_deref()
-            .is_some_and(|content| is_exact_codex_local_access_auth_text(content, api_key));
+        .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key));
 
     Ok(MixedModelProfileActivationSnapshot {
         files,
@@ -375,7 +369,7 @@ pub fn restore_mixed_model_gateway_profile(profile_dir: &Path) -> Result<bool, S
     let config_path = profile_config_path(profile_dir);
     let auth_path = profile_auth_path(profile_dir);
     let current_config = read_optional_profile_file(&config_path)?;
-    let current_auth = read_optional_profile_file(&auth_path)?;
+    let current_auth = read_legacy_takeover_auth(profile_dir, true)?;
     let config_is_mixed = current_config
         .as_deref()
         .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key));
@@ -405,7 +399,7 @@ pub fn restore_mixed_model_gateway_profile(profile_dir: &Path) -> Result<bool, S
         if auth_is_mixed {
             write_optional_profile_file(&auth_path, backup.auth_json.as_deref())?;
         }
-        let _ = cleanup_profile_takeover_artifacts(profile_dir)?;
+        let _ = cleanup_profile_takeover_artifacts(profile_dir, !backup.config_only)?;
         backups.profiles.remove(index);
         save_takeover_backups(&backups)?;
         return Ok(true);
@@ -425,11 +419,10 @@ pub fn profile_uses_mixed_model_gateway(profile_dir: &Path) -> Result<bool, Stri
         return Ok(false);
     }
     let config = read_optional_profile_file(&profile_config_path(profile_dir))?;
-    let auth = read_optional_profile_file(&profile_auth_path(profile_dir))?;
     Ok(config
         .as_deref()
         .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key))
-        || auth
+        || read_legacy_takeover_auth(profile_dir, true)?
             .as_deref()
             .is_some_and(|content| is_exact_codex_local_access_auth_text(content, api_key)))
 }

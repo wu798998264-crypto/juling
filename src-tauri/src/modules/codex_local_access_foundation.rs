@@ -735,6 +735,8 @@ struct CodexLocalAccessTakeoverBackups {
 #[serde(rename_all = "camelCase")]
 struct CodexLocalAccessProfileTakeoverBackup {
     profile_dir: String,
+    #[serde(default)]
+    config_only: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     auth_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

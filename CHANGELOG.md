@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.5.10] - 2026-12-10
 
+- In Antigravity quota history, view the current account and model's consumption rate and estimated depletion time. Estimates use readings from one reset cycle and expire with the reading or reset.
+- Connecting the unbound Codex local API now configures the loopback provider without copying desktop login files. Detaching restores the previous custom endpoint. A failed gateway activation preserves a desktop session refreshed in the meantime.
+
 - Claude Desktop opens its official sign-in page in the browser. The JSON importer accepts Gateway exports. Claude Code retains separate OAuth authorization in Juling and uses the official client for session switching. Codex no longer copies sign-in information to OpenClaw.
 - ZCode imports Juling JSON exports and explicitly selected API key configurations. Encrypted client sessions use official sign-in.
 - Desktop account switching for both editions of WorkBuddy and CodeBuddy, and for Windsurf, Qoder and GitHub Copilot, now directs you to sign in in the official client. Imported accounts, tags and quota views remain available in Juling.

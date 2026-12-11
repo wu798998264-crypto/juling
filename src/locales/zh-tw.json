@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "本週期額度估算",
+        "insufficient": "所選時段需有至少 3 次連續讀數，首尾相隔至少 30 分鐘。",
+        "stale": "已到重設時間，或最近讀數已滿 5 小時。請重新整理帳號額度。",
+        "unknownReset": "最新讀數沒有重設時間，暫時無法估算。",
+        "empty": "最近讀數的餘額為 0%。預計於 {{reset}} 重設。",
+        "flat": "讀數期間餘額持平。預計於 {{reset}} 重設。",
+        "resetFirst": "平均每小時消耗 {{rate}} 個百分點。依此速度，餘額可用到 {{reset}} 重設時。",
+        "needsReading": "預計用完的時間已過，請重新整理帳號額度以確認餘額。",
+        "depletion": "平均每小時消耗 {{rate}} 個百分點，預計 {{time}} 用完，早於 {{reset}} 重設。",
+        "coverage": "依據此帳號與模型在 {{from}} 至 {{to}} 的 {{samples}} 次讀數。"
+      },
       "storage": {
         "title": "歷史儲存",
         "recordCount": "記錄數",

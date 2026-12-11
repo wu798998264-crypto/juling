@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Schätzung für den aktuellen Kontingentzeitraum",
+        "insufficient": "Mindestens 3 aufeinanderfolgende Messungen über mindestens 30 Minuten erforderlich.",
+        "stale": "Der Rücksetzzeitpunkt ist erreicht oder die letzte Messung ist mindestens 5 Stunden alt. Bitte das Kontingent aktualisieren.",
+        "unknownReset": "Ohne Rücksetzzeitpunkt ist keine Schätzung möglich.",
+        "empty": "Bei der letzten Messung waren 0 % übrig. Rücksetzung voraussichtlich am {{reset}}.",
+        "flat": "Der Restwert blieb konstant. Rücksetzung voraussichtlich am {{reset}}.",
+        "resetFirst": "Verbrauch von durchschnittlich {{rate}} Prozentpunkten pro Stunde. Das Kontingent reicht voraussichtlich bis zur Rücksetzung am {{reset}}.",
+        "needsReading": "Der geschätzte Endzeitpunkt ist überschritten. Bitte das Kontingent aktualisieren.",
+        "depletion": "Bei {{rate}} Prozentpunkten pro Stunde ist das Kontingent voraussichtlich am {{time}} erschöpft. Rücksetzung am {{reset}}.",
+        "coverage": "{{samples}} Messungen für dieses Konto und Modell von {{from}} bis {{to}}."
+      },
       "storage": {
         "title": "Verlaufsspeicher",
         "recordCount": "Einträge",

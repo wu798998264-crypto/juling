@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Odhad kvóty v aktuálním cyklu",
+        "insufficient": "Jsou potřeba alespoň 3 po sobě jdoucí měření v rozmezí nejméně 30 minut.",
+        "stale": "Nastal čas obnovení nebo je poslední měření staré alespoň 5 hodin. Aktualizujte kvótu účtu.",
+        "unknownReset": "Poslední měření neobsahuje čas obnovení. Odhad není dostupný.",
+        "empty": "Při posledním měření zbývalo 0 %. Očekávané obnovení je {{reset}}.",
+        "flat": "Zůstatek se během měření nezměnil. Očekávané obnovení je {{reset}}.",
+        "resetFirst": "Průměrná spotřeba činila {{rate}} procentního bodu za hodinu. Tímto tempem by měla kvóta vydržet do obnovení {{reset}}.",
+        "needsReading": "Odhadovaný čas vyčerpání uplynul. Aktualizujte kvótu a ověřte zůstatek.",
+        "depletion": "Při spotřebě {{rate}} procentního bodu za hodinu se kvóta vyčerpá {{time}}, před obnovením {{reset}}.",
+        "coverage": "Počet měření pro tento účet a model od {{from}} do {{to}} — {{samples}}."
+      },
       "storage": {
         "title": "Úložiště historie",
         "recordCount": "Záznamy",

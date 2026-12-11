@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Geçerli dönem için kota tahmini",
+        "insufficient": "En az 30 dakikaya yayılan en az 3 ardışık ölçüm gerekir.",
+        "stale": "Yenilenme zamanı geçti veya son ölçümün üzerinden en az 5 saat geçti. Hesap kotasını yenileyin.",
+        "unknownReset": "Son ölçümde yenilenme zamanı yok. Dönem tahmini yapılamıyor.",
+        "empty": "Son ölçümde kalan kota %0 idi. Beklenen yenilenme zamanı {{reset}}.",
+        "flat": "Ölçüm süresince kalan kota değişmedi. Beklenen yenilenme zamanı {{reset}}.",
+        "resetFirst": "Saatte ortalama {{rate}} yüzde puan tüketildi. Bu hızda kota {{reset}} zamanındaki yenilenmeye kadar yeterli görünüyor.",
+        "needsReading": "Tahmini tükenme zamanı geçti. Kalan miktarı görmek için kotayı yenileyin.",
+        "depletion": "Saatte {{rate}} yüzde puan tüketimle kotanın {{reset}} zamanındaki yenilenmeden önce {{time}} itibarıyla tükenmesi bekleniyor.",
+        "coverage": "Bu hesap ve model için {{from}} ile {{to}} arasında yapılan {{samples}} ölçüm esas alındı."
+      },
       "storage": {
         "title": "Geçmiş depolama",
         "recordCount": "Kayıtlar",

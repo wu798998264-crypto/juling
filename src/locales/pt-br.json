@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Estimativa da cota do ciclo atual",
+        "insufficient": "São necessárias pelo menos 3 leituras consecutivas ao longo de 30 minutos ou mais.",
+        "stale": "O horário de renovação passou ou a última leitura tem pelo menos 5 horas. Atualize a cota da conta.",
+        "unknownReset": "A última leitura não contém o horário de renovação. Estimativa indisponível.",
+        "empty": "A última leitura indicou 0% de saldo. Renovação prevista para {{reset}}.",
+        "flat": "O saldo permaneceu estável. Renovação prevista para {{reset}}.",
+        "resetFirst": "O consumo médio foi de {{rate}} pontos percentuais por hora. Nesse ritmo, o saldo deve durar até a renovação em {{reset}}.",
+        "needsReading": "O horário estimado de esgotamento passou. Atualize a cota para conferir o saldo.",
+        "depletion": "A {{rate}} pontos percentuais por hora, a cota deve acabar em {{time}}, antes da renovação em {{reset}}.",
+        "coverage": "{{samples}} leituras desta conta e deste modelo entre {{from}} e {{to}}."
+      },
       "storage": {
         "title": "Armazenamento do histórico",
         "recordCount": "Registros",

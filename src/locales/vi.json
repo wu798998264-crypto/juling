@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Ước tính hạn mức trong chu kỳ hiện tại",
+        "insufficient": "Cần ít nhất 3 lần đo liên tiếp trong khoảng thời gian từ 30 phút trở lên.",
+        "stale": "Đã đến thời điểm đặt lại hoặc lần đo gần nhất cách đây ít nhất 5 giờ. Hãy làm mới hạn mức tài khoản.",
+        "unknownReset": "Lần đo gần nhất không có thời điểm đặt lại nên chưa thể ước tính.",
+        "empty": "Lần đo gần nhất còn 0%. Dự kiến đặt lại vào {{reset}}.",
+        "flat": "Hạn mức còn lại ổn định trong thời gian đo. Dự kiến đặt lại vào {{reset}}.",
+        "resetFirst": "Mức tiêu thụ trung bình là {{rate}} điểm phần trăm mỗi giờ. Với tốc độ này, hạn mức sẽ đủ dùng đến khi đặt lại vào {{reset}}.",
+        "needsReading": "Đã qua thời điểm dự kiến hết hạn mức. Hãy làm mới để kiểm tra số dư.",
+        "depletion": "Với mức tiêu thụ {{rate}} điểm phần trăm mỗi giờ, hạn mức dự kiến hết vào {{time}}, trước thời điểm đặt lại {{reset}}.",
+        "coverage": "Dựa trên {{samples}} lần đo cho tài khoản và mô hình này từ {{from}} đến {{to}}."
+      },
       "storage": {
         "title": "Lưu trữ lịch sử",
         "recordCount": "Số bản ghi",

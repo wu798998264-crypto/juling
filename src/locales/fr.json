@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Estimation du quota pour le cycle en cours",
+        "insufficient": "Au moins 3 relevés consécutifs sur 30 minutes ou plus sont nécessaires.",
+        "stale": "Le quota a atteint son échéance ou le dernier relevé date d’au moins 5 heures. Actualisez le quota.",
+        "unknownReset": "Le dernier relevé ne précise pas la prochaine réinitialisation. Estimation indisponible.",
+        "empty": "Le solde était de 0 % au dernier relevé. Réinitialisation prévue le {{reset}}.",
+        "flat": "Le solde est resté stable. Réinitialisation prévue le {{reset}}.",
+        "resetFirst": "La consommation moyenne est de {{rate}} points de pourcentage par heure. Le solde devrait durer jusqu’à la réinitialisation du {{reset}}.",
+        "needsReading": "L’heure d’épuisement estimée est passée. Actualisez le quota pour vérifier le solde.",
+        "depletion": "À {{rate}} points de pourcentage par heure, le quota devrait être épuisé le {{time}}, avant la réinitialisation du {{reset}}.",
+        "coverage": "{{samples}} relevés pour ce compte et ce modèle du {{from}} au {{to}}."
+      },
       "storage": {
         "title": "Stockage de l’historique",
         "recordCount": "Entrées",

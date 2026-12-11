@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Szacowana dostępność limitu w bieżącym cyklu",
+        "insufficient": "Potrzeba co najmniej 3 kolejnych odczytów obejmujących co najmniej 30 minut.",
+        "stale": "Minął czas odnowienia lub ostatni odczyt ma co najmniej 5 godzin. Odśwież limit konta.",
+        "unknownReset": "Ostatni odczyt nie zawiera czasu odnowienia. Oszacowanie jest niedostępne.",
+        "empty": "Podczas ostatniego odczytu pozostało 0%. Planowane odnowienie — {{reset}}.",
+        "flat": "W trakcie pomiarów saldo się nie zmieniło. Planowane odnowienie — {{reset}}.",
+        "resetFirst": "Średnie zużycie wyniosło {{rate}} pkt proc. na godzinę. W tym tempie limit powinien wystarczyć do odnowienia {{reset}}.",
+        "needsReading": "Minął szacowany czas wyczerpania. Odśwież limit, aby sprawdzić saldo.",
+        "depletion": "Przy zużyciu {{rate}} pkt proc. na godzinę limit wyczerpie się {{time}}, przed odnowieniem {{reset}}.",
+        "coverage": "Liczba odczytów dla tego konta i modelu od {{from}} do {{to}} — {{samples}}."
+      },
       "storage": {
         "title": "Przechowywanie historii",
         "recordCount": "Wpisy",

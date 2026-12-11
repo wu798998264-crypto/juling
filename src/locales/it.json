@@ -2796,6 +2796,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Stima della quota per il ciclo corrente",
+        "insufficient": "Servono almeno 3 letture consecutive su un intervallo di almeno 30 minuti.",
+        "stale": "È trascorsa l’ora di ripristino o l’ultima lettura risale ad almeno 5 ore fa. Aggiorna la quota.",
+        "unknownReset": "L’ultima lettura non indica l’ora di ripristino. Stima non disponibile.",
+        "empty": "L’ultima lettura indicava lo 0% residuo. Ripristino previsto il {{reset}}.",
+        "flat": "La quota residua è rimasta stabile. Ripristino previsto il {{reset}}.",
+        "resetFirst": "Consumo medio di {{rate}} punti percentuali all’ora. A questo ritmo la quota dovrebbe durare fino al ripristino del {{reset}}.",
+        "needsReading": "È trascorsa l’ora di esaurimento stimata. Aggiorna la quota per verificare il saldo.",
+        "depletion": "A {{rate}} punti percentuali all’ora, la quota si esaurirebbe il {{time}}, prima del ripristino del {{reset}}.",
+        "coverage": "{{samples}} letture per questo account e modello tra {{from}} e {{to}}."
+      },
       "storage": {
         "title": "Archivio della cronologia",
         "recordCount": "Record salvati",

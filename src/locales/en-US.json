@@ -3030,6 +3030,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Current quota cycle estimate",
+        "insufficient": "The selected period needs at least 3 consecutive readings spanning 30 minutes.",
+        "stale": "The reset time has passed or the last reading is at least 5 hours old. Refresh the account quota for a new estimate.",
+        "unknownReset": "The latest reading has no reset time. A cycle estimate is unavailable.",
+        "empty": "The last reading showed 0% remaining. The expected reset is {{reset}}.",
+        "flat": "The balance held steady over these readings. The expected reset is {{reset}}.",
+        "resetFirst": "Usage averaged {{rate}} percentage points per hour. At this pace the balance should last until the reset at {{reset}}.",
+        "needsReading": "The estimated depletion time has passed. Refresh the account quota to see the actual balance.",
+        "depletion": "Usage averaged {{rate}} percentage points per hour. At this pace the balance would run out at {{time}}, before the reset at {{reset}}.",
+        "coverage": "Based on {{samples}} readings for this account and model from {{from}} to {{to}}."
+      },
       "storage": {
         "title": "History storage",
         "recordCount": "Records",
