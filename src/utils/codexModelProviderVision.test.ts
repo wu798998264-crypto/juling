@@ -145,7 +145,6 @@ test("models with catalog image input declarations default to vision input", () 
     "openai/gpt-6-astra",
     " OPENAI/GPT-6.1-TERRA ",
     "openai/gpt-6-sol",
-    "gpt-reserve",
     "gpt-6.3-astra",
     " OPENAI/GPT-6-LUNA ",
   ]) {
@@ -164,6 +163,7 @@ test("models absent from the catalog or without image declarations default to fa
     "gpt-5",
     "gpt-4o",
     "gpt-3.5-turbo",
+    "gpt-reserve",
     "gpt-reserve-custom",
     "gpt-image-2.5",
     "deepseek-v4-pro",
