@@ -225,6 +225,7 @@ mod retired_model_tests {
             experimental_model_config_path(root.path()),
             serde_json::to_vec(&ExperimentalModelCatalogConfig {
                 version: EXPERIMENTAL_MODEL_CATALOG_CONFIG_VERSION,
+                seen_official_models: None,
                 models: vec![retired],
                 default_model_id: Some("gpt-5.5".into()),
                 migrations: vec!["existing-marker".into()],

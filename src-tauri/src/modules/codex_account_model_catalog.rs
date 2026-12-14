@@ -1931,9 +1931,7 @@ fn apply_experimental_model_catalog_to_doc(
     };
     let mut catalog = serde_json::from_str(&content)
         .map_err(|_| "EXPERIMENTAL_MODEL_CATALOG_SERIALIZE_FAILED".to_string())?;
-    crate::modules::codex_local_access::apply_attached_catalog_route_capabilities(
-        doc, &mut catalog, Some(&experimental_models),
-    )?;
+    crate::modules::codex_local_access::apply_attached_catalog_route_capabilities(doc, &mut catalog)?;
     apply_model_context_config_to_catalog(&mut catalog, &experimental_models);
     apply_model_reasoning_config_to_catalog(&mut catalog, &experimental_models)?;
     crate::modules::codex_model_catalog_capabilities::supplement(&mut catalog)?;
@@ -3452,7 +3450,7 @@ fn rebuild_managed_catalog_from_existing(catalog_path: &Path) -> Result<(), Stri
                 let doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&text)
                     .map_err(|error| error.to_string())?;
                 crate::modules::codex_local_access::apply_attached_catalog_route_capabilities(
-                    &doc, &mut rebuilt, experimental_model_policy_enabled(profile).then_some(configured.as_slice()),
+                    &doc, &mut rebuilt,
                 )?;
                 if experimental_model_policy_enabled(profile) {
                     apply_model_context_config_to_catalog(&mut rebuilt, &configured);
@@ -3639,14 +3637,6 @@ fn remove_imagegen_headers(provider_table: &mut toml_edit::Table) {
     remove_provider_static_header(provider_table, CODEX_DISABLE_HOSTED_IMAGE_GENERATION_HEADER);
 }
 
-pub(crate) fn configure_acp_image_headers(provider: &mut toml_edit::Table, enabled: bool) {
-    if enabled {
-        set_imagegen_headers(provider, false);
-    } else {
-        remove_imagegen_headers(provider);
-    }
-}
-
 fn set_imagegen_headers(provider_table: &mut toml_edit::Table, images_only_for_chat: bool) {
     remove_imagegen_headers(provider_table);
     set_provider_static_header(
@@ -3758,10 +3748,7 @@ fn write_api_key_bearer_provider_override_to_config_toml(
         );
     } else {
         remove_provider_static_header(provider_table, CODEX_CLIENT_INSTANCE_ID_HEADER);
-        remove_provider_static_header(
-            provider_table,
-            crate::modules::codex_native_api::acp_local_history::PROFILE_HEADER,
-        );
+        remove_provider_static_header(provider_table, "x-juling-local-profile-token");
     }
 
     if let Some(parent) = config_path.parent() {
