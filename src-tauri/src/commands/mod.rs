@@ -1,3 +1,4 @@
+pub mod client_extensions;
 pub mod account;
 pub(crate) mod cli_launch_path;
 pub mod announcement;

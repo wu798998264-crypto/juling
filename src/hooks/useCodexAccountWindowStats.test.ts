@@ -15,6 +15,13 @@ test('overview stats refresh on committed usage and ignore hidden windows and di
   const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const reads: ReturnType<typeof deferred<any[]>>[] = [];
   const hook = loadHookModule(new URL('./useCodexAccountWindowStats.ts', import.meta.url), {
+    '../utils/mainWindowContentVisibility': {
+      isMainWindowContentVisible: () => document.visibilityState === 'visible',
+      subscribeMainWindowContentVisibility(listener: () => void) {
+        document.addEventListener('visibilitychange', listener);
+        return () => document.removeEventListener('visibilitychange', listener);
+      },
+    },
     '../utils/codexAccountWindowStats': { ...stats,
       createCodexAccountWindowStatsReader: (options: any) => stats.createCodexAccountWindowStatsReader({ ...options, minRefreshMs: 0 }),
     },

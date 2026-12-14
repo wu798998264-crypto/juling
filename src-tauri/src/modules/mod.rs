@@ -1,3 +1,4 @@
+pub mod client_extensions;
 pub mod account;
 pub(crate) mod account_groups_store;
 pub mod account_index_repair;

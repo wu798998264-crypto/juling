@@ -26,6 +26,7 @@ import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
+import type { LogViewerMode } from './components/LogViewerModal';
 import { ChevronRight, Command, FileText, FolderOpen, RefreshCw, X } from 'lucide-react';
 import { SideNav } from './components/layout/SideNav';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
@@ -234,6 +235,7 @@ const CloseConfirmDialog = lazy(() =>
 const BreakoutModal = lazy(() =>
   import('./components/easter-egg/BreakoutModal').then((module) => ({ default: module.BreakoutModal })),
 );
+const ClientExtensionsPage = lazy(() => import('./pages/ClientExtensionsPage'));
 const LogViewerModal = lazy(() =>
   import('./components/LogViewerModal').then((module) => ({ default: module.LogViewerModal })),
 );
@@ -269,6 +271,8 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'instances',
   'wakeup',
   'verification',
+  'mcp-manager',
+  'skills-manager',
   '2fa',
   'manual',
   'settings',
@@ -758,7 +762,7 @@ function MainApp() {
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [updateNotificationKey, setUpdateNotificationKey] = useState(0);
   const [closeDialogTrayVisible, setCloseDialogTrayVisible] = useState<boolean | null>(null);
-  const [showLogViewer, setShowLogViewer] = useState(false);
+  const [logViewerMode, setLogViewerMode] = useState<LogViewerMode>('closed');
   const [showPlatformLayoutModal, setShowPlatformLayoutModal] = useState(false);
   const [platformLayoutRequestedGroupId, setPlatformLayoutRequestedGroupId] = useState<string | null>(null);
   const [showBreakout, setShowBreakout] = useState(false);
@@ -3276,6 +3280,10 @@ function MainApp() {
         return { section: 'SUPPORT', title: t('nav.manual', '使用手册') };
       case 'settings':
         return { section: 'SYSTEM', title: t('nav.settings', '设置') };
+      case 'mcp-manager':
+        return { section: 'TOOLS', title: t('nav.mcpManager') };
+      case 'skills-manager':
+        return { section: 'TOOLS', title: t('nav.skillsManager') };
       case '2fa':
         return { section: 'SECURITY', title: t('nav.2faManager', '2FA / MFA 管理') };
       case 'api-relay':
@@ -3626,10 +3634,7 @@ function MainApp() {
             setPlatformLayoutRequestedGroupId(null);
           }}
         />
-        <LogViewerModal
-          open={showLogViewer}
-          onClose={() => setShowLogViewer(false)}
-        />
+        <LogViewerModal mode={logViewerMode} onModeChange={setLogViewerMode} />
       </Suspense>
 
       <header className="workspace-context-bar">
@@ -3669,7 +3674,7 @@ function MainApp() {
           <button
             type="button"
             className="workspace-tool-btn workspace-tool-icon-btn"
-            onClick={() => setShowLogViewer(true)}
+            onClick={() => setLogViewerMode('expanded')}
             title={t('nav.logs', '日志')}
             aria-label={t('nav.logs', '日志')}
           >
@@ -3790,6 +3795,12 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'verification'}>
             <WakeupVerificationPage onNavigate={setPage} />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'mcp-manager'}>
+            <ClientExtensionsPage kind="mcp" />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'skills-manager'}>
+            <ClientExtensionsPage kind="skills" />
           </VisibleBootPage>
           <VisibleBootPage when={page === '2fa'}>
             <TwoFactorAuthPage />

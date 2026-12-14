@@ -883,7 +883,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "المهارات"
+    },
+    "mcpManager": "خوادم MCP",
+    "skillsManager": "المهارات"
   },
   "sponsors": {
     "pageTitle": "الرعاة",
@@ -4433,7 +4439,8 @@
       },
       "errors": {
         "loadFailed": "تعذر قراءة استخدام الجلسات: {{error}}",
-        "syncFailed": "تعذر مسح استخدام الجلسات: {{error}}"
+        "syncFailed": "تعذر مسح استخدام الجلسات: {{error}}",
+        "rebuildIncomplete": "لم يكتمل الفحص. تم الاحتفاظ بالإجماليات السابقة. تحقّق من مجلدات الجلسات وحاول مجددًا."
       },
       "summary": {
         "title": "30 يوماً",
@@ -8690,6 +8697,7 @@
     "exportFailed": "فشل التصدير. تحقق من موقع الحفظ وحاول مجددًا."
   },
   "logViewer": {
+    "previewTruncated": "يظهر آخر 1 MiB فقط من السجل. لم يتغير الملف الأصلي.",
     "fileLabel": "ملف السجل",
     "levelLabel": "المستوى",
     "noMatches": "لا توجد سجلات مطابقة للتصفية الحالية",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "إدخال غير مخبأ",
     "other": "أخرى",
     "tokensByType": "الرموز حسب النوع"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "مكتبة 聚灵",
+      "clientOnly": "في العملاء فقط",
+      "import": "استيراد إلى المكتبة",
+      "importZip": "استيراد ملف ZIP",
+      "pending": "بانتظار المزامنة",
+      "remove": "حذف من المكتبة",
+      "removeDescription": "احذف {{name}} من مكتبة 聚灵. ستبقى النسخ في التطبيقات.",
+      "removeFromClients": "إزالة من التطبيقات",
+      "save": "حفظ في المكتبة",
+      "saveOnly": "بعد الحفظ، اختر التطبيقات التي تريد مزامنتها."
+    },
+    "common": {
+      "builtin": "مضمّن",
+      "confirmRemove": "إزالة",
+      "defaultInstance": "افتراضي",
+      "notDetected": "لم يتم اكتشافه",
+      "remove": "إزالة",
+      "searchPlaceholder": "البحث عن خوادم أو مهارات",
+      "selectAllDetected": "اختيار المكتشفة",
+      "sync": "مزامنة",
+      "warningsTitle": "تحذيرات",
+      "resetFilters": "إعادة تعيين التصفية",
+      "noMatchingTitle": "لا توجد عناصر مطابقة"
+    },
+    "mcp": {
+      "addServer": "إضافة خادم",
+      "conflictHint": "تختلف الأهداف؛ اختر مصدرًا قبل المزامنة.",
+      "errorCommandRequired": "يلزم أمر لنقل STDIO.",
+      "errorKeyValueFormat": "يجب أن يكون كل سطر بصيغة KEY=VALUE.",
+      "errorServerIdRequired": "أدخل معرّف الخادم.",
+      "errorUrlRequired": "يلزم عنوان URL لنقل HTTP.",
+      "fieldArgs": "الوسائط",
+      "fieldArgsPlaceholder": "وسيط واحد لكل سطر",
+      "fieldCommand": "الأمر",
+      "fieldCommandPlaceholder": "مثل npx",
+      "fieldEnv": "متغيرات البيئة",
+      "fieldEnvPlaceholder": "KEY=VALUE، واحد لكل سطر",
+      "fieldHeaders": "رؤوس HTTP",
+      "fieldHeadersPlaceholder": "Header=Value، واحد لكل سطر",
+      "fieldServerId": "معرّف الخادم",
+      "fieldServerIdPlaceholder": "مثل context7",
+      "fieldTransport": "نوع النقل",
+      "fieldUrl": "عنوان URL",
+      "fieldUrlPlaceholder": "https://مثال.com/mcp",
+      "pageTitle": "خوادم MCP",
+      "removeModalDesc": "ستتم إزالة خادم MCP هذا من الأهداف التالية.",
+      "removeModalTitle": "إزالة خادم MCP",
+      "runtimeBoundaryNote": "تُكتب التغييرات في إعداد MCP الخاص بكل عميل؛ قد يحتاج العملاء العاملون إلى إعادة التشغيل.",
+      "syncTargets": "أهداف المزامنة",
+      "serversTab": "الخوادم",
+      "configSectionTitle": "إعدادات الاتصال",
+      "builtinUnavailableHint": "يدعم هذا الإصدار خوادم MCP المخصصة فقط."
+    },
+    "skills": {
+      "detailFilesLabel": "الملفات",
+      "pageTitle": "المهارات",
+      "removeModalDesc": "ستتم إزالة هذه المهارة من الأهداف التالية.",
+      "removeModalTitle": "إزالة المهارة",
+      "sharedBoundaryNote": "بعض العملاء يتشاركون دليل المهارات نفسه؛ قد تؤثر مزامنة أحدها على الأخرى.",
+      "sharedGroupBadge": "مشترك ({{count}})",
+      "sharedImpactHint": "يؤثر أيضًا على: {{targets}}",
+      "sourceTargetLabel": "المصدر",
+      "viewDetail": "عرض",
+      "skillsTab": "المهارات"
+    },
+    "status": {
+      "disabled": "معطّل",
+      "notInstalled": "غير مثبّت",
+      "variantConflict": "مختلف"
+    },
+    "reload": {
+      "desktop": "سطح المكتب",
+      "pending": "جارٍ إعادة التحميل…",
+      "mcpAccepted": "قُبل طلب إعادة تحميل MCP",
+      "skillsRefreshed": "حُدّثت قائمة المهارات",
+      "automatic": "يتحقق التطبيق من التغييرات تلقائيًا حسب إعداداته. حدّث القائمة أو ابدأ محادثة جديدة إذا لزم الأمر.",
+      "nextStart": "غير متصل. تُقرأ التغييرات عند التشغيل التالي أو في محادثة جديدة.",
+      "manual": "حدّث التطبيق أو ابدأ محادثة جديدة. أعد تشغيل التطبيق إذا لزم الأمر.",
+      "failed": "لم تتأكد إعادة التحميل. حاول مجددًا أو أعد تشغيل التطبيق.",
+      "retry": "إعادة المحاولة"
+    },
+    "matrix": {
+      "pluginCache": "ذاكرة الإضافات (للقراءة فقط)",
+      "services": "اسم الخدمة",
+      "platforms": "كل المنصات",
+      "columns": "أعمدة المنصات",
+      "pin": "تثبيت العمود",
+      "unpin": "إلغاء تثبيت العمود",
+      "sidebarOrder": "تتبع الأعمدة ترتيب الشريط الجانبي. للأعمدة المثبتة أولوية عند التنقل بين الصفحات.",
+      "different": "الفروق",
+      "unconfigured": "غير مهيأ",
+      "installed": "مثبّت",
+      "install": "تثبيت",
+      "addSkill": "إضافة مهارة",
+      "addEnable": "إضافة وتفعيل",
+      "enableTo": "تفعيل في…",
+      "installTo": "تثبيت في…",
+      "saveEnable": "حفظ وتفعيل",
+      "selected": "المحدد · {{count}}",
+      "platformCount": "المنصات · {{count}}",
+      "ratio": "النُسخ · {{state}} / الإجمالي",
+      "pickSource": "اختيار المصدر",
+      "replace": "ستُستبدل الإعدادات أو المهارات في {{count}} من المواقع.",
+      "applied": "مفعّل أو مثبّت مسبقًا في كل المواقع المحددة.",
+      "cwd": "مجلد العمل",
+      "hideValues": "إخفاء القيم",
+      "showValues": "إظهار القيم",
+      "paste": "لصق JSON",
+      "badJson": "ألصق JSON لخادم واحد يتضمن أمرًا أو رابطًا.",
+      "local": "ملفات محلية",
+      "market": "سوق المهارات",
+      "repos": "المستودعات",
+      "folder": "اختيار مجلد",
+      "repoHint": "أدخل مستودع GitHub بالصيغة owner/repo.",
+      "localHint": "اختر مجلدًا يحتوي على SKILL.md أو ملف ZIP لمهارة واحدة. تُنسخ الملفات إلى المكتبة المحلية مع الاحتفاظ بالأصل.",
+      "onlineHint": "يُرسل نص البحث إلى skills.sh. يتصل التطبيق بـ GitHub عند تصفح مستودعات عامة أو استيرادها.",
+      "pauseNote": "عند التعطيل يحتفظ 聚灵 بنسخة محلية ويزيل الإدخال من العميل، ويستعيده عند التفعيل.",
+      "libraryNote": "تُحفظ الإعدادات وبيانات الاعتماد محليًا. تتم إضافة الخدمات أو تفعيلها في المنصات المحددة مع الحفاظ على الإعدادات الحالية.",
+      "syncNote": "تسجل المزامنة الأوامر والوسائط وبيانات الاعتماد في متغيرات البيئة أو الترويسات. قد تحتاج إلى إعادة تشغيل العميل."
+    }
   }
 }

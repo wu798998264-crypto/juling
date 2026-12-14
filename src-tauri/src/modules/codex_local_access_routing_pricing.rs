@@ -1618,10 +1618,38 @@ fn compute_effective_unit_prices_at(
 fn default_model_pricing_presets() -> Vec<CodexLocalAccessModelPricing> {
     let timestamp_ms = now_ms();
     let book = crate::modules::codex_model_catalog::prices();
-    book.models.iter().flat_map(|entry| {
+    let mut official_models = book.models.iter().collect::<Vec<_>>();
+    official_models.sort_by_key(|entry| {
+        crate::modules::codex_model_catalog::recommended_model_rank(&entry.id).unwrap_or(usize::MAX)
+    });
+    official_models.into_iter().flat_map(|entry| {
         std::iter::once(&entry.id).chain(&entry.aliases)
             .map(move |id| openai_model_pricing(entry, id, timestamp_ms))
     }).chain(LOCAL_ONLY_MODEL_PRICES.iter().map(price_book_entry_to_model_pricing)).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn pricing_presets_follow_the_recommended_codex_model_order() {
+    let presets = default_model_pricing_presets();
+    let ids = presets.iter().map(|entry| entry.model_id.as_str()).collect::<Vec<_>>();
+    assert_eq!(&ids[..9], &[
+        "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
+        "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna",
+    ]);
+    assert!(ids.windows(2).any(|ids| ids == ["gpt-5.6-sol", "gpt-5.6"]));
+    assert_eq!(&ids[ids.len() - 2..], &["codex-auto-review", "grok-4.7"]);
+    let astra = &presets[0];
+    assert_eq!(astra.long_context_threshold_tokens, Some(272_000));
+    assert_eq!(astra.input_usd_per_million, 8.0);
+    assert_eq!(astra.cached_input_usd_per_million, Some(0.4));
+    assert_eq!(astra.output_usd_per_million, 40.0);
+    assert_eq!(astra.standard_long_input_usd_per_million, Some(16.0));
+    assert_eq!(astra.standard_long_cached_input_usd_per_million, Some(0.8));
+    assert_eq!(astra.standard_long_output_usd_per_million, Some(60.0));
+    assert_eq!(astra.priority_input_usd_per_million, Some(16.0));
+    assert_eq!(astra.priority_cached_input_usd_per_million, Some(0.8));
+    assert_eq!(astra.priority_output_usd_per_million, Some(80.0));
 }
 
 fn openai_model_pricing(price: &crate::modules::codex_model_prices::ModelPrice, id: &str, timestamp_ms: i64) -> CodexLocalAccessModelPricing {

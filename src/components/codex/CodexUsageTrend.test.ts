@@ -129,12 +129,16 @@ test('single buckets remain selectable and detached SVGs ignore mouse movement',
   c.h.unmount();
 });
 
-test('token bars, running totals, and the ring use the same selected buckets', () => {
+function linePoints(d: string) {
+  return d.split(' C ').map((segment) => (segment.match(/-?\d+(?:\.\d+)?/g) ?? []).slice(-2).map(Number));
+}
+
+test('token lines, running totals, and the ring use the same selected buckets', () => {
   const c = chartHarness(960, 1, 3, true);
-  const bars = nodes(c.tree).filter((node) => node.props.className === 'codex-usage-trend__period-bar');
-  assert.deepEqual(bars.map((bar) => Math.round(bar.props.height)), [67, 133, 200]);
-  const line = c.find('codex-usage-trend__cumulative-line');
-  assert.deepEqual(String(line.props.d).split(' ').filter((_, index) => [2, 6, 10].includes(index)).map(Number).map(Math.round), [195, 128, 28]);
+  const period = linePoints(c.find('codex-usage-trend__period-line').props.d);
+  assert.deepEqual(period.map(([, y]) => Math.round(228 - y)), [67, 133, 200]);
+  const total = linePoints(c.find('codex-usage-trend__cumulative-line').props.d);
+  assert.deepEqual(total.map(([, y]) => Math.round(y)), [195, 128, 28]);
   const composition = c.find('codex-usage-trend__composition');
   const portions = nodes(composition).filter((node) => node.type === 'b');
   assert.deepEqual(portions.map((node) => [node.props.title, node.props.children]), [['480', '80%'], ['90', '15%'], ['30', '5%']]);
@@ -147,9 +151,10 @@ test('token bars, running totals, and the ring use the same selected buckets', (
 
 test('days without records retain their time on the horizontal axis and do not raise the running total', () => {
   const c = chartHarness(960, 1, 3, true, [1, 2, 5]);
-  const bars = nodes(c.tree).filter((node) => node.props.className === 'codex-usage-trend__period-bar');
-  assert.deepEqual(bars.map((bar) => bar.props.x + bar.props.width / 2), [58, 279, 942]);
-  assert.match(c.find('codex-usage-trend__cumulative-line').props.d, /H 279 V 128 H 942 V 28$/);
+  const period = linePoints(c.find('codex-usage-trend__period-line').props.d);
+  assert.deepEqual(period.map(([x]) => x), [58, 279, 942]);
+  const total = linePoints(c.find('codex-usage-trend__cumulative-line').props.d);
+  assert.deepEqual(total.map(([x, y]) => [x, Math.round(y)]), [[58, 195], [279, 128], [942, 28]]);
   c.find('codex-usage-trend__interaction-layer').props.onMouseMove({
     currentTarget: { ownerSVGElement: c.svg }, clientX: 40 + 279, clientY: 100,
   });

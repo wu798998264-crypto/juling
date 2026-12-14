@@ -1,4 +1,4 @@
-import { Settings, GaugeCircle, LayoutGrid, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
+import { Blocks, PlugZap, Settings, GaugeCircle, LayoutGrid, SlidersHorizontal, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -948,6 +948,15 @@ export function SideNav({
       </div>
 
       <div className="nav-bottom-actions command-deck-bottom-actions" ref={bottomActionsRef}>
+        {([['mcp-manager', PlugZap, t('nav.mcpManager'), t('nav.toolLabels.mcp')],
+          ['skills-manager', Blocks, t('nav.skillsManager'), t('nav.toolLabels.skills')]] as const).map(([id, Icon, title, label]) => (
+          <button type="button" key={id}
+            className={page === id && !shouldLockActiveOnMore ? 'nav-item active' : 'nav-item'}
+            onClick={() => setPage(id)} title={title} aria-label={title}>
+            <Icon size={isClassicLayout ? classicMainIconSize : 20} />
+            {showClassicLabels && <span className="nav-item-text">{label}</span>}
+          </button>
+        ))}
 
 
           <button

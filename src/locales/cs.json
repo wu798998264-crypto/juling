@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Doved."
+    },
+    "mcpManager": "Servery MCP",
+    "skillsManager": "Dovednosti"
   },
   "sponsors": {
     "pageTitle": "Sponzoři",
@@ -4386,7 +4392,8 @@
       },
       "errors": {
         "loadFailed": "Načtení spotřeby relací selhalo: {{error}}",
-        "syncFailed": "Skenování spotřeby relací selhalo: {{error}}"
+        "syncFailed": "Skenování spotřeby relací selhalo: {{error}}",
+        "rebuildIncomplete": "Skenování nebylo dokončeno. Předchozí výsledky byly zachovány. Zkontrolujte složky relací a zkuste to znovu."
       },
       "summary": {
         "title": "30 dní",
@@ -8690,6 +8697,7 @@
     "exportFailed": "Export se nezdařil. Zkontrolujte umístění pro uložení a zkuste to znovu."
   },
   "logViewer": {
+    "previewTruncated": "Zobrazuje se pouze poslední 1 MiB protokolu. Původní soubor se nezměnil.",
     "fileLabel": "Soubor logu",
     "levelLabel": "Úroveň",
     "noMatches": "Žádné záznamy neodpovídají aktuálnímu filtru",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "Necachovaný vstup",
     "other": "Ostatní",
     "tokensByType": "Tokeny podle typu"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "Knihovna 聚灵",
+      "clientOnly": "Jen v klientech",
+      "import": "Importovat do knihovny",
+      "importZip": "Importovat ZIP",
+      "pending": "Čeká na synchronizaci",
+      "remove": "Odstranit z knihovny",
+      "removeDescription": "Odstraní {{name}} z knihovny 聚灵. Kopie v klientech zůstanou.",
+      "removeFromClients": "Odstranit z klientů",
+      "save": "Uložit do knihovny",
+      "saveOnly": "Po uložení vyberte klienty k synchronizaci."
+    },
+    "common": {
+      "builtin": "Vestavěné",
+      "confirmRemove": "Odebrat",
+      "defaultInstance": "Výchozí",
+      "notDetected": "Nezjištěno",
+      "remove": "Odebrat",
+      "searchPlaceholder": "Hledat servery nebo dovednosti",
+      "selectAllDetected": "Vybrat zjištěné",
+      "sync": "Synchronizovat",
+      "warningsTitle": "Upozornění",
+      "resetFilters": "Obnovit filtry",
+      "noMatchingTitle": "Žádné shody"
+    },
+    "mcp": {
+      "addServer": "Přidat server",
+      "conflictHint": "Cíle se liší; před synchronizací vyberte zdroj.",
+      "errorCommandRequired": "Pro transport STDIO je vyžadován příkaz.",
+      "errorKeyValueFormat": "Každý řádek musí mít formát KEY=VALUE.",
+      "errorServerIdRequired": "Zadejte ID serveru.",
+      "errorUrlRequired": "Pro transport HTTP je vyžadována URL.",
+      "fieldArgs": "Argumenty",
+      "fieldArgsPlaceholder": "Jeden argument na řádek",
+      "fieldCommand": "Příkaz",
+      "fieldCommandPlaceholder": "např. npx",
+      "fieldEnv": "Proměnné prostředí",
+      "fieldEnvPlaceholder": "KEY=VALUE, jedna na řádek",
+      "fieldHeaders": "HTTP hlavičky",
+      "fieldHeadersPlaceholder": "Header=Value, jedna na řádek",
+      "fieldServerId": "ID serveru",
+      "fieldServerIdPlaceholder": "např. context7",
+      "fieldTransport": "Přenos",
+      "fieldUrl": "Adresa URL",
+      "fieldUrlPlaceholder": "https://priklad.cz/mcp",
+      "pageTitle": "Servery MCP",
+      "removeModalDesc": "Tento server MCP bude odebrán z následujících cílů.",
+      "removeModalTitle": "Odebrat server MCP",
+      "runtimeBoundaryNote": "Změny se zapisují do konfigurace MCP každého klienta; spuštění klienti mohou vyžadovat restart.",
+      "syncTargets": "Cíle synchronizace",
+      "serversTab": "Servery",
+      "configSectionTitle": "Nastavení připojení",
+      "builtinUnavailableHint": "Tato verze podporuje pouze vlastní servery MCP."
+    },
+    "skills": {
+      "detailFilesLabel": "Soubory",
+      "pageTitle": "Dovednosti",
+      "removeModalDesc": "Tato dovednost bude odebrána z následujících cílů.",
+      "removeModalTitle": "Odebrat dovednost",
+      "sharedBoundaryNote": "Někteří klienti sdílejí stejný adresář dovedností; synchronizace jednoho může ovlivnit ostatní.",
+      "sharedGroupBadge": "Sdílené ({{count}})",
+      "sharedImpactHint": "Ovlivní také: {{targets}}",
+      "sourceTargetLabel": "Zdroj",
+      "viewDetail": "Zobrazit",
+      "skillsTab": "Dovednosti"
+    },
+    "status": {
+      "disabled": "Zakázáno",
+      "notInstalled": "Nenainstalováno",
+      "variantConflict": "Liší se"
+    },
+    "reload": {
+      "desktop": "Počítač",
+      "pending": "Načítání…",
+      "mcpAccepted": "Požadavek na opětovné načtení MCP přijat",
+      "skillsRefreshed": "Seznam dovedností aktualizován",
+      "automatic": "Klient kontroluje změny podle svého nastavení. V případě potřeby obnovte seznam nebo začněte nový chat.",
+      "nextStart": "Nepřipojeno. Změny se načtou při příštím spuštění nebo v novém chatu.",
+      "manual": "Obnovte data v klientovi nebo začněte nový chat. Případně klienta restartujte.",
+      "failed": "Načtení nepotvrzeno. Zkuste to znovu nebo restartujte klienta.",
+      "retry": "Načíst znovu"
+    },
+    "matrix": {
+      "pluginCache": "Mezipaměť doplňků (jen čtení)",
+      "services": "Název služby",
+      "platforms": "Všechny platformy",
+      "columns": "Sloupce platforem",
+      "pin": "Připnout sloupec",
+      "unpin": "Odepnout sloupec",
+      "sidebarOrder": "Pořadí sloupců odpovídá postrannímu panelu. Při stránkování mají přednost připnuté sloupce.",
+      "different": "Rozdíly",
+      "unconfigured": "Nenastaveno",
+      "installed": "Nainstalováno",
+      "install": "Instalovat",
+      "addSkill": "Přidat dovednost",
+      "addEnable": "Přidat a povolit",
+      "enableTo": "Povolit v…",
+      "installTo": "Instalovat do…",
+      "saveEnable": "Uložit a povolit",
+      "selected": "Vybráno · {{count}}",
+      "platformCount": "Platformy · {{count}}",
+      "ratio": "Instance · {{state}} / celkem",
+      "pickSource": "Vybrat zdroj",
+      "replace": "Stávající nastavení nebo dovednosti budou nahrazeny na {{count}} místech.",
+      "applied": "Ve všech vybraných umístěních již povoleno nebo nainstalováno.",
+      "cwd": "Pracovní složka",
+      "hideValues": "Skrýt hodnoty",
+      "showValues": "Zobrazit hodnoty",
+      "paste": "Vložit JSON",
+      "badJson": "Vložte JSON jednoho serveru s příkazem nebo adresou URL.",
+      "local": "Místní soubory",
+      "market": "Katalog",
+      "repos": "Repozitáře",
+      "folder": "Vybrat složku",
+      "repoHint": "Zadejte repozitář GitHub ve formátu owner/repo.",
+      "localHint": "Vyberte složku s SKILL.md nebo ZIP s jednou dovedností. Soubory se zkopírují do místní knihovny a původní zůstanou na místě.",
+      "onlineHint": "Dotaz se odešle na skills.sh. Procházení a import veřejných repozitářů využívá GitHub.",
+      "pauseNote": "Při vypnutí 聚灵 uloží místní kopii a odstraní položku z klienta. Zapnutím ji obnoví.",
+      "libraryNote": "Nastavení i přihlašovací údaje se uloží místně. Na vybraných platformách se služby přidají nebo povolí se zachováním stávajícího nastavení.",
+      "syncNote": "Synchronizace zapíše příkazy, argumenty a přihlašovací údaje z proměnných prostředí nebo hlaviček. Může být nutné restartovat klienta."
+    }
   }
 }

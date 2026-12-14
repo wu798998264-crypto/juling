@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Skills"
+    },
+    "mcpManager": "MCP-Dienste",
+    "skillsManager": "Skills-Verwaltung"
   },
   "sponsors": {
     "pageTitle": "Sponsoren",
@@ -4386,7 +4392,8 @@
       },
       "errors": {
         "loadFailed": "Sitzungsverbrauch konnte nicht geladen werden: {{error}}",
-        "syncFailed": "Sitzungsverbrauch konnte nicht gescannt werden: {{error}}"
+        "syncFailed": "Sitzungsverbrauch konnte nicht gescannt werden: {{error}}",
+        "rebuildIncomplete": "Scan unvollständig. Die bisherige Statistik bleibt erhalten. Prüfe die Sitzungsordner und versuche es erneut."
       },
       "summary": {
         "title": "30 Tage",
@@ -8690,6 +8697,7 @@
     "exportFailed": "Export fehlgeschlagen. Prüfen Sie den Speicherort und versuchen Sie es erneut."
   },
   "logViewer": {
+    "previewTruncated": "Nur das letzte 1 MiB des Protokolls wird angezeigt. Die Originaldatei bleibt unverändert.",
     "fileLabel": "Logdatei",
     "levelLabel": "Stufe",
     "noMatches": "Keine Protokolle entsprechen dem aktuellen Filter",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "Ungecachete Eingabe",
     "other": "Sonstige",
     "tokensByType": "Token nach Typ"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵-Bibliothek",
+      "clientOnly": "Nur in Clients",
+      "import": "In Bibliothek importieren",
+      "importZip": "ZIP importieren",
+      "pending": "Update ausstehend",
+      "remove": "Aus Bibliothek löschen",
+      "removeDescription": "{{name}} aus der 聚灵-Bibliothek löschen. Kopien in den Clients bleiben erhalten.",
+      "removeFromClients": "Aus Clients entfernen",
+      "save": "In Bibliothek speichern",
+      "saveOnly": "Wähle nach dem Speichern die Clients für die Synchronisierung aus."
+    },
+    "common": {
+      "builtin": "Integriert",
+      "confirmRemove": "Entfernen",
+      "defaultInstance": "Standard",
+      "notDetected": "Nicht erkannt",
+      "remove": "Entfernen",
+      "searchPlaceholder": "Server oder Skills suchen",
+      "selectAllDetected": "Erkannte auswählen",
+      "sync": "Synchronisieren",
+      "warningsTitle": "Warnungen",
+      "resetFilters": "Filter zurücksetzen",
+      "noMatchingTitle": "Keine Treffer"
+    },
+    "mcp": {
+      "addServer": "Server hinzufügen",
+      "conflictHint": "Ziele unterscheiden sich; wähle zuerst eine Quelle zum Synchronisieren.",
+      "errorCommandRequired": "Für den STDIO-Transport ist ein Befehl erforderlich.",
+      "errorKeyValueFormat": "Jede Zeile muss die Form KEY=VALUE haben.",
+      "errorServerIdRequired": "Gib eine Server-ID ein.",
+      "errorUrlRequired": "Für den HTTP-Transport ist eine URL erforderlich.",
+      "fieldArgs": "Argumente",
+      "fieldArgsPlaceholder": "Ein Argument pro Zeile",
+      "fieldCommand": "Befehl",
+      "fieldCommandPlaceholder": "z. B. npx",
+      "fieldEnv": "Umgebungsvariablen",
+      "fieldEnvPlaceholder": "KEY=VALUE, eine pro Zeile",
+      "fieldHeaders": "HTTP-Header",
+      "fieldHeadersPlaceholder": "Header=Value, eine pro Zeile",
+      "fieldServerId": "Server-ID",
+      "fieldServerIdPlaceholder": "z. B. context7",
+      "fieldTransport": "Transportart",
+      "fieldUrl": "URL-Adresse",
+      "fieldUrlPlaceholder": "https://beispiel.de/mcp",
+      "pageTitle": "MCP-Server",
+      "removeModalDesc": "Dieser MCP-Server wird aus den folgenden Zielen entfernt.",
+      "removeModalTitle": "MCP-Server entfernen",
+      "runtimeBoundaryNote": "Änderungen werden in die MCP-Konfiguration jedes Clients geschrieben; laufende Clients müssen eventuell neu gestartet werden.",
+      "syncTargets": "Ziele synchronisieren",
+      "serversTab": "Server",
+      "configSectionTitle": "Verbindung",
+      "builtinUnavailableHint": "Diese Version unterstützt nur benutzerdefinierte MCP-Server."
+    },
+    "skills": {
+      "detailFilesLabel": "Dateien",
+      "pageTitle": "Skills",
+      "removeModalDesc": "Dieser Skill wird aus den folgenden Zielen entfernt.",
+      "removeModalTitle": "Skill entfernen",
+      "sharedBoundaryNote": "Manche Clients teilen dasselbe Skill-Verzeichnis; das Synchronisieren eines Ziels kann andere beeinflussen.",
+      "sharedGroupBadge": "Geteilt ({{count}})",
+      "sharedImpactHint": "Betrifft auch: {{targets}}",
+      "sourceTargetLabel": "Quelle",
+      "viewDetail": "Ansehen",
+      "skillsTab": "Skills"
+    },
+    "status": {
+      "disabled": "Deaktiviert",
+      "notInstalled": "Nicht installiert",
+      "variantConflict": "Abweichend"
+    },
+    "reload": {
+      "desktop": "Desktop-App",
+      "pending": "Wird neu geladen…",
+      "mcpAccepted": "Anfrage zum Neuladen von MCP angenommen",
+      "skillsRefreshed": "Skill-Liste aktualisiert",
+      "automatic": "Der Client erkennt Änderungen je nach Einstellung automatisch. Bei Bedarf aktualisieren oder einen neuen Chat starten.",
+      "nextStart": "Nicht verbunden. Änderungen werden beim nächsten Start oder in einem neuen Chat geladen.",
+      "manual": "Im Client aktualisieren oder einen neuen Chat starten. Falls nötig den Client neu starten.",
+      "failed": "Neuladen nicht bestätigt. Erneut versuchen oder Client neu starten.",
+      "retry": "Erneut laden"
+    },
+    "matrix": {
+      "pluginCache": "Plugin-Cache (schreibgeschützt)",
+      "services": "Dienstname",
+      "platforms": "Alle Plattformen",
+      "columns": "Plattformspalten",
+      "pin": "Spalte anheften",
+      "unpin": "Spalte lösen",
+      "sidebarOrder": "Die Spalten folgen der Seitenleiste. Beim Blättern haben angeheftete Spalten Vorrang.",
+      "different": "Unterschiede",
+      "unconfigured": "Nicht konfiguriert",
+      "installed": "Installiert",
+      "install": "Installieren",
+      "addSkill": "Skill hinzufügen",
+      "addEnable": "Hinzufügen und aktivieren",
+      "enableTo": "Aktivieren in…",
+      "installTo": "Installieren in…",
+      "saveEnable": "Speichern und aktivieren",
+      "selected": "{{count}} ausgewählt",
+      "platformCount": "{{count}} Plattformen",
+      "ratio": "Instanzen · {{state}} / gesamt",
+      "pickSource": "Quelle wählen",
+      "replace": "Vorhandene Einstellungen oder Skills werden an {{count}} Stellen ersetzt.",
+      "applied": "An allen gewählten Orten bereits aktiviert oder installiert.",
+      "cwd": "Arbeitsverzeichnis",
+      "hideValues": "Werte ausblenden",
+      "showValues": "Werte anzeigen",
+      "paste": "JSON einfügen",
+      "badJson": "JSON für einen Server mit Befehl oder URL einfügen.",
+      "local": "Lokale Dateien",
+      "market": "Skills suchen",
+      "repos": "Repositories",
+      "folder": "Ordner wählen",
+      "repoHint": "GitHub-Repository im Format owner/repo angeben.",
+      "localHint": "Ordner mit SKILL.md oder ZIP mit einem Skill auswählen. Die Dateien werden in die lokale Bibliothek kopiert. Die Originale bleiben erhalten.",
+      "onlineHint": "Suchanfragen gehen an skills.sh. Für öffentliche Repositories und Importe wird GitHub aufgerufen.",
+      "pauseNote": "Beim Deaktivieren speichert 聚灵 eine lokale Kopie und entfernt den Eintrag aus dem Client. Aktivieren stellt ihn wieder her.",
+      "libraryNote": "Konfiguration und Zugangsdaten bleiben lokal. Auf gewählten Plattformen werden Dienste hinzugefügt oder aktiviert, bestehende Konfigurationen bleiben erhalten.",
+      "syncNote": "Die Übertragung schreibt Befehle, Argumente und Zugangsdaten aus Umgebungsvariablen oder Headern. Ein Neustart des Clients kann nötig sein."
+    }
   }
 }

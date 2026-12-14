@@ -5,7 +5,8 @@
 /// The controller remains active for frontend timers that refresh account quotas.
 #[cfg(target_os = "windows")]
 pub(crate) fn sync_main_webview_memory_target<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
-    use tauri::Manager;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use tauri::{Emitter, EventTarget, Manager};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
@@ -16,43 +17,59 @@ pub(crate) fn sync_main_webview_memory_target<R: tauri::Runtime>(app: &tauri::Ap
     };
     use windows_core::Interface;
 
+    static LAST_VISIBLE: AtomicBool = AtomicBool::new(true);
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    let Ok(handle) = window.hwnd() else {
-        return;
-    };
-    let handle = handle.0 as isize;
-    let _ = window.with_webview(move |webview| {
+    // Wry holds its window ID lock while running with_webview on the UI thread.
+    // A subscribed JS listener makes emit_to evaluate a script and take that
+    // same lock. Publish visibility before entering the controller callback.
+    let _ = app.run_on_main_thread(move || {
         // Query the native window on the WebView thread. A queued resize can be
         // processed after the user has already restored or hidden the window.
-        let hwnd = HWND(handle as _);
-        // SAFETY: Wry provides the live controller on its owning UI thread.
-        unsafe {
-            let (target, label) = if IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
-                (COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, "low")
-            } else {
-                (COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, "normal")
-            };
-            let Ok(webview) = webview.controller().CoreWebView2() else {
-                return;
-            };
-            // Older installed WebView2 runtimes may not expose this interface.
-            let Ok(webview) = webview.cast::<ICoreWebView2_19>() else {
-                return;
-            };
-            let mut current = COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL;
-            if webview.MemoryUsageTargetLevel(&mut current).is_ok() && current != target {
-                match webview.SetMemoryUsageTargetLevel(target) {
-                    Ok(()) => super::logger::log_info(&format!(
-                        "[Memory] Main WebView2 memory target: {label}"
-                    )),
-                    Err(error) => super::logger::log_warn(&format!(
-                        "[Memory] Failed to set the main WebView2 memory target: {error}"
-                    )),
+        let Ok(handle) = window.hwnd() else { return };
+        let hwnd = HWND(handle.0);
+        // SAFETY: hwnd is the native handle of the main window on this UI thread.
+        let visible = unsafe { !IsIconic(hwnd).as_bool() && IsWindowVisible(hwnd).as_bool() };
+        if visible != LAST_VISIBLE.load(Ordering::Relaxed)
+            && window
+                .emit_to(
+                    EventTarget::webview_window("main"),
+                    "main-window-content-visibility",
+                    visible,
+                )
+                .is_ok()
+        {
+            LAST_VISIBLE.store(visible, Ordering::Relaxed);
+        }
+        let _ = window.with_webview(move |webview| {
+            // SAFETY: Wry provides the live controller on its owning UI thread.
+            unsafe {
+                let (target, label) = if visible {
+                    (COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, "normal")
+                } else {
+                    (COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, "low")
+                };
+                let Ok(webview) = webview.controller().CoreWebView2() else {
+                    return;
+                };
+                // Older installed WebView2 runtimes may not expose this interface.
+                let Ok(webview) = webview.cast::<ICoreWebView2_19>() else {
+                    return;
+                };
+                let mut current = COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL;
+                if webview.MemoryUsageTargetLevel(&mut current).is_ok() && current != target {
+                    match webview.SetMemoryUsageTargetLevel(target) {
+                        Ok(()) => super::logger::log_info(&format!(
+                            "[Memory] Main WebView2 memory target: {label}"
+                        )),
+                        Err(error) => super::logger::log_warn(&format!(
+                            "[Memory] Failed to set the main WebView2 memory target: {error}"
+                        )),
+                    }
                 }
             }
-        }
+        });
     });
 }
 

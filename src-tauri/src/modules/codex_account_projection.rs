@@ -698,9 +698,13 @@ fn write_auth_file_to_dir_with_after_commit(
     after_commit: impl FnOnce(),
 ) -> Result<(), String> {
     require_desktop_login_for_refreshable_oauth(account)?;
-    // Inspect the previous auth before replacing it: this compatibility policy
-    // applies only to OAuth -> OAuth, never to an old API Service/key route.
-    let existing_auth = read_configured_codex_auth_value(base_dir)?;
+    // A plain API key never inherits an OAuth bridge. Replacing a key must not
+    // depend on reading a client's previous session, even on a second switch.
+    let existing_auth = if account.is_api_key_auth() || account.is_agent_identity_auth() || account.is_web_session_auth() {
+        None
+    } else {
+        read_configured_codex_auth_value(base_dir)?
+    };
     let bridge_url = external_bridge::preserved_url(base_dir, account, existing_auth.as_ref());
     write_auth_file_to_dir_with_after_commit_and_bridge(base_dir, account, after_commit, bridge_url)
 }
@@ -1459,6 +1463,15 @@ pub async fn sync_bound_oauth_consumers_after_reauth(account_id: &str) -> Result
 pub(crate) fn desktop_renderer_project_owner(
     base_dir: &Path,
 ) -> Result<Option<Option<String>>, String> {
+    // Account-scoped renderer state is optional. An external desktop profile
+    // is not a Juling login session. Never read its tokens or guess an owner.
+    if crate::modules::codex_temp_login::owned_login_profile(base_dir).is_err() {
+        let config = crate::modules::codex_config_format::load_codex_config_doc(&get_config_toml_path(base_dir))?;
+        return Ok(match config.get("preferred_auth_method").and_then(|v| v.as_str()) {
+            Some("apikey") if read_managed_projection_account_id_from_dir(base_dir).is_some() => Some(None),
+            _ => None,
+        });
+    }
     let Some(auth) = read_configured_codex_auth_value(base_dir)? else {
         return Ok(None);
     };

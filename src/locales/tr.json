@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Beceri"
+    },
+    "mcpManager": "MCP Sunucuları",
+    "skillsManager": "Beceriler"
   },
   "sponsors": {
     "pageTitle": "Sponsorlar",
@@ -4386,7 +4392,8 @@
       },
       "errors": {
         "loadFailed": "Oturum kullanımı okunamadı: {{error}}",
-        "syncFailed": "Oturum kullanımı taranamadı: {{error}}"
+        "syncFailed": "Oturum kullanımı taranamadı: {{error}}",
+        "rebuildIncomplete": "Tarama tamamlanamadı. Önceki toplamlar korundu. Oturum klasörlerini kontrol edip yeniden deneyin."
       },
       "summary": {
         "title": "30 gün",
@@ -8690,6 +8697,7 @@
     "exportFailed": "Dışa aktarma başarısız oldu. Kayıt konumunu kontrol edip tekrar deneyin."
   },
   "logViewer": {
+    "previewTruncated": "Günlüğün yalnızca son 1 MiB’ı gösteriliyor. Özgün dosya değişmedi.",
     "fileLabel": "Günlük dosyası",
     "levelLabel": "Seviye",
     "noMatches": "Geçerli filtreyle eşleşen günlük yok",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "Önbelleksiz giriş",
     "other": "Diğer",
     "tokensByType": "Türe göre jetonlar"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 kitaplığı",
+      "clientOnly": "Yalnızca istemcilerde",
+      "import": "Kitaplığa içe aktar",
+      "importZip": "ZIP dosyasını içe aktar",
+      "pending": "Eşitleme bekliyor",
+      "remove": "Kitaplıktan sil",
+      "removeDescription": "{{name}} öğesini 聚灵 kitaplığından sil. İstemcilerdeki kopyalar korunur.",
+      "removeFromClients": "İstemcilerden kaldır",
+      "save": "Kitaplığa kaydet",
+      "saveOnly": "Kaydettikten sonra eşitlenecek istemcileri seçin."
+    },
+    "common": {
+      "builtin": "Yerleşik",
+      "confirmRemove": "Kaldır",
+      "defaultInstance": "Varsayılan",
+      "notDetected": "Algılanmadı",
+      "remove": "Kaldır",
+      "searchPlaceholder": "Sunucu veya beceri ara",
+      "selectAllDetected": "Algılananları seç",
+      "sync": "Eşitle",
+      "warningsTitle": "Uyarılar",
+      "resetFilters": "Filtreleri sıfırla",
+      "noMatchingTitle": "Eşleşme yok"
+    },
+    "mcp": {
+      "addServer": "Sunucu ekle",
+      "conflictHint": "Hedefler farklı; eşitlemeden önce bir kaynak seçin.",
+      "errorCommandRequired": "STDIO taşıması için komut gerekir.",
+      "errorKeyValueFormat": "Her satır KEY=VALUE biçiminde olmalıdır.",
+      "errorServerIdRequired": "Sunucu kimliği girin.",
+      "errorUrlRequired": "HTTP taşıması için URL gerekir.",
+      "fieldArgs": "Bağımsız değişkenler",
+      "fieldArgsPlaceholder": "Her satırda bir bağımsız değişken",
+      "fieldCommand": "Komut",
+      "fieldCommandPlaceholder": "örn. npx",
+      "fieldEnv": "Ortam değişkenleri",
+      "fieldEnvPlaceholder": "KEY=VALUE, her satırda bir tane",
+      "fieldHeaders": "HTTP başlıkları",
+      "fieldHeadersPlaceholder": "Header=Value, her satırda bir tane",
+      "fieldServerId": "Sunucu kimliği",
+      "fieldServerIdPlaceholder": "örn. context7",
+      "fieldTransport": "Taşıma",
+      "fieldUrl": "Sunucu URL'si",
+      "fieldUrlPlaceholder": "https://ornek.com/mcp",
+      "pageTitle": "MCP Sunucuları",
+      "removeModalDesc": "Bu MCP sunucusu şu hedeflerden kaldırılacak.",
+      "removeModalTitle": "MCP sunucusunu kaldır",
+      "runtimeBoundaryNote": "Değişiklikler her istemcinin kendi MCP yapılandırmasına yazılır; çalışan istemciler yeniden başlatma gerektirebilir.",
+      "syncTargets": "Eşitleme hedefleri",
+      "serversTab": "Sunucular",
+      "configSectionTitle": "Bağlantı yapılandırması",
+      "builtinUnavailableHint": "Bu sürüm yalnızca özel MCP sunucularını destekler."
+    },
+    "skills": {
+      "detailFilesLabel": "Dosyalar",
+      "pageTitle": "Beceriler",
+      "removeModalDesc": "Bu beceri şu hedeflerden kaldırılacak.",
+      "removeModalTitle": "Beceriyi kaldır",
+      "sharedBoundaryNote": "Bazı istemciler aynı beceri dizinini paylaşır; birini eşitlemek diğerlerini etkileyebilir.",
+      "sharedGroupBadge": "Paylaşılan ({{count}})",
+      "sharedImpactHint": "Ayrıca etkiler: {{targets}}",
+      "sourceTargetLabel": "Kaynak",
+      "viewDetail": "Görüntüle",
+      "skillsTab": "Yetenekler"
+    },
+    "status": {
+      "disabled": "Devre dışı",
+      "notInstalled": "Yüklü değil",
+      "variantConflict": "Değişken"
+    },
+    "reload": {
+      "desktop": "Masaüstü",
+      "pending": "Yeniden yükleniyor…",
+      "mcpAccepted": "MCP yeniden yükleme isteği kabul edildi",
+      "skillsRefreshed": "Beceri listesi yenilendi",
+      "automatic": "İstemci ayarlarına göre değişiklikleri algılar. Gerekirse yenileyin veya yeni bir sohbet başlatın.",
+      "nextStart": "Bağlı değil. Değişiklikler sonraki açılışta veya yeni sohbette yüklenir.",
+      "manual": "İstemcide yenileyin veya yeni bir sohbet başlatın. Gerekirse istemciyi yeniden başlatın.",
+      "failed": "Yeniden yükleme doğrulanamadı. Tekrar deneyin veya istemciyi yeniden başlatın.",
+      "retry": "Tekrar yükle"
+    },
+    "matrix": {
+      "pluginCache": "Eklenti önbelleği (salt okunur)",
+      "services": "Hizmet adı",
+      "platforms": "Tüm platformlar",
+      "columns": "Platform sütunları",
+      "pin": "Sütunu sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "sidebarOrder": "Sütunlar kenar çubuğundaki sırayı izler. Sayfa değiştirirken sabitlenmiş sütunlara öncelik verilir.",
+      "different": "Farklar",
+      "unconfigured": "Yapılandırılmadı",
+      "installed": "Yüklü",
+      "install": "Yükle",
+      "addSkill": "Beceri ekle",
+      "addEnable": "Ekle ve etkinleştir",
+      "enableTo": "Etkinleştir…",
+      "installTo": "Şuraya yükle…",
+      "saveEnable": "Kaydet ve etkinleştir",
+      "selected": "{{count}} seçildi",
+      "platformCount": "{{count}} platform",
+      "ratio": "Örnekler · {{state}} / toplam",
+      "pickSource": "Kaynak seç",
+      "replace": "{{count}} konumdaki mevcut ayarlar veya beceriler değiştirilecek.",
+      "applied": "Seçilen konumlarda zaten etkin veya yüklü.",
+      "cwd": "Çalışma dizini",
+      "hideValues": "Değerleri gizle",
+      "showValues": "Değerleri göster",
+      "paste": "JSON yapıştır",
+      "badJson": "Komut veya URL içeren tek bir sunucunun JSON verisini yapıştırın.",
+      "local": "Yerel dosyalar",
+      "market": "Beceri kataloğu",
+      "repos": "Depolar",
+      "folder": "Klasör seç",
+      "repoHint": "GitHub deposunu owner/repo biçiminde girin.",
+      "localHint": "SKILL.md içeren bir klasör veya tek becerilik bir ZIP seçin. Dosyalar yerel kitaplığa kopyalanır ve asılları korunur.",
+      "onlineHint": "Arama terimi skills.sh adresine gönderilir. Herkese açık depolara göz atarken veya bunları içe aktarırken GitHub’a bağlanılır.",
+      "pauseNote": "Devre dışı bırakıldığında 聚灵 yerel kopyayı tutar ve kaydı istemciden kaldırır. Etkinleştirme kaydı geri yükler.",
+      "libraryNote": "Ayarlar ve kimlik bilgileri yerel olarak saklanır. Hizmetler mevcut ayarları değiştirmeden seçilen platformlara eklenir veya etkinleştirilir.",
+      "syncNote": "Eşitleme, komutları, bağımsız değişkenleri ve ortam değişkenleri ya da başlıklardaki kimlik bilgilerini yazar. İstemciyi yeniden başlatmak gerekebilir."
+    }
   }
 }

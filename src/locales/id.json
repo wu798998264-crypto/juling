@@ -883,7 +883,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Keahlian"
+    },
+    "mcpManager": "Server MCP",
+    "skillsManager": "Keterampilan"
   },
   "sponsors": {
     "pageTitle": "Sponsor",
@@ -4565,7 +4571,8 @@
       },
       "errors": {
         "loadFailed": "Gagal memuat pemakaian sesi: {{error}}",
-        "syncFailed": "Gagal memindai pemakaian sesi: {{error}}"
+        "syncFailed": "Gagal memindai pemakaian sesi: {{error}}",
+        "rebuildIncomplete": "Pemindaian belum selesai. Total sebelumnya tetap disimpan. Periksa folder sesi dan coba lagi."
       },
       "summary": {
         "title": "30 hari",
@@ -8690,6 +8697,7 @@
     "btnExportTitle": "Ekspor Tersimpan sebagai JSON"
   },
   "logViewer": {
+    "previewTruncated": "Hanya 1 MiB terakhir dari log yang ditampilkan. Berkas asli tetap utuh.",
     "fileLabel": "File log",
     "levelLabel": "Tingkat",
     "noMatches": "Tidak ada log yang cocok dengan filter saat ini",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "Input tanpa cache",
     "other": "Lainnya",
     "tokensByType": "Token per jenis"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "Pustaka 聚灵",
+      "clientOnly": "Hanya di klien",
+      "import": "Impor ke pustaka",
+      "importZip": "Impor berkas ZIP",
+      "pending": "Menunggu sinkronisasi",
+      "remove": "Hapus dari pustaka",
+      "removeDescription": "Hapus {{name}} dari pustaka 聚灵. Salinan di klien tetap tersimpan.",
+      "removeFromClients": "Hapus dari klien",
+      "save": "Simpan ke pustaka",
+      "saveOnly": "Setelah menyimpan, pilih klien yang ingin disinkronkan."
+    },
+    "common": {
+      "builtin": "Bawaan",
+      "confirmRemove": "Hapus",
+      "defaultInstance": "Default",
+      "notDetected": "Tidak terdeteksi",
+      "remove": "Hapus",
+      "searchPlaceholder": "Cari server atau keterampilan",
+      "selectAllDetected": "Pilih yang terdeteksi",
+      "sync": "Sinkronkan",
+      "warningsTitle": "Peringatan",
+      "resetFilters": "Atur ulang filter",
+      "noMatchingTitle": "Tidak ada hasil"
+    },
+    "mcp": {
+      "addServer": "Tambah server",
+      "conflictHint": "Target berbeda; pilih sumber sebelum menyinkronkan.",
+      "errorCommandRequired": "Perintah diperlukan untuk transport STDIO.",
+      "errorKeyValueFormat": "Setiap baris harus dalam format KEY=VALUE.",
+      "errorServerIdRequired": "Masukkan ID server.",
+      "errorUrlRequired": "URL diperlukan untuk transport HTTP.",
+      "fieldArgs": "Argumen",
+      "fieldArgsPlaceholder": "Satu argumen per baris",
+      "fieldCommand": "Perintah",
+      "fieldCommandPlaceholder": "mis. npx",
+      "fieldEnv": "Variabel lingkungan",
+      "fieldEnvPlaceholder": "KEY=VALUE, satu per baris",
+      "fieldHeaders": "Header HTTP",
+      "fieldHeadersPlaceholder": "Header=Value, satu per baris",
+      "fieldServerId": "ID server",
+      "fieldServerIdPlaceholder": "mis. context7",
+      "fieldTransport": "Jenis transport",
+      "fieldUrl": "URL server",
+      "fieldUrlPlaceholder": "https://contoh.id/mcp",
+      "pageTitle": "Server MCP",
+      "removeModalDesc": "Server MCP ini akan dihapus dari target berikut.",
+      "removeModalTitle": "Hapus server MCP",
+      "runtimeBoundaryNote": "Perubahan ditulis ke konfigurasi MCP tiap klien; klien yang berjalan mungkin perlu dimulai ulang.",
+      "syncTargets": "Target sinkronisasi",
+      "serversTab": "Server",
+      "configSectionTitle": "Konfigurasi koneksi",
+      "builtinUnavailableHint": "Versi ini hanya mendukung server MCP kustom."
+    },
+    "skills": {
+      "detailFilesLabel": "Berkas",
+      "pageTitle": "Keterampilan",
+      "removeModalDesc": "Keterampilan ini akan dihapus dari target berikut.",
+      "removeModalTitle": "Hapus keterampilan",
+      "sharedBoundaryNote": "Beberapa klien berbagi direktori keterampilan yang sama; menyinkronkan satu dapat memengaruhi yang lain.",
+      "sharedGroupBadge": "Berbagi ({{count}})",
+      "sharedImpactHint": "Juga memengaruhi: {{targets}}",
+      "sourceTargetLabel": "Sumber",
+      "viewDetail": "Lihat",
+      "skillsTab": "Keterampilan"
+    },
+    "status": {
+      "disabled": "Nonaktif",
+      "notInstalled": "Tidak terpasang",
+      "variantConflict": "Berbeda"
+    },
+    "reload": {
+      "desktop": "Aplikasi desktop",
+      "pending": "Memuat ulang…",
+      "mcpAccepted": "Permintaan muat ulang MCP diterima",
+      "skillsRefreshed": "Daftar keterampilan diperbarui",
+      "automatic": "Klien memeriksa perubahan sesuai pengaturannya. Segarkan daftar atau mulai obrolan baru jika perlu.",
+      "nextStart": "Tidak terhubung. Perubahan dimuat saat klien dibuka lagi atau dalam obrolan baru.",
+      "manual": "Segarkan klien atau mulai obrolan baru. Mulai ulang klien jika perlu.",
+      "failed": "Muat ulang belum dikonfirmasi. Coba lagi atau mulai ulang klien.",
+      "retry": "Coba muat ulang"
+    },
+    "matrix": {
+      "pluginCache": "Cache plugin (hanya baca)",
+      "services": "Nama layanan",
+      "platforms": "Semua platform",
+      "columns": "Kolom platform",
+      "pin": "Sematkan kolom",
+      "unpin": "Lepas sematan",
+      "sidebarOrder": "Urutan kolom mengikuti bilah samping. Kolom tersemat diutamakan saat berpindah halaman.",
+      "different": "Perbedaan",
+      "unconfigured": "Belum diatur",
+      "installed": "Terpasang",
+      "install": "Pasang",
+      "addSkill": "Tambah keahlian",
+      "addEnable": "Tambah dan aktifkan",
+      "enableTo": "Aktifkan di…",
+      "installTo": "Pasang di…",
+      "saveEnable": "Simpan dan aktifkan",
+      "selected": "{{count}} dipilih",
+      "platformCount": "{{count}} platform",
+      "ratio": "Instans · {{state}} / total",
+      "pickSource": "Pilih sumber",
+      "replace": "Pengaturan atau keahlian di {{count}} lokasi akan diganti.",
+      "applied": "Sudah aktif atau terpasang di semua lokasi yang dipilih.",
+      "cwd": "Direktori kerja",
+      "hideValues": "Sembunyikan nilai",
+      "showValues": "Tampilkan nilai",
+      "paste": "Tempel JSON",
+      "badJson": "Tempel JSON untuk satu server dengan perintah atau URL.",
+      "local": "Berkas lokal",
+      "market": "Katalog",
+      "repos": "Repositori",
+      "folder": "Pilih folder",
+      "repoHint": "Masukkan repositori GitHub dalam format owner/repo.",
+      "localHint": "Pilih folder dengan SKILL.md atau ZIP berisi satu keahlian. Berkas disalin ke pustaka lokal dan aslinya tetap tersimpan.",
+      "onlineHint": "Kueri pencarian dikirim ke skills.sh. Penelusuran dan impor repositori publik mengakses GitHub.",
+      "pauseNote": "Saat dinonaktifkan, 聚灵 menyimpan salinan lokal dan menghapus entri dari klien. Mengaktifkannya akan memulihkan entri.",
+      "libraryNote": "Pengaturan dan kredensial disimpan secara lokal. Layanan ditambahkan atau diaktifkan tanpa mengganti konfigurasi yang ada.",
+      "syncNote": "Sinkronisasi menulis perintah, argumen, dan kredensial dalam variabel lingkungan atau header. Klien mungkin perlu dimulai ulang."
+    }
   }
 }

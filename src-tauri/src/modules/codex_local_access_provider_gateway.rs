@@ -823,7 +823,7 @@ pub(crate) fn build_provider_model_catalog_json(
             let Some(object) = model.as_object_mut() else {
                 continue;
             };
-            if let Some(template) = codex_protocol::deepseek_model_template(&slot.upstream_model) {
+            if let Some(template) = codex_protocol::known_codex_model_template(&slot.upstream_model) {
                 for field in ["supported_reasoning_levels", "default_reasoning_level"] {
                     object.insert(field.to_string(), template[field].clone());
                 }
@@ -3415,4 +3415,111 @@ pub fn reload_provider_gateway_for_profile_in_background(
             )),
         }
     });
+}
+
+#[cfg(test)]
+mod provider_catalog_reasoning_tests {
+    use super::*;
+
+    const ASTRA: &str = "gpt-6.3-astra";
+
+    fn slot(client: &str, upstream: &str) -> ProviderGatewayModelSlot {
+        ProviderGatewayModelSlot {
+            client_model: client.into(),
+            upstream_model: upstream.into(),
+        }
+    }
+
+    fn render(client: &str, upstream: &str) -> Value {
+        let text = build_provider_model_catalog_json(&[slot(client, upstream)]).unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    #[test]
+    fn mapped_astra_uses_its_own_reasoning_levels_and_keeps_the_shell() {
+        let template = codex_protocol::known_codex_model_template(ASTRA).unwrap();
+        assert!(template["supported_reasoning_levels"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|level| level["effort"] == "persistent"));
+
+        for client in ["gpt-5.6-luna", "gpt-5.6-terra"] {
+            let catalog = render(client, ASTRA);
+            let model = &catalog["models"][0];
+            assert_eq!(model["slug"], client);
+            assert_eq!(model["display_name"], ASTRA);
+            assert_eq!(model["description"], ASTRA);
+            assert_eq!(model["visibility"], "list");
+            for field in ["supported_reasoning_levels", "default_reasoning_level"] {
+                assert_eq!(model[field], template[field], "{client}: {field}");
+            }
+            let original = render(client, client);
+            for field in ["priority", "context_window", "service_tiers", "tool_mode"] {
+                assert_eq!(model[field], original["models"][0][field], "{field}");
+            }
+            assert_eq!(catalog["models"][1], original["models"][1]);
+        }
+    }
+
+    #[test]
+    fn other_upstreams_do_not_inherit_astra_reasoning() {
+        let client = "gpt-5.6-terra";
+        let shell = render(client, client);
+        for upstream in ["gpt-6.3-astra-preview", "vendor/gpt-6.3-astra", "custom"] {
+            let catalog = render(client, upstream);
+            for field in ["supported_reasoning_levels", "default_reasoning_level"] {
+                assert_eq!(catalog["models"][0][field], shell["models"][0][field]);
+            }
+        }
+        let luna = render(client, "gpt-6-luna");
+        let template = codex_protocol::known_codex_model_template("gpt-6-luna").unwrap();
+        assert_eq!(
+            luna["models"][0]["supported_reasoning_levels"],
+            template["supported_reasoning_levels"]
+        );
+    }
+
+    #[test]
+    fn explicit_provider_reasoning_limits_take_precedence() {
+        let client = "gpt-5.6-luna";
+        let levels = json!([{"effort":"high","description":"Provider high"}]);
+        let official = json!({"models":[{
+            "slug": ASTRA, "supported_reasoning_levels": levels,
+            "default_reasoning_level": "high"
+        }]});
+        let text = build_official_template_mapped_catalog_json(
+            &[slot(client, ASTRA)],
+            &official.to_string(),
+        )
+        .unwrap();
+        let catalog: Value = serde_json::from_str(&text).unwrap();
+        let model = &catalog["models"][0];
+        assert_eq!(model["slug"], client);
+        assert_eq!(model["supported_reasoning_levels"], levels);
+        assert_eq!(model["default_reasoning_level"], "high");
+    }
+
+    #[test]
+    fn startup_keeps_the_last_provider_mapping_on_disk() {
+        let profile = tempfile::tempdir().unwrap();
+        for (client, upstream) in [
+            ("gpt-5.6-luna", ASTRA),
+            ("gpt-5.6-terra", ASTRA),
+            ("gpt-5.6-terra", "gpt-6-luna"),
+        ] {
+            write_provider_gateway_model_catalog(profile.path(), &[slot(client, upstream)])
+                .unwrap();
+            assert!(!codex_account::rebuild_stale_managed_model_catalog(profile.path()).unwrap());
+            let file = profile.path().join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
+            let catalog: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+            let model = &catalog["models"][0];
+            assert_eq!(model["slug"], client);
+            assert_eq!(model["display_name"], upstream);
+            let template = codex_protocol::known_codex_model_template(upstream).unwrap();
+            for field in ["supported_reasoning_levels", "default_reasoning_level"] {
+                assert_eq!(model[field], template[field], "{upstream}: {field}");
+            }
+        }
+    }
 }

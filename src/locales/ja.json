@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "スキル"
+    },
+    "mcpManager": "MCP 管理",
+    "skillsManager": "スキル管理"
   },
   "sponsors": {
     "pageTitle": "スポンサー",
@@ -4386,7 +4392,8 @@
       },
       "errors": {
         "loadFailed": "セッション使用量の読み込みに失敗：{{error}}",
-        "syncFailed": "セッション使用量のスキャンに失敗：{{error}}"
+        "syncFailed": "セッション使用量のスキャンに失敗：{{error}}",
+        "rebuildIncomplete": "再スキャンが完了しなかったため、以前の集計を保持しました。セッションフォルダーを確認して再試行してください。"
       },
       "summary": {
         "title": "直近30日",
@@ -8690,6 +8697,7 @@
     "exportFailed": "エクスポートに失敗しました。保存先を確認して再試行してください。"
   },
   "logViewer": {
+    "previewTruncated": "ログの末尾 1 MiB のみを表示しています。元のファイルは変更されません。",
     "fileLabel": "ログファイル",
     "levelLabel": "レベル",
     "noMatches": "現在のフィルターに一致するログはありません",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "非キャッシュ入力",
     "other": "その他",
     "tokensByType": "種別ごとのトークン"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 ライブラリ",
+      "clientOnly": "クライアントのみ",
+      "import": "ライブラリに取り込む",
+      "importZip": "ZIP を取り込む",
+      "pending": "未同期",
+      "remove": "ライブラリから削除",
+      "removeDescription": "{{name}} を 聚灵 ライブラリから削除します。クライアント側のコピーは残ります。",
+      "removeFromClients": "クライアントから削除",
+      "save": "ライブラリに保存",
+      "saveOnly": "保存後に同期するクライアントを選べます。"
+    },
+    "common": {
+      "builtin": "組み込み",
+      "confirmRemove": "削除",
+      "defaultInstance": "既定",
+      "notDetected": "未検出",
+      "remove": "削除",
+      "searchPlaceholder": "サーバーまたはスキルを検索",
+      "selectAllDetected": "検出済みを選択",
+      "sync": "同期",
+      "warningsTitle": "警告",
+      "resetFilters": "絞り込みを解除",
+      "noMatchingTitle": "一致する項目がありません"
+    },
+    "mcp": {
+      "addServer": "サーバーを追加",
+      "conflictHint": "対象ごとに設定が異なります。同期元を 1 つ選んでください。",
+      "errorCommandRequired": "STDIO トランスポートにはコマンドが必要です。",
+      "errorKeyValueFormat": "各行は KEY=VALUE 形式で入力してください。",
+      "errorServerIdRequired": "サーバー ID を入力してください。",
+      "errorUrlRequired": "HTTP トランスポートには URL が必要です。",
+      "fieldArgs": "引数",
+      "fieldArgsPlaceholder": "1 行に 1 つの引数",
+      "fieldCommand": "コマンド",
+      "fieldCommandPlaceholder": "例: npx",
+      "fieldEnv": "環境変数",
+      "fieldEnvPlaceholder": "KEY=VALUE を 1 行に 1 つ",
+      "fieldHeaders": "HTTP ヘッダー",
+      "fieldHeadersPlaceholder": "Header=Value を 1 行に 1 つ",
+      "fieldServerId": "サーバー ID",
+      "fieldServerIdPlaceholder": "例: context7",
+      "fieldTransport": "トランスポート",
+      "fieldUrl": "URL アドレス",
+      "fieldUrlPlaceholder": "https://example.jp/mcp",
+      "pageTitle": "MCP サーバー",
+      "removeModalDesc": "次の対象からこの MCP サーバーを削除します。",
+      "removeModalTitle": "MCP サーバーを削除",
+      "runtimeBoundaryNote": "変更は各クライアント自身の MCP 設定に書き込まれます。実行中のクライアントは再起動が必要な場合があります。",
+      "syncTargets": "同期対象",
+      "serversTab": "サーバー",
+      "configSectionTitle": "接続設定",
+      "builtinUnavailableHint": "このバージョンではカスタム MCP サーバーのみ使用できます。"
+    },
+    "skills": {
+      "detailFilesLabel": "ファイル",
+      "pageTitle": "スキル",
+      "removeModalDesc": "次の対象からこのスキルを削除します。",
+      "removeModalTitle": "スキルを削除",
+      "sharedBoundaryNote": "一部のクライアントは同じスキルディレクトリを共有しています。1 つを同期すると他に影響する場合があります。",
+      "sharedGroupBadge": "共有 ({{count}})",
+      "sharedImpactHint": "次にも影響: {{targets}}",
+      "sourceTargetLabel": "同期元",
+      "viewDetail": "表示",
+      "skillsTab": "スキル"
+    },
+    "status": {
+      "disabled": "無効",
+      "notInstalled": "未インストール",
+      "variantConflict": "差異あり"
+    },
+    "reload": {
+      "desktop": "デスクトップ版",
+      "pending": "再読み込み中…",
+      "mcpAccepted": "MCP の再読み込み要求を受け付けました",
+      "skillsRefreshed": "スキル一覧を更新しました",
+      "automatic": "クライアントの設定に従って変更が検出されます。反映されない場合は更新するか、新しいチャットを開いてください。",
+      "nextStart": "未接続です。次回起動時または新しいチャットで読み込みます。",
+      "manual": "クライアントで更新するか、新しいチャットを開いてください。必要に応じて再起動してください。",
+      "failed": "再読み込みを確認できません。再試行するかクライアントを再起動してください。",
+      "retry": "再試行"
+    },
+    "matrix": {
+      "pluginCache": "プラグインキャッシュ（読取専用）",
+      "services": "サービス名",
+      "platforms": "全プラットフォーム",
+      "columns": "表示する列",
+      "pin": "列を固定",
+      "unpin": "固定を解除",
+      "sidebarOrder": "列はサイドバーと同じ順序です。ページを切り替えるときは固定列を優先します。",
+      "different": "差分",
+      "unconfigured": "未設定",
+      "installed": "導入済み",
+      "install": "インストール",
+      "addSkill": "スキルを追加",
+      "addEnable": "追加して有効化",
+      "enableTo": "有効化先…",
+      "installTo": "導入先…",
+      "saveEnable": "保存して有効化",
+      "selected": "{{count}} 件選択",
+      "platformCount": "{{count}} プラットフォーム",
+      "ratio": "インスタンス · {{state}} / 合計",
+      "pickSource": "同期元を選択",
+      "replace": "{{count}} か所の既存の設定またはスキルを置き換えます。",
+      "applied": "選択したすべての場所で有効化または導入済みです。",
+      "cwd": "作業ディレクトリ",
+      "hideValues": "値を隠す",
+      "showValues": "値を表示",
+      "paste": "JSON を貼り付け",
+      "badJson": "コマンドまたは URL を含むサーバー 1 件の JSON を貼り付けてください。",
+      "local": "ローカル",
+      "market": "スキルを探す",
+      "repos": "リポジトリ",
+      "folder": "フォルダーを選択",
+      "repoHint": "GitHub リポジトリを owner/repo 形式で入力してください。",
+      "localHint": "SKILL.md を含むフォルダーまたはスキル 1 件の ZIP を選択します。元のファイルを残してローカルライブラリにコピーします。",
+      "onlineHint": "検索語は skills.sh に送信されます。公開リポジトリの閲覧と取り込みには GitHub に接続します。",
+      "pauseNote": "無効にすると、聚灵 はローカルにコピーを保存してクライアントから削除します。有効にすると復元します。",
+      "libraryNote": "設定と認証情報はローカルに保存されます。選択したプラットフォームでは既存設定を保ったまま追加または有効化します。",
+      "syncNote": "同期するとコマンド、引数、環境変数やヘッダー内の認証情報が書き込まれます。クライアントの再起動が必要な場合があります。"
+    }
   }
 }

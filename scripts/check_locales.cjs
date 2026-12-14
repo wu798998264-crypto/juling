@@ -245,6 +245,9 @@ function isAllowedEnglishReuse(key, value) {
     return true;
   }
 
+  // MCP is the protocol name in the compact sidebar across all locales.
+  if (key === 'nav.toolLabels.mcp' && normalized === 'MCP') return true;
+
   // SI duration symbols are shared across languages.
   if ((key === 'trae.checkin.durationMs' && normalized === '{{ms}} ms') ||
       (key === 'trae.checkin.durationSeconds' && normalized === '{{seconds}} s')) {

@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "技能"
+    },
+    "mcpManager": "MCP 管理",
+    "skillsManager": "技能管理"
   },
   "sponsors": {
     "pageTitle": "贊助商",
@@ -4518,7 +4524,8 @@
       },
       "errors": {
         "loadFailed": "讀取會話用量失敗：{{error}}",
-        "syncFailed": "掃描會話用量失敗：{{error}}"
+        "syncFailed": "掃描會話用量失敗：{{error}}",
+        "rebuildIncomplete": "重新掃描未完成，已保留原有統計。請檢查工作階段目錄後再試。"
       },
       "summary": {
         "title": "近 30 天",
@@ -8690,6 +8697,7 @@
     "exportFailed": "匯出失敗，請檢查儲存位置後重試。"
   },
   "logViewer": {
+    "previewTruncated": "記錄過長，僅顯示最後 1 MiB。原始檔案完整保留。",
     "fileLabel": "日誌檔案",
     "levelLabel": "級別",
     "noMatches": "目前篩選下沒有符合的日誌",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "未快取輸入",
     "other": "其他",
     "tokensByType": "依類型分布"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 資料庫",
+      "clientOnly": "僅在用戶端",
+      "import": "匯入資料庫",
+      "importZip": "匯入 ZIP",
+      "pending": "待同步",
+      "remove": "從資料庫刪除",
+      "removeDescription": "從 聚灵 資料庫刪除 {{name}}。用戶端中的副本會保留。",
+      "removeFromClients": "從用戶端移除",
+      "save": "儲存至資料庫",
+      "saveOnly": "儲存後，可另行選擇要同步的用戶端。"
+    },
+    "common": {
+      "builtin": "內建",
+      "confirmRemove": "移除",
+      "defaultInstance": "預設",
+      "notDetected": "未偵測到",
+      "remove": "移除",
+      "searchPlaceholder": "搜尋服務或技能",
+      "selectAllDetected": "選擇已偵測",
+      "sync": "同步",
+      "warningsTitle": "警告",
+      "resetFilters": "重設篩選",
+      "noMatchingTitle": "沒有相符項目"
+    },
+    "mcp": {
+      "addServer": "新增服務",
+      "conflictHint": "各目標設定不同，請先選擇一個作為同步來源。",
+      "errorCommandRequired": "STDIO 傳輸需要填寫指令。",
+      "errorKeyValueFormat": "每行必須是 KEY=VALUE 格式。",
+      "errorServerIdRequired": "請填寫服務 ID。",
+      "errorUrlRequired": "HTTP 傳輸需要填寫位址。",
+      "fieldArgs": "參數",
+      "fieldArgsPlaceholder": "每行一個參數",
+      "fieldCommand": "指令",
+      "fieldCommandPlaceholder": "例如 npx",
+      "fieldEnv": "環境變數",
+      "fieldEnvPlaceholder": "KEY=VALUE，每行一個",
+      "fieldHeaders": "HTTP 標頭",
+      "fieldHeadersPlaceholder": "Header=Value，每行一個",
+      "fieldServerId": "服務 ID",
+      "fieldServerIdPlaceholder": "例如 context7",
+      "fieldTransport": "傳輸方式",
+      "fieldUrl": "位址",
+      "fieldUrlPlaceholder": "https://example.tw/mcp",
+      "pageTitle": "MCP 服務",
+      "removeModalDesc": "以下目標將移除該 MCP 服務。",
+      "removeModalTitle": "移除 MCP 服務",
+      "runtimeBoundaryNote": "變更會寫入各用戶端自己的 MCP 設定；執行中的用戶端可能需要重新啟動。",
+      "syncTargets": "同步目標",
+      "serversTab": "服務列表",
+      "configSectionTitle": "連線設定",
+      "builtinUnavailableHint": "此版本尚未提供內建 MCP 服務，可新增其他 MCP 服務。"
+    },
+    "skills": {
+      "detailFilesLabel": "檔案",
+      "pageTitle": "技能",
+      "removeModalDesc": "以下目標將移除該技能。",
+      "removeModalTitle": "移除技能",
+      "sharedBoundaryNote": "部分用戶端共用同一個技能目錄，同步其中一個可能影響其他用戶端。",
+      "sharedGroupBadge": "共用 ({{count}})",
+      "sharedImpactHint": "同時影響：{{targets}}",
+      "sourceTargetLabel": "來源",
+      "viewDetail": "查看",
+      "skillsTab": "技能列表"
+    },
+    "status": {
+      "disabled": "已停用",
+      "notInstalled": "未安裝",
+      "variantConflict": "存在差異"
+    },
+    "reload": {
+      "desktop": "桌面版",
+      "pending": "正在重新載入…",
+      "mcpAccepted": "已接受 MCP 重新載入要求",
+      "skillsRefreshed": "已更新技能清單",
+      "automatic": "由用戶端依照自身設定自動偵測。若未生效，請重新整理或建立新對話。",
+      "nextStart": "尚未連線。下次啟動或建立新對話時會讀取。",
+      "manual": "請在用戶端重新整理或建立新對話。若未更新，請重新啟動用戶端。",
+      "failed": "無法確認是否已重新載入。請再試一次或重新啟動用戶端。",
+      "retry": "重試載入"
+    },
+    "matrix": {
+      "pluginCache": "外掛快取（唯讀）",
+      "services": "服務名稱",
+      "platforms": "所有平台",
+      "columns": "平台欄位設定",
+      "pin": "釘選欄位",
+      "unpin": "取消釘選",
+      "sidebarOrder": "欄位順序與側邊欄相同。翻頁時優先顯示固定欄位。",
+      "different": "差異",
+      "unconfigured": "未設定",
+      "installed": "已安裝",
+      "install": "安裝",
+      "addSkill": "新增技能",
+      "addEnable": "新增並啟用",
+      "enableTo": "啟用至…",
+      "installTo": "安裝至…",
+      "saveEnable": "儲存並啟用",
+      "selected": "已選 {{count}} 項",
+      "platformCount": "{{count}} 個平台",
+      "ratio": "{{state}}執行個體 / 總數",
+      "pickSource": "選擇來源",
+      "replace": "將取代 {{count}} 處現有設定或技能。",
+      "applied": "所選位置皆已啟用或安裝。",
+      "cwd": "工作目錄",
+      "hideValues": "隱藏值",
+      "showValues": "顯示值",
+      "paste": "貼上 JSON",
+      "badJson": "請貼上單一服務的 JSON，包含指令或網址。",
+      "local": "本機匯入",
+      "market": "技能市場",
+      "repos": "儲存庫",
+      "folder": "選擇資料夾",
+      "repoHint": "請輸入 GitHub 儲存庫，格式為 owner/repo。",
+      "localHint": "選取含 SKILL.md 的技能目錄或單一技能的 ZIP。檔案會複製到本機庫，保留原檔。",
+      "onlineHint": "搜尋詞會送至 skills.sh。瀏覽和匯入公開儲存庫會存取 GitHub。",
+      "pauseNote": "停用時，聚灵 會將設定保留在本機並從用戶端移出，啟用時還原。",
+      "libraryNote": "設定和憑證儲存在本機庫。勾選平台只會新增或啟用，不會取代現有設定。",
+      "syncNote": "同步會寫入指令、參數、環境變數或請求標頭中的憑證。用戶端可能需要重新啟動。"
+    }
   }
 }

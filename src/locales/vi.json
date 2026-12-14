@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Kỹ năng"
+    },
+    "mcpManager": "Máy chủ MCP",
+    "skillsManager": "Kỹ năng"
   },
   "sponsors": {
     "pageTitle": "Nhà tài trợ",
@@ -4386,7 +4392,8 @@
       },
       "errors": {
         "loadFailed": "Không đọc được mức dùng phiên: {{error}}",
-        "syncFailed": "Không quét được mức dùng phiên: {{error}}"
+        "syncFailed": "Không quét được mức dùng phiên: {{error}}",
+        "rebuildIncomplete": "Quét chưa hoàn tất. Số liệu cũ được giữ lại. Hãy kiểm tra thư mục phiên rồi thử lại."
       },
       "summary": {
         "title": "30 ngày",
@@ -8690,6 +8697,7 @@
     "exportFailed": "Xuất thất bại. Hãy kiểm tra vị trí lưu rồi thử lại."
   },
   "logViewer": {
+    "previewTruncated": "Chỉ hiển thị 1 MiB cuối nhật ký. Tệp gốc vẫn nguyên vẹn.",
     "fileLabel": "Tệp nhật ký",
     "levelLabel": "Mức",
     "noMatches": "Không có nhật ký nào khớp với bộ lọc hiện tại",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "Đầu vào không đệm",
     "other": "Khác",
     "tokensByType": "Token theo loại"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "Thư viện 聚灵",
+      "clientOnly": "Chỉ có trong ứng dụng",
+      "import": "Nhập vào thư viện",
+      "importZip": "Nhập tệp ZIP",
+      "pending": "Chờ đồng bộ",
+      "remove": "Xóa khỏi thư viện",
+      "removeDescription": "Xóa {{name}} khỏi thư viện 聚灵. Các bản sao trong ứng dụng vẫn được giữ lại.",
+      "removeFromClients": "Gỡ khỏi ứng dụng",
+      "save": "Lưu vào thư viện",
+      "saveOnly": "Sau khi lưu, hãy chọn ứng dụng cần đồng bộ."
+    },
+    "common": {
+      "builtin": "Tích hợp sẵn",
+      "confirmRemove": "Gỡ bỏ",
+      "defaultInstance": "Mặc định",
+      "notDetected": "Chưa phát hiện",
+      "remove": "Gỡ bỏ",
+      "searchPlaceholder": "Tìm máy chủ hoặc kỹ năng",
+      "selectAllDetected": "Chọn mục đã phát hiện",
+      "sync": "Đồng bộ",
+      "warningsTitle": "Cảnh báo",
+      "resetFilters": "Đặt lại bộ lọc",
+      "noMatchingTitle": "Không có kết quả"
+    },
+    "mcp": {
+      "addServer": "Thêm máy chủ",
+      "conflictHint": "Các mục tiêu khác nhau; hãy chọn một nguồn trước khi đồng bộ.",
+      "errorCommandRequired": "Cần lệnh cho giao thức STDIO.",
+      "errorKeyValueFormat": "Mỗi dòng phải ở dạng KEY=VALUE.",
+      "errorServerIdRequired": "Nhập ID máy chủ.",
+      "errorUrlRequired": "Cần URL cho giao thức HTTP.",
+      "fieldArgs": "Đối số",
+      "fieldArgsPlaceholder": "Mỗi dòng một đối số",
+      "fieldCommand": "Lệnh",
+      "fieldCommandPlaceholder": "ví dụ npx",
+      "fieldEnv": "Biến môi trường",
+      "fieldEnvPlaceholder": "KEY=VALUE, mỗi dòng một cặp",
+      "fieldHeaders": "Tiêu đề HTTP",
+      "fieldHeadersPlaceholder": "Header=Value, mỗi dòng một cặp",
+      "fieldServerId": "ID máy chủ",
+      "fieldServerIdPlaceholder": "ví dụ context7",
+      "fieldTransport": "Giao thức",
+      "fieldUrl": "URL máy chủ",
+      "fieldUrlPlaceholder": "https://vidu.example/mcp",
+      "pageTitle": "Máy chủ MCP",
+      "removeModalDesc": "Máy chủ MCP này sẽ bị gỡ khỏi các mục tiêu sau.",
+      "removeModalTitle": "Gỡ máy chủ MCP",
+      "runtimeBoundaryNote": "Thay đổi được ghi vào cấu hình MCP của từng ứng dụng; ứng dụng đang chạy có thể cần khởi động lại.",
+      "syncTargets": "Mục tiêu đồng bộ",
+      "serversTab": "Máy chủ",
+      "configSectionTitle": "Cấu hình kết nối",
+      "builtinUnavailableHint": "Phiên bản này chỉ hỗ trợ máy chủ MCP tùy chỉnh."
+    },
+    "skills": {
+      "detailFilesLabel": "Tệp",
+      "pageTitle": "Kỹ năng",
+      "removeModalDesc": "Kỹ năng này sẽ bị gỡ khỏi các mục tiêu sau.",
+      "removeModalTitle": "Gỡ kỹ năng",
+      "sharedBoundaryNote": "Một số ứng dụng dùng chung thư mục kỹ năng; đồng bộ một cái có thể ảnh hưởng đến cái khác.",
+      "sharedGroupBadge": "Dùng chung ({{count}})",
+      "sharedImpactHint": "Cũng ảnh hưởng: {{targets}}",
+      "sourceTargetLabel": "Nguồn",
+      "viewDetail": "Xem",
+      "skillsTab": "Kỹ năng"
+    },
+    "status": {
+      "disabled": "Đã tắt",
+      "notInstalled": "Chưa cài đặt",
+      "variantConflict": "Khác nhau"
+    },
+    "reload": {
+      "desktop": "Ứng dụng máy tính",
+      "pending": "Đang tải lại…",
+      "mcpAccepted": "Đã nhận yêu cầu tải lại MCP",
+      "skillsRefreshed": "Đã làm mới danh sách kỹ năng",
+      "automatic": "Ứng dụng tự phát hiện thay đổi theo cài đặt. Hãy làm mới hoặc bắt đầu cuộc trò chuyện mới nếu cần.",
+      "nextStart": "Chưa kết nối. Thay đổi sẽ được tải khi mở lại ứng dụng hoặc bắt đầu cuộc trò chuyện mới.",
+      "manual": "Làm mới trong ứng dụng hoặc mở cuộc trò chuyện mới. Nếu cần, hãy khởi động lại ứng dụng.",
+      "failed": "Chưa xác nhận tải lại. Hãy thử lại hoặc khởi động lại ứng dụng.",
+      "retry": "Thử tải lại"
+    },
+    "matrix": {
+      "pluginCache": "Bộ nhớ đệm tiện ích (chỉ đọc)",
+      "services": "Tên dịch vụ",
+      "platforms": "Mọi nền tảng",
+      "columns": "Cột nền tảng",
+      "pin": "Ghim cột",
+      "unpin": "Bỏ ghim cột",
+      "sidebarOrder": "Các cột theo thứ tự trên thanh bên. Cột đã ghim được ưu tiên khi chuyển trang.",
+      "different": "Khác biệt",
+      "unconfigured": "Chưa cấu hình",
+      "installed": "Đã cài",
+      "install": "Cài đặt",
+      "addSkill": "Thêm kỹ năng",
+      "addEnable": "Thêm và bật",
+      "enableTo": "Bật trên…",
+      "installTo": "Cài vào…",
+      "saveEnable": "Lưu và bật",
+      "selected": "Đã chọn {{count}}",
+      "platformCount": "{{count}} nền tảng",
+      "ratio": "Phiên bản chạy · {{state}} / tổng số",
+      "pickSource": "Chọn nguồn",
+      "replace": "Sẽ thay thế cấu hình hoặc kỹ năng tại {{count}} vị trí.",
+      "applied": "Đã bật hoặc cài đặt ở tất cả vị trí đã chọn.",
+      "cwd": "Thư mục làm việc",
+      "hideValues": "Ẩn giá trị",
+      "showValues": "Hiện giá trị",
+      "paste": "Dán JSON",
+      "badJson": "Dán JSON cho một máy chủ có lệnh hoặc URL.",
+      "local": "Tệp cục bộ",
+      "market": "Kho kỹ năng",
+      "repos": "Kho mã",
+      "folder": "Chọn thư mục",
+      "repoHint": "Nhập kho GitHub theo dạng owner/repo.",
+      "localHint": "Chọn thư mục có SKILL.md hoặc tệp ZIP chứa một kỹ năng. Các tệp được sao chép vào thư viện cục bộ và giữ nguyên bản gốc.",
+      "onlineHint": "Từ khóa tìm kiếm được gửi đến skills.sh. Khi duyệt hoặc nhập kho công khai, ứng dụng sẽ kết nối với GitHub.",
+      "pauseNote": "Khi tắt, 聚灵 giữ bản sao cục bộ và xóa mục khỏi ứng dụng khách. Khi bật, mục được khôi phục.",
+      "libraryNote": "Cấu hình và thông tin xác thực được lưu cục bộ. Dịch vụ được thêm hoặc bật mà vẫn giữ nguyên cấu hình hiện tại.",
+      "syncNote": "Đồng bộ hóa sẽ ghi lệnh, tham số và thông tin xác thực từ biến môi trường hoặc tiêu đề. Có thể cần khởi động lại ứng dụng khách."
+    }
   }
 }

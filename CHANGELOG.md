@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.0] - 2026-12-14
+
+- Compare MCP configurations and shared skill locations across profiles. Import skills from folders, ZIP files, public GitHub repositories or the marketplace. Connected Codex CLI sessions can reload changes. Desktop refresh is manual. This build supports custom MCP servers.
+- Add GPT-6.3 Astra model metadata and pricing. Preserve custom settings and removals when syncing direct model catalogs. Add MiniMax M4 to Codex and Claude Code presets, with image inputs in Codex.
+- Minimize the log viewer, retain filters and position across pages, indicate truncated previews and clear stale content on file changes. Suspend log and usage polling in hidden windows.
+- Plot period and cumulative usage separately. Allow switching between standalone API keys without requiring an independent OAuth grant.
+
 ## [1.5.10] - 2026-12-10
 
 - In Antigravity quota history, view the current account and model's consumption rate and estimated depletion time. Estimates use readings from one reset cycle and expire with the reading or reset.

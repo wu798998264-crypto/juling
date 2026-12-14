@@ -883,7 +883,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Skills"
+    },
+    "mcpManager": "MCP",
+    "skillsManager": "Skills"
   },
   "sponsors": {
     "pageTitle": "Sponsors",
@@ -5324,7 +5330,8 @@
       },
       "errors": {
         "loadFailed": "Failed to load session usage: {{error}}",
-        "syncFailed": "Failed to scan session usage: {{error}}"
+        "syncFailed": "Failed to scan session usage: {{error}}",
+        "rebuildIncomplete": "Rescan incomplete. Previous totals were kept. Check the session folders and try again."
       },
       "summary": {
         "title": "Last 30 days",
@@ -8846,6 +8853,7 @@
     "refreshIn": "{{time}}s"
   },
   "logViewer": {
+    "previewTruncated": "Showing only the last 1 MiB of the log. The original file is unchanged.",
     "fileLabel": "Log File",
     "levelLabel": "Level",
     "noMatches": "No logs match the current filter",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "Uncached Input",
     "other": "Other",
     "tokensByType": "Tokens by Type"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 library",
+      "clientOnly": "Client only",
+      "import": "Import to library",
+      "importZip": "Import ZIP",
+      "pending": "Update pending",
+      "remove": "Delete from library",
+      "removeDescription": "Delete {{name}} from the 聚灵 library. Copies in your clients will remain.",
+      "removeFromClients": "Remove from clients",
+      "save": "Save to library",
+      "saveOnly": "After saving, choose which clients to sync."
+    },
+    "common": {
+      "builtin": "Built-in",
+      "confirmRemove": "Remove",
+      "defaultInstance": "Default",
+      "notDetected": "Not detected",
+      "remove": "Remove",
+      "searchPlaceholder": "Search servers or skills",
+      "selectAllDetected": "Select detected",
+      "sync": "Sync",
+      "warningsTitle": "Warnings",
+      "resetFilters": "Reset filters",
+      "noMatchingTitle": "No matching items"
+    },
+    "mcp": {
+      "addServer": "Add server",
+      "conflictHint": "Targets differ; pick one as the source before syncing.",
+      "errorCommandRequired": "Enter a command for STDIO transport.",
+      "errorKeyValueFormat": "Each line must be in KEY=VALUE form.",
+      "errorServerIdRequired": "Enter a server ID.",
+      "errorUrlRequired": "Enter a URL for HTTP transport.",
+      "fieldArgs": "Arguments",
+      "fieldArgsPlaceholder": "One argument per line",
+      "fieldCommand": "Command",
+      "fieldCommandPlaceholder": "e.g. npx",
+      "fieldEnv": "Environment variables",
+      "fieldEnvPlaceholder": "KEY=VALUE, one per line",
+      "fieldHeaders": "HTTP headers",
+      "fieldHeadersPlaceholder": "Header=Value, one per line",
+      "fieldServerId": "Server ID",
+      "fieldServerIdPlaceholder": "e.g. context7",
+      "fieldTransport": "Transport",
+      "fieldUrl": "URL",
+      "fieldUrlPlaceholder": "https://example.com/mcp",
+      "pageTitle": "MCP servers",
+      "removeModalDesc": "This MCP server will be removed from the following targets.",
+      "removeModalTitle": "Remove MCP server",
+      "runtimeBoundaryNote": "Changes are written to each client's own MCP config; running clients may need a restart.",
+      "syncTargets": "Sync targets",
+      "serversTab": "Servers",
+      "configSectionTitle": "Connection config",
+      "builtinUnavailableHint": "This build supports custom MCP servers only."
+    },
+    "skills": {
+      "detailFilesLabel": "Files",
+      "pageTitle": "Skills",
+      "removeModalDesc": "This skill will be removed from the following targets.",
+      "removeModalTitle": "Remove skill",
+      "sharedBoundaryNote": "Some clients share the same skills directory; syncing one may affect others.",
+      "sharedGroupBadge": "Shared ({{count}})",
+      "sharedImpactHint": "Also affects: {{targets}}",
+      "sourceTargetLabel": "Source",
+      "viewDetail": "View",
+      "skillsTab": "Skills"
+    },
+    "status": {
+      "disabled": "Disabled",
+      "notInstalled": "Not installed",
+      "variantConflict": "Varies"
+    },
+    "reload": {
+      "desktop": "Desktop",
+      "pending": "Reloading…",
+      "mcpAccepted": "MCP reload request accepted",
+      "skillsRefreshed": "Skills list refreshed",
+      "automatic": "The client checks for changes according to its settings. Refresh or start a new chat if needed.",
+      "nextStart": "Not connected. Changes load on next launch or in a new chat.",
+      "manual": "Refresh in the client or start a new chat. If needed, restart the client.",
+      "failed": "Reload unconfirmed. Retry or restart the client.",
+      "retry": "Retry reload"
+    },
+    "matrix": {
+      "pluginCache": "Plugin cache (read-only)",
+      "services": "Service name",
+      "platforms": "All platforms",
+      "columns": "Platform columns",
+      "pin": "Pin column",
+      "unpin": "Unpin column",
+      "sidebarOrder": "Columns follow the sidebar order. Pinned columns take priority when paging.",
+      "different": "Differences",
+      "unconfigured": "Not configured",
+      "installed": "Installed",
+      "install": "Install",
+      "addSkill": "Add skill",
+      "addEnable": "Add and enable",
+      "enableTo": "Enable in…",
+      "installTo": "Install in…",
+      "saveEnable": "Save and enable",
+      "selected": "{{count}} selected",
+      "platformCount": "Platforms · {{count}}",
+      "ratio": "Instances · {{state}} / total",
+      "pickSource": "Choose source",
+      "replace": "Existing settings or skills will be replaced in {{count}} locations.",
+      "applied": "Already enabled or installed in all selected locations.",
+      "cwd": "Working directory",
+      "hideValues": "Hide values",
+      "showValues": "Show values",
+      "paste": "Paste JSON",
+      "badJson": "Paste JSON for one server with a command or URL.",
+      "local": "Local files",
+      "market": "Discover",
+      "repos": "Repositories",
+      "folder": "Choose folder",
+      "repoHint": "Enter a GitHub repository as owner/repo.",
+      "localHint": "Choose a folder with SKILL.md or a ZIP containing one skill. Files are copied to your local library. The originals stay in place.",
+      "onlineHint": "Search sends your query to skills.sh. Browsing and importing public repositories contacts GitHub.",
+      "pauseNote": "When disabled, 聚灵 keeps a local copy and removes this entry from the client. Enabling restores it.",
+      "libraryNote": "Settings and credentials are stored locally. Selected platforms keep existing configurations and only add or enable services.",
+      "syncNote": "Sync writes commands, arguments and any credentials in environment variables or headers. You may need to restart the client."
+    }
   }
 }

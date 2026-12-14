@@ -836,7 +836,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "스킬"
+    },
+    "mcpManager": "MCP 관리",
+    "skillsManager": "스킬 관리"
   },
   "sponsors": {
     "pageTitle": "스폰서",
@@ -4386,7 +4392,8 @@
       },
       "errors": {
         "loadFailed": "세션 사용량 읽기 실패: {{error}}",
-        "syncFailed": "세션 사용량 스캔 실패: {{error}}"
+        "syncFailed": "세션 사용량 스캔 실패: {{error}}",
+        "rebuildIncomplete": "다시 스캔하지 못해 기존 통계를 유지했습니다. 세션 폴더를 확인하고 다시 시도하세요."
       },
       "summary": {
         "title": "최근 30일",
@@ -8690,6 +8697,7 @@
     "exportFailed": "내보내기에 실패했습니다. 저장 위치를 확인한 후 다시 시도하세요."
   },
   "logViewer": {
+    "previewTruncated": "로그의 마지막 1 MiB만 표시합니다. 원본 파일은 그대로 유지됩니다.",
     "fileLabel": "로그 파일",
     "levelLabel": "레벨",
     "noMatches": "현재 필터와 일치하는 로그가 없습니다",
@@ -10079,5 +10087,128 @@
     "uncachedInput": "비캐시 입력",
     "other": "기타",
     "tokensByType": "유형별 토큰"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 라이브러리",
+      "clientOnly": "클라이언트에만 있음",
+      "import": "라이브러리로 가져오기",
+      "importZip": "ZIP 가져오기",
+      "pending": "동기화 대기",
+      "remove": "라이브러리에서 삭제",
+      "removeDescription": "聚灵 라이브러리에서 {{name}} 항목을 삭제합니다. 클라이언트의 사본은 유지됩니다.",
+      "removeFromClients": "클라이언트에서 제거",
+      "save": "라이브러리에 저장",
+      "saveOnly": "저장한 후 동기화할 클라이언트를 선택하세요."
+    },
+    "common": {
+      "builtin": "내장",
+      "confirmRemove": "제거",
+      "defaultInstance": "기본",
+      "notDetected": "감지되지 않음",
+      "remove": "제거",
+      "searchPlaceholder": "서버 또는 스킬 검색",
+      "selectAllDetected": "감지된 항목 선택",
+      "sync": "동기화",
+      "warningsTitle": "경고",
+      "resetFilters": "필터 초기화",
+      "noMatchingTitle": "일치하는 항목 없음"
+    },
+    "mcp": {
+      "addServer": "서버 추가",
+      "conflictHint": "대상마다 설정이 다릅니다. 동기화 원본을 하나 선택하세요.",
+      "errorCommandRequired": "STDIO 전송에는 명령이 필요합니다.",
+      "errorKeyValueFormat": "각 줄은 KEY=VALUE 형식이어야 합니다.",
+      "errorServerIdRequired": "서버 ID를 입력하세요.",
+      "errorUrlRequired": "HTTP 전송에는 URL이 필요합니다.",
+      "fieldArgs": "인수",
+      "fieldArgsPlaceholder": "줄마다 인수 하나",
+      "fieldCommand": "명령",
+      "fieldCommandPlaceholder": "예: npx",
+      "fieldEnv": "환경 변수",
+      "fieldEnvPlaceholder": "KEY=VALUE, 줄마다 하나",
+      "fieldHeaders": "HTTP 헤더",
+      "fieldHeadersPlaceholder": "Header=Value, 줄마다 하나",
+      "fieldServerId": "서버 ID",
+      "fieldServerIdPlaceholder": "예: context7",
+      "fieldTransport": "전송 방식",
+      "fieldUrl": "URL 주소",
+      "fieldUrlPlaceholder": "https://example.kr/mcp",
+      "pageTitle": "MCP 서버",
+      "removeModalDesc": "다음 대상에서 이 MCP 서버를 제거합니다.",
+      "removeModalTitle": "MCP 서버 제거",
+      "runtimeBoundaryNote": "변경 사항은 각 클라이언트의 MCP 설정에 기록됩니다. 실행 중인 클라이언트는 재시작이 필요할 수 있습니다.",
+      "syncTargets": "동기화 대상",
+      "serversTab": "서버",
+      "configSectionTitle": "연결 설정",
+      "builtinUnavailableHint": "이 버전에서는 사용자 지정 MCP 서버만 지원합니다."
+    },
+    "skills": {
+      "detailFilesLabel": "파일",
+      "pageTitle": "스킬",
+      "removeModalDesc": "다음 대상에서 이 스킬을 제거합니다.",
+      "removeModalTitle": "스킬 제거",
+      "sharedBoundaryNote": "일부 클라이언트는 같은 스킬 디렉터리를 공유하므로 하나를 동기화하면 다른 클라이언트에 영향을 줄 수 있습니다.",
+      "sharedGroupBadge": "공유 ({{count}})",
+      "sharedImpactHint": "함께 영향: {{targets}}",
+      "sourceTargetLabel": "원본",
+      "viewDetail": "보기",
+      "skillsTab": "스킬"
+    },
+    "status": {
+      "disabled": "비활성",
+      "notInstalled": "설치되지 않음",
+      "variantConflict": "차이 있음"
+    },
+    "reload": {
+      "desktop": "데스크톱 앱",
+      "pending": "다시 불러오는 중…",
+      "mcpAccepted": "MCP 새로고침 요청이 접수되었습니다",
+      "skillsRefreshed": "스킬 목록을 새로 고쳤습니다",
+      "automatic": "클라이언트 설정에 따라 변경 사항을 감지합니다. 필요하면 새로 고치거나 새 채팅을 시작하세요.",
+      "nextStart": "연결되지 않았습니다. 다음 실행 또는 새 채팅에서 변경 사항을 불러옵니다.",
+      "manual": "클라이언트에서 새로 고치거나 새 채팅을 시작하세요. 필요하면 클라이언트를 다시 시작하세요.",
+      "failed": "새로고침을 확인할 수 없습니다. 다시 시도하거나 클라이언트를 재시작하세요.",
+      "retry": "다시 시도"
+    },
+    "matrix": {
+      "pluginCache": "플러그인 캐시(읽기 전용)",
+      "services": "서비스 이름",
+      "platforms": "모든 플랫폼",
+      "columns": "플랫폼 열 설정",
+      "pin": "열 고정",
+      "unpin": "고정 해제",
+      "sidebarOrder": "열은 사이드바 순서를 따릅니다. 페이지 이동 시 고정된 열을 우선 표시합니다.",
+      "different": "차이",
+      "unconfigured": "미설정",
+      "installed": "설치됨",
+      "install": "설치",
+      "addSkill": "스킬 추가",
+      "addEnable": "추가 및 활성화",
+      "enableTo": "활성화 대상…",
+      "installTo": "설치 대상…",
+      "saveEnable": "저장 및 활성화",
+      "selected": "{{count}}개 선택",
+      "platformCount": "플랫폼 {{count}}개",
+      "ratio": "인스턴스 · {{state}} / 전체",
+      "pickSource": "원본 선택",
+      "replace": "{{count}}곳의 기존 설정 또는 스킬을 교체합니다.",
+      "applied": "선택한 모든 위치에서 이미 활성화되었거나 설치되었습니다.",
+      "cwd": "작업 디렉터리",
+      "hideValues": "값 숨기기",
+      "showValues": "값 표시",
+      "paste": "JSON 붙여넣기",
+      "badJson": "명령 또는 URL이 있는 서버 하나의 JSON을 붙여넣으세요.",
+      "local": "로컬 파일",
+      "market": "스킬 찾기",
+      "repos": "저장소",
+      "folder": "폴더 선택",
+      "repoHint": "GitHub 저장소를 owner/repo 형식으로 입력하세요.",
+      "localHint": "SKILL.md가 있는 폴더나 스킬 하나가 들어 있는 ZIP을 선택하세요. 원본을 유지하고 로컬 라이브러리에 복사합니다.",
+      "onlineHint": "검색어는 skills.sh로 전송됩니다. 공개 저장소를 탐색하거나 가져올 때 GitHub에 접속합니다.",
+      "pauseNote": "비활성화하면 聚灵이 로컬에 사본을 저장하고 클라이언트에서 항목을 제거합니다. 활성화하면 복원합니다.",
+      "libraryNote": "설정과 자격 증명은 로컬에 저장됩니다. 선택한 플랫폼에서 기존 설정을 유지하며 추가하거나 활성화합니다.",
+      "syncNote": "동기화하면 명령, 인수, 환경 변수와 헤더의 자격 증명이 기록됩니다. 클라이언트를 다시 시작해야 할 수 있습니다."
+    }
   }
 }
