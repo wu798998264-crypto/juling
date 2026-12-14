@@ -197,6 +197,7 @@
     "pinPrompt": "Ghim câu hỏi tùy chỉnh"
   },
   "common": {
+    "weeklyResetSoonFirst": "Đặt lại tuần sớm nhất",
     "collapseAll": "Thu gọn tất cả",
     "expandAll": "Mở rộng tất cả",
     "syncing": "Đang đồng bộ…",

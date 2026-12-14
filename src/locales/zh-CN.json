@@ -197,6 +197,7 @@
     "pinPrompt": "固定自定义题目"
   },
   "common": {
+    "weeklyResetSoonFirst": "周额度最先重置优先",
     "automation": {
       "invalidPlatform": "未知账号平台。运行 juling-cli account platforms 查看支持的平台 ID。",
       "hostUnavailable": "请启动使用此数据目录的 聚灵 桌面端后重试。",

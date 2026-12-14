@@ -197,6 +197,7 @@
     "pinPrompt": "Fijar pregunta personalizada"
   },
   "common": {
+    "weeklyResetSoonFirst": "Reinicio semanal más próximo",
     "collapseAll": "Contraer todo",
     "expandAll": "Expandir todo",
     "syncing": "Sincronizando…",

@@ -197,6 +197,7 @@
     "pinPrompt": "Sematkan pertanyaan khusus"
   },
   "common": {
+    "weeklyResetSoonFirst": "Reset mingguan terdekat",
     "collapseAll": "Ciutkan semua",
     "expandAll": "Perluas semua",
     "syncing": "Menyinkronkan…",

@@ -468,8 +468,26 @@ fn instance_gateway_saved_catalog_matches_chat_search_capability() {
     let path = profile.path().join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
 
     for templates in [None, Some(official.as_str())] {
-        for (wire, expected) in [("responses", true), ("chat_completions", false)] {
-            let account = account("provider", wire);
+        // Use provider-specific observations. An official template by itself
+        // must never enable tool search for an unverified third-party route.
+        for (wire, advertised, expected) in [
+            ("responses", Some(true), true),
+            ("chat_completions", Some(false), false),
+            ("responses", None, false),
+            ("chat_completions", None, false),
+            ("responses", Some(false), false),
+            ("chat_completions", Some(true), true),
+        ] {
+            let mut account = account("provider", wire);
+            let key = "saved-catalog-capability-fixture";
+            account.openai_api_key = Some(key.into());
+            let mut row = json!({"id":model_id});
+            if let Some(flag) = advertised {
+                row["supports_search_tool"] = json!(flag);
+            }
+            crate::modules::codex_provider_tool_search::fixture(
+                account.api_base_url.as_deref().unwrap(), key, wire, json!({"data":[row]}),
+            );
             write_provider_gateway_model_catalog_with_templates(
                 profile.path(),
                 &slots,

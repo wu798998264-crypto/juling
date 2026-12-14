@@ -278,6 +278,9 @@ export function AntigravityTokenUsagePage({
           return;
         }
         if (queryVersionRef.current === qVerAtStart) {
+          // Supersede any pending read of the pre-scan snapshot.
+          queryVersionRef.current++;
+          setError('');
           setBundle(res);
           setLoading(false);
         } else if (latestQueryRef.current) {

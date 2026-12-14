@@ -197,6 +197,7 @@
     "pinPrompt": "カスタム問題を固定"
   },
   "common": {
+    "weeklyResetSoonFirst": "週間枠のリセットが早い順",
     "collapseAll": "すべて折りたたむ",
     "expandAll": "すべて展開",
     "syncing": "同期中…",

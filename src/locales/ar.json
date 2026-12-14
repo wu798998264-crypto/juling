@@ -197,6 +197,7 @@
     "pinPrompt": "تثبيت السؤال المخصص"
   },
   "common": {
+    "weeklyResetSoonFirst": "أقرب تجديد أسبوعي",
     "collapseAll": "طي الكل",
     "expandAll": "توسيع الكل",
     "syncing": "جارٍ المزامنة…",

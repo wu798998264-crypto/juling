@@ -66,6 +66,7 @@ import {
   setAccountRefreshMinutes,
   removeAccountRefreshOverride,
   type AccountRefreshOverrides,
+  refreshLimit,
 } from '../utils/currentAccountRefresh';
 import { useGitHubCopilotAccountStore } from '../stores/useGitHubCopilotAccountStore';
 import { useWindsurfAccountStore } from '../stores/useWindsurfAccountStore';
@@ -268,6 +269,7 @@ interface GeneralConfig {
   top_right_ad_visible?: boolean;
   antigravity_dual_switch_no_restart_enabled: boolean;
   auto_switch_enabled: boolean;
+  auto_switch_weekly_reset_first?: boolean;
   auto_switch_threshold: number;
   auto_switch_window_thresholds_enabled?: boolean;
   auto_switch_five_hour_threshold?: number;
@@ -733,6 +735,7 @@ export function useSettingsPageController() {
   const [topRightAdVisible, setTopRightAdVisible] = useState(true);
   const [antigravityDualSwitchNoRestartEnabled, setAntigravityDualSwitchNoRestartEnabled] = useState(false);
   const [autoSwitchEnabled, setAutoSwitchEnabled] = useState(false);
+  const [autoSwitchWeeklyResetFirst, setAutoSwitchWeeklyResetFirst] = useState(false);
   const [autoSwitchThreshold, setAutoSwitchThreshold] = useState('20');
   const [agWindowThresholdsEnabled, setAgWindowThresholdsEnabled] = useState(false);
   const [agFiveHourThreshold, setAgFiveHourThreshold] = useState('5');
@@ -1100,7 +1103,7 @@ export function useSettingsPageController() {
     const kiroAutoRefreshNum = parseInt(kiroAutoRefresh, 10) || -1;
     const codebuddyAutoRefreshNum = parseInt(codebuddyAutoRefresh, 10) || -1;
     const codebuddyCnAutoRefreshNum = parseInt(codebuddyCnAutoRefresh, 10) || -1;
-    const workbuddyAutoRefreshNum = parseInt(workbuddyAutoRefresh, 10) || -1;
+    const workbuddyAutoRefreshNum = Math.min(parseInt(workbuddyAutoRefresh, 10) || -1, refreshLimit('workbuddy'));
     const minimaxCodeAutoRefreshNum = parseInt(minimaxCodeAutoRefresh, 10) || -1;
     const qoderAutoRefreshNum = parseInt(qoderAutoRefresh, 10) || -1;
     const zcodeAutoRefreshNum = parseInt(zcodeAutoRefresh, 10) || -1;
@@ -1242,6 +1245,7 @@ export function useSettingsPageController() {
       top_right_ad_visible: topRightAdVisible,
       antigravity_dual_switch_no_restart_enabled: antigravityDualSwitchNoRestartEnabled,
       auto_switch_enabled: autoSwitchEnabled,
+      auto_switch_weekly_reset_first: autoSwitchWeeklyResetFirst,
       auto_switch_threshold: Number.isNaN(parsedAutoSwitchThreshold)
         ? 20
         : parsedAutoSwitchThreshold,
@@ -1494,6 +1498,7 @@ export function useSettingsPageController() {
     topRightAdVisible,
     antigravityDualSwitchNoRestartEnabled,
     autoSwitchEnabled,
+    autoSwitchWeeklyResetFirst,
     autoSwitchThreshold,
     agWindowThresholdsEnabled,
     agFiveHourThreshold,
@@ -1859,6 +1864,7 @@ export function useSettingsPageController() {
       setAntigravityDualSwitchNoRestartEnabled(
         config.antigravity_dual_switch_no_restart_enabled ?? false
       );
+      setAutoSwitchWeeklyResetFirst(config.auto_switch_weekly_reset_first ?? false);
       setAutoSwitchEnabled(config.auto_switch_enabled ?? false);
       setAutoSwitchThreshold(String(config.auto_switch_threshold ?? 20));
       setAgWindowThresholdsEnabled(config.auto_switch_window_thresholds_enabled ?? false);
@@ -2559,7 +2565,7 @@ export function useSettingsPageController() {
                 <input
                   type="number"
                   min={1}
-                  max={999}
+                  max={refreshLimit(platform)}
                   className="settings-select settings-select--input-mode settings-select--with-unit"
                   value={value}
                   placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
@@ -2567,14 +2573,14 @@ export function useSettingsPageController() {
                     setCurrentAccountRefreshValue(platform, sanitizeNumberInput(event.target.value), false)
                   }
                   onBlur={() => {
-                    const normalized = normalizeNumberInput(value, 1, 999);
+                    const normalized = normalizeNumberInput(value, 1, refreshLimit(platform));
                     setCurrentAccountRefreshValue(platform, normalized);
                     setCurrentAccountRefreshCustomModeValue(platform, false);
                   }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault();
-                      const normalized = normalizeNumberInput(value, 1, 999);
+                      const normalized = normalizeNumberInput(value, 1, refreshLimit(platform));
                       setCurrentAccountRefreshValue(platform, normalized);
                       setCurrentAccountRefreshCustomModeValue(platform, false);
                     }
@@ -2785,7 +2791,7 @@ export function useSettingsPageController() {
                         <input
                           type="number"
                           min={1}
-                          max={999}
+                          max={refreshLimit(platform)}
                           className="settings-select settings-select--input-mode settings-select--with-unit"
                           value={overrideValue !== undefined ? String(overrideValue) : '1'}
                           placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
@@ -2798,7 +2804,7 @@ export function useSettingsPageController() {
                           }}
                           onBlur={() => {
                             const currentValue = overrideValue !== undefined ? String(overrideValue) : '1';
-                            const normalized = normalizeNumberInput(currentValue, 1, 999);
+                            const normalized = normalizeNumberInput(currentValue, 1, refreshLimit(platform));
                             setAccountRefreshMinutes(platform, account.email, Number(normalized));
                             setAccountOverrides(loadAccountRefreshOverrides());
                             setAccountLevelRefreshCustomMode((prev) => {
@@ -2812,7 +2818,7 @@ export function useSettingsPageController() {
                             if (event.key === 'Enter') {
                               event.preventDefault();
                               const currentValue = overrideValue !== undefined ? String(overrideValue) : '1';
-                              const normalized = normalizeNumberInput(currentValue, 1, 999);
+                              const normalized = normalizeNumberInput(currentValue, 1, refreshLimit(platform));
                               setAccountRefreshMinutes(platform, account.email, Number(normalized));
                               setAccountOverrides(loadAccountRefreshOverrides());
                               setAccountLevelRefreshCustomMode((prev) => {
@@ -3319,6 +3325,7 @@ export function useSettingsPageController() {
     autoSwitchCreditsThresholdCustomMode,
     autoSwitchCreditsThresholdIsPreset,
     autoSwitchEnabled,
+    autoSwitchWeeklyResetFirst,
     autoSwitchSelectedAccountIds,
     autoSwitchThreshold,
     agWindowThresholdsEnabled,
@@ -3532,6 +3539,7 @@ export function useSettingsPageController() {
     setAutoRefresh,
     setAutoRefreshCustomMode,
     setAutoSwitchAccountScopeMode,
+    setAutoSwitchWeeklyResetFirst,
     setAutoSwitchCreditsEnabled,
     setAutoSwitchCreditsThreshold,
     setAutoSwitchCreditsThresholdCustomMode,

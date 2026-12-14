@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.1] - 2026-12-14
+
+- Prefer earlier weekly quota resets in Antigravity switching and Codex API routing. WorkBuddy refresh intervals now support up to seven days.
+- Add the GPT-6.3 Astra wakeup preset. Preserve provider context windows, explicit limits and per-model tool search capabilities across compatible routes.
+- Refresh Codex group counts and filters, correct T3 Code model names, and improve local project recovery and macOS process matching.
+- Improve Antigravity sorting and cache consistency. Add month labels and keyboard navigation to usage history. Separate weekly and five-hour quota readings and handle Gemini 4 Neon weekly resets.
+- Reject invalid verification code parameters.
+
 ## [1.6.0] - 2026-12-14
 
 - Drag custom account group tabs to reorder them or press Esc to cancel. Strip Cloudflare Access authentication headers before forwarding provider requests.

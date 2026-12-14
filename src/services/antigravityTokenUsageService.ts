@@ -21,6 +21,15 @@ const presetSummaryCache = new Map<
   { calendarKey: string; bundle: DashboardBundleResponse }
 >();
 let lastSyncedAtMs = 0;
+let dataDirRevision = 0;
+let snapshotRevision = 0;
+
+function invalidateUsageSnapshot() {
+  snapshotRevision++;
+  queryBundleCache.clear();
+  presetSummaryCache.clear();
+}
+
 let inFlightIncrementalSync: {
   key: string;
   promise: Promise<DashboardBundleResponse>;
@@ -193,6 +202,7 @@ export async function queryAntigravityTokenUsage(
   query?: DashboardQueryRequest,
 ): Promise<DashboardBundleResponse> {
   const effectiveQuery = query ?? {};
+  const revision = snapshotRevision;
   const calendarKey = queryCalendarKey(effectiveQuery);
   const res = await invoke<DashboardBundleResponse>(
     'antigravity_query_token_usage',
@@ -200,6 +210,7 @@ export async function queryAntigravityTokenUsage(
       query: effectiveQuery,
     },
   );
+  if (revision !== snapshotRevision) return res;
   if (calendarKey !== queryCalendarKey(effectiveQuery)) return queryAntigravityTokenUsage(effectiveQuery);
   recordBundleInCache(effectiveQuery, res);
   if (lastSyncedAtMs === 0) {
@@ -225,6 +236,7 @@ export async function syncAntigravityTokenUsage(
     return await queryAntigravityTokenUsage(effectiveQuery);
   }
 
+  const revision = dataDirRevision;
   const runPromise = (async () => {
     const res = await invoke<DashboardBundleResponse>(
       'antigravity_sync_token_usage',
@@ -233,8 +245,8 @@ export async function syncAntigravityTokenUsage(
         query: effectiveQuery,
       },
     );
-    queryBundleCache.clear();
-    presetSummaryCache.clear();
+    if (revision !== dataDirRevision) return res;
+    invalidateUsageSnapshot();
     if (calendarKey !== queryCalendarKey(effectiveQuery)) return queryAntigravityTokenUsage(effectiveQuery);
     recordBundleInCache(effectiveQuery, res);
     lastSyncedAtMs = Date.now();
@@ -280,8 +292,9 @@ export async function setAntigravityTokenUsageDataDir(
       query: effectiveQuery,
     },
   );
-  queryBundleCache.clear();
-  presetSummaryCache.clear();
+  dataDirRevision++;
+  inFlightIncrementalSync = null;
+  invalidateUsageSnapshot();
   if (calendarKey !== queryCalendarKey(effectiveQuery)) return queryAntigravityTokenUsage(effectiveQuery);
   recordBundleInCache(effectiveQuery, res);
   lastSyncedAtMs = Date.now();

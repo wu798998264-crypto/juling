@@ -197,6 +197,7 @@
     "pinPrompt": "Připnout vlastní otázku"
   },
   "common": {
+    "weeklyResetSoonFirst": "Nejbližší týdenní obnova",
     "collapseAll": "Sbalit vše",
     "expandAll": "Rozbalit vše",
     "syncing": "Synchronizace…",

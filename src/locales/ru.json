@@ -197,6 +197,7 @@
     "pinPrompt": "Закрепить свой вопрос"
   },
   "common": {
+    "weeklyResetSoonFirst": "Ближайший недельный сброс",
     "collapseAll": "Свернуть всё",
     "expandAll": "Развернуть всё",
     "syncing": "Синхронизация…",

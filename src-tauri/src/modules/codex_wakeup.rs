@@ -930,16 +930,14 @@ fn ensure_gpt_6_1_sol_model_preset(state: &mut CodexWakeupState) -> bool {
         .model_preset_migrations
         .push(GPT_6_1_SOL_MODEL_PRESET_MIGRATION_ID.to_string());
     let defaults = default_model_presets();
-    let unchanged = defaults
-        .iter()
-        .filter(|preset| preset.model != "gpt-6.1-sol" && preset.model != "gpt-6.1-terra"
-            && !crate::modules::codex_model_catalog::GPT_6_2_MODELS.contains(&preset.model.as_str()))
-        .all(|preset| {
-            state
-                .model_presets
-                .iter()
-                .any(|existing| existing.model == preset.model)
-        });
+    // Compare against the defaults that existed before the 6.1 Sol migration.
+    // Later additions must not look like the user removed a built-in preset.
+    let unchanged = [
+        "gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
+        "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+    ]
+    .iter()
+    .all(|model| state.model_presets.iter().any(|preset| preset.model == *model));
     if unchanged
         && !state
             .model_presets
@@ -3589,6 +3587,29 @@ mod tests {
                 vec!["low", "medium", "high", "xhigh", "max"]
             );
         }
+    }
+
+    #[test]
+    fn model_preset_migration_astra_63_respects_user_removal_and_custom_names() {
+        let mut previous = CodexWakeupState::default();
+        previous.model_preset_migrations.retain(|id| id != "preset-gpt-6-3-astra");
+        previous.model_presets.retain(|p| p.model != "gpt-6.3-astra");
+        let mut customized = previous.clone();
+        let mut custom = default_model_presets().into_iter()
+            .find(|p| p.model == "gpt-6.3-astra").unwrap();
+        custom.id = "custom-astra".into();
+        custom.name = "My Astra".into();
+        customized.model_presets.push(custom);
+        assert!(apply_model_preset_migrations(&mut customized));
+        let matching: Vec<_> = customized.model_presets.iter()
+            .filter(|p| p.model == "gpt-6.3-astra").collect();
+        assert_eq!(matching.len(), 1);
+        assert_eq!(matching[0].name, "My Astra");
+        assert!(apply_model_preset_migrations(&mut previous));
+        assert_eq!(previous.model_presets.last().unwrap().model, "gpt-6.3-astra");
+        previous.model_presets.retain(|p| p.model != "gpt-6.3-astra");
+        assert!(!apply_model_preset_migrations(&mut previous));
+        assert!(!previous.model_presets.iter().any(|p| p.model == "gpt-6.3-astra"));
     }
 
     #[test]

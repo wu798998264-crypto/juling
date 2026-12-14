@@ -561,7 +561,7 @@ export function getAntigravityQuotaDisplayItems(
   const stale = account.quota?.quota_summary_stale || undefined;
   // Model percentages can stand in for legacy records only. A modern summary
   // may omit a window or be unavailable while model data still succeeds.
-  const legacyModels = !stale && account.quota?.quota_summary_updated_at == null ? models : [];
+  const legacyModels = !stale && account.quota?.quota_summary_updated_at == null ? getAntigravityModelReadings(account.quota) : [];
   const result: AgQuotaDisplayItem[] = [];
   const isSharedGemini = (rawName: string) => {
     const name = rawName.toLowerCase();
@@ -751,18 +751,21 @@ const ANTIGRAVITY_QUOTA_WINDOW_IDS = new Set([
   'carbon:weekly', 'gemini-carbon-wtu-weekly',
 ]);
 
-export function getAntigravityModelQuotaDisplayItems(account: Account): AgQuotaDisplayItem[] {
+function getAntigravityModelReadings(quota: Account["quota"]) {
   const summaryWindowIds = new Set(
-    (account.quota?.quota_summary_groups ?? []).flatMap((group) =>
+    (quota?.quota_summary_groups ?? []).flatMap((group) =>
       (group.windows ?? []).map((win) => win.id),
     ),
   );
-  return (account.quota?.models ?? [])
-    .filter(({ name }) =>
-      !ANTIGRAVITY_QUOTA_WINDOW_IDS.has(name)
-      && !summaryWindowIds.has(name)
-      && !isRetiredArgonSummaryWindow(name),
-    )
+  return (quota?.models ?? []).filter(({ name }) =>
+    !ANTIGRAVITY_QUOTA_WINDOW_IDS.has(name)
+    && !summaryWindowIds.has(name)
+    && !isRetiredArgonSummaryWindow(name),
+  );
+}
+
+export function getAntigravityModelQuotaDisplayItems(account: Account): AgQuotaDisplayItem[] {
+  return getAntigravityModelReadings(account.quota)
     .map((model) => ({
       key: model.name,
       label: model.display_name || getAntigravityModelDisplayName(model.name),

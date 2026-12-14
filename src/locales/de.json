@@ -197,6 +197,7 @@
     "pinPrompt": "Eigene Frage anheften"
   },
   "common": {
+    "weeklyResetSoonFirst": "Nächste wöchentliche Rücksetzung",
     "collapseAll": "Alle einklappen",
     "expandAll": "Alle ausklappen",
     "syncing": "Synchronisierung…",

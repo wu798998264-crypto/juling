@@ -197,6 +197,7 @@
     "pinPrompt": "Fissa la domanda personalizzata"
   },
   "common": {
+    "weeklyResetSoonFirst": "Primo rinnovo settimanale",
     "collapseAll": "Comprimi tutto",
     "expandAll": "Espandi tutto",
     "syncing": "Sincronizzazione…",

@@ -197,6 +197,7 @@
     "pinPrompt": "Özel soruyu sabitle"
   },
   "common": {
+    "weeklyResetSoonFirst": "En yakın haftalık sıfırlama",
     "collapseAll": "Tümünü daralt",
     "expandAll": "Tümünü genişlet",
     "syncing": "Eşitleniyor…",

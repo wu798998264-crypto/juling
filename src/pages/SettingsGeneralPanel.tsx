@@ -1,3 +1,4 @@
+import { WORKBUDDY_REFRESH_MAX_MINUTES } from '../utils/currentAccountRefresh';
 import { PlatformLaunchPathField } from '../components/PlatformLaunchPathField';
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { MenuBarLeftClickSetting } from '../components/MenuBarLeftClickSetting';
@@ -50,6 +51,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     autoSwitchCreditsThresholdCustomMode,
     autoSwitchCreditsThresholdIsPreset,
     autoSwitchEnabled,
+    autoSwitchWeeklyResetFirst,
+    setAutoSwitchWeeklyResetFirst,
     autoSwitchSelectedAccountIds,
     autoSwitchThreshold,
     agWindowThresholdsEnabled,
@@ -1125,6 +1128,16 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   </label>
                 </div>
               </div>
+              {autoSwitchEnabled && (
+                <div className="settings-row">
+                  <div className="row-label"><div className="row-title">{t('common.weeklyResetSoonFirst')}</div></div>
+                  <div className="row-control"><label className="switch">
+                    <input type="checkbox" aria-label={t('common.weeklyResetSoonFirst')}
+                      checked={autoSwitchWeeklyResetFirst} onChange={e => setAutoSwitchWeeklyResetFirst(e.target.checked)} />
+                    <span className="slider" />
+                  </label></div>
+                </div>
+              )}
               {autoSwitchEnabled && (
                 <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
                   <div className="row-label">
@@ -2756,13 +2769,13 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                             <input
                               type="number"
                               min={1}
-                              max={999}
+                              max={WORKBUDDY_REFRESH_MAX_MINUTES}
                               className="settings-select settings-select--input-mode settings-select--with-unit"
                               value={workbuddyAutoRefresh}
                               placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
                               onChange={(e) => setWorkbuddyAutoRefresh(sanitizeNumberInput(e.target.value))}
                               onBlur={() => {
-                                const normalized = normalizeNumberInput(workbuddyAutoRefresh, 1, 999);
+                                const normalized = normalizeNumberInput(workbuddyAutoRefresh, 1, WORKBUDDY_REFRESH_MAX_MINUTES);
                                 if (REFRESH_PRESET_VALUES.includes(normalized)) {
                                   setWorkbuddyAutoRefreshCustomMode(false);
                                 }
@@ -2771,7 +2784,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                   e.preventDefault();
-                                  const normalized = normalizeNumberInput(workbuddyAutoRefresh, 1, 999);
+                                  const normalized = normalizeNumberInput(workbuddyAutoRefresh, 1, WORKBUDDY_REFRESH_MAX_MINUTES);
                                   setWorkbuddyAutoRefreshCustomMode(false);
                                   setWorkbuddyAutoRefresh(normalized);
                                 }

@@ -197,6 +197,7 @@
     "pinPrompt": "Pin custom question"
   },
   "common": {
+    "weeklyResetSoonFirst": "Soonest weekly reset",
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",
     "syncing": "Syncing…",

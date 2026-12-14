@@ -1,3 +1,4 @@
+import { resolveEffectiveAntigravityQuota } from './antigravityQuotaReset';
 import type { Account } from '../types/account';
 import type { DisplayGroup, GroupSettings } from '../services/groupService';
 import {
@@ -13,12 +14,10 @@ export const ANTIGRAVITY_RESET_SORT_PREFIX = 'reset:';
 export const DEFAULT_ANTIGRAVITY_SORT_BY = 'overall';
 export const DEFAULT_ANTIGRAVITY_SORT_DIRECTION: AntigravitySortDirection = 'desc';
 
-const getAccountQuotas = (account: Account): Record<string, number> => {
+const getAccountQuotas = (account: Account, now: number): Record<string, number> => {
   const quotas: Record<string, number> = {};
-  if (!account.quota?.models) {
-    return quotas;
-  }
-  for (const model of account.quota.models) {
+  const quota = resolveEffectiveAntigravityQuota(account.quota, now, account.disabled);
+  for (const model of quota?.models ?? []) {
     quotas[model.name] = model.percentage;
   }
   return quotas;
@@ -43,16 +42,6 @@ const buildGroupSettings = (displayGroups: DisplayGroup[]): GroupSettings => {
     }
   }
   return settings;
-};
-
-const compareByOverallQuota = (
-  a: Account,
-  b: Account,
-  direction: AntigravitySortDirection,
-) => {
-  const aQuota = calculateOverallQuota(getAccountQuotas(a));
-  const bQuota = calculateOverallQuota(getAccountQuotas(b));
-  return toDirectionValue(bQuota - aQuota, direction);
 };
 
 const compareByCreatedAt = (
@@ -87,26 +76,6 @@ const compareByGroupReset = (
   return toDirectionValue(bReset - aReset, direction);
 };
 
-const compareByGroupQuota = (
-  a: Account,
-  b: Account,
-  sortBy: string,
-  direction: AntigravitySortDirection,
-  displayGroups: DisplayGroup[],
-) => {
-  const groupSettings = buildGroupSettings(displayGroups);
-  const aGroupQuota = calculateGroupQuota(sortBy, getAccountQuotas(a), groupSettings) ?? 0;
-  const bGroupQuota = calculateGroupQuota(sortBy, getAccountQuotas(b), groupSettings) ?? 0;
-
-  if (aGroupQuota !== bGroupQuota) {
-    return toDirectionValue(bGroupQuota - aGroupQuota, direction);
-  }
-
-  const aOverall = calculateOverallQuota(getAccountQuotas(a));
-  const bOverall = calculateOverallQuota(getAccountQuotas(b));
-  return toDirectionValue(bOverall - aOverall, direction);
-};
-
 export interface AntigravityAccountSortOptions {
   sortBy: string;
   sortDirection: AntigravitySortDirection;
@@ -124,6 +93,8 @@ export const normalizeAntigravitySortDirection = (
   sortDirection: string | null | undefined,
 ): AntigravitySortDirection => (sortDirection === 'asc' ? 'asc' : 'desc');
 
+// Create a fresh comparator per sort. A reset can change effective quotas
+// without changing the account objects or the selected sort option.
 export const createAntigravityAccountComparator = ({
   sortBy,
   sortDirection,
@@ -132,6 +103,27 @@ export const createAntigravityAccountComparator = ({
   customSortOrderIndex,
 }: AntigravityAccountSortOptions) => {
   const normalizedSortBy = normalizeAntigravitySortBy(sortBy);
+  const resetGroup = normalizedSortBy.startsWith(ANTIGRAVITY_RESET_SORT_PREFIX)
+    ? displayGroups.find(({ id }) => id === normalizedSortBy.slice(ANTIGRAVITY_RESET_SORT_PREFIX.length))
+    : undefined;
+  const settings = normalizedSortBy !== 'default' && normalizedSortBy !== 'overall'
+    && displayGroups.some(({ id }) => id === normalizedSortBy)
+    ? buildGroupSettings(displayGroups)
+    : undefined;
+  const now = Date.now();
+  const scores = new Map<Account, { group: number; overall: number }>();
+  const score = (account: Account) => {
+    const cached = scores.get(account);
+    if (cached) return cached;
+
+    const quotas = getAccountQuotas(account, now);
+    const value = {
+      group: settings ? calculateGroupQuota(normalizedSortBy, quotas, settings) ?? 0 : 0,
+      overall: calculateOverallQuota(quotas),
+    };
+    scores.set(account, value);
+    return value;
+  };
 
   return (a: Account, b: Account) => {
     if (normalizedSortBy === 'custom') {
@@ -156,22 +148,12 @@ export const createAntigravityAccountComparator = ({
       return compareByCreatedAt(a, b, sortDirection);
     }
 
-    if (normalizedSortBy.startsWith(ANTIGRAVITY_RESET_SORT_PREFIX) && displayGroups.length > 0) {
-      const targetGroupId = normalizedSortBy.slice(ANTIGRAVITY_RESET_SORT_PREFIX.length);
-      const targetGroup = displayGroups.find((group) => group.id === targetGroupId);
-      if (targetGroup) {
-        return compareByGroupReset(a, b, sortDirection, targetGroup);
-      }
+    if (resetGroup) {
+      return compareByGroupReset(a, b, sortDirection, resetGroup);
     }
 
-    if (
-      normalizedSortBy !== 'default' &&
-      normalizedSortBy !== 'overall' &&
-      displayGroups.length > 0
-    ) {
-      return compareByGroupQuota(a, b, normalizedSortBy, sortDirection, displayGroups);
-    }
-
-    return compareByOverallQuota(a, b, sortDirection);
+    const aScore = score(a);
+    const bScore = score(b);
+    return toDirectionValue(bScore.group - aScore.group || bScore.overall - aScore.overall, sortDirection);
   };
 };

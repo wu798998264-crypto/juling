@@ -197,6 +197,7 @@
     "pinPrompt": "固定自訂題目"
   },
   "common": {
+    "weeklyResetSoonFirst": "優先選用週額度即將重設的帳號",
     "collapseAll": "全部收起",
     "expandAll": "全部展開",
     "syncing": "同步中…",
