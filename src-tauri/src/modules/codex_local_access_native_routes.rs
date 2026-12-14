@@ -1064,6 +1064,23 @@ fn native_catalog(
                 native_apply_catalog_account_metadata(model, account, &plan.model, upstream);
             }
         }
+        // A routed Reserve entry uses the Luna template, but must not borrow
+        // Luna's sort position ahead of other recommended models.
+        if !automatic && key.is_some_and(|k| k.provider_gateway.is_none()) {
+            let last = models.iter()
+                .filter(|model| model["slug"].as_str()
+                    .and_then(crate::modules::codex_model_catalog::recommended_model_rank)
+                    .is_some())
+                .filter_map(|model| model["priority"].as_i64())
+                .max();
+            if let Some(last) = last {
+                if let Some(reserve) = models.iter_mut()
+                    .find(|model| model["slug"] == CODEX_GPT_RESERVE_MODEL_ID)
+                {
+                    reserve["priority"] = json!(last.saturating_add(1));
+                }
+            }
+        }
         models.sort_by_key(|model| model["priority"].as_i64().unwrap_or(i64::MAX));
     }
     // The public and Codex client views must advertise the same image input

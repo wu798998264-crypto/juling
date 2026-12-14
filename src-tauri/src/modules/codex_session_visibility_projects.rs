@@ -430,6 +430,7 @@ fn prepare_local_project_account_state(instance: &CodexSyncInstance) -> Result<b
         return Err("CODEX_PROJECT_PENDING_RECOVERY".into());
     }
     let Some(owner) = modules::codex_account::desktop_renderer_project_owner(&instance.data_dir)? else {
+        local_projects::account_state::validate_unbound_state(&instance.data_dir)?;
         return Ok(false);
     };
     verify_project_recovery_stopped(instance, true)?;

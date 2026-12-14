@@ -86,6 +86,24 @@ fn validate_scopes(value: &Value) -> Result<(), String> {
     }
 }
 
+/// Validate the archive before history repair even if there is no trusted
+/// account binding. Do not select a scope or change the desktop state here.
+pub(crate) fn validate_unbound_state(home: &Path) -> Result<(), String> {
+    let Some(bytes) = read_bytes(&home.join(STATE))? else {
+        return Ok(());
+    };
+    let state = decode(Some(&bytes))?;
+    for key in [SCOPES, PARKED] {
+        if let Some(scopes) = state.get(key) {
+            validate_scopes(scopes)?;
+        }
+    }
+    if state.get(ATOMS).is_some_and(|atoms| !atoms.is_object()) {
+        return Err("CODEX_PROJECT_ACCOUNT_STATE_UNSUPPORTED".into());
+    }
+    Ok(())
+}
+
 fn scoped_globals(state: &Value) -> Value {
     Value::Object(
         SCOPED_GLOBALS
