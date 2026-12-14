@@ -282,6 +282,7 @@ pub struct GeneralConfig {
     pub antigravity_dual_switch_no_restart_enabled: bool,
     /// 是否启用自动切号
     pub auto_switch_enabled: bool,
+    pub auto_switch_weekly_reset_first: bool,
     /// 自动切号阈值（百分比）
     pub auto_switch_threshold: i32,
     /// 是否启用 Credits 阈值自动切号
@@ -1358,6 +1359,7 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "top_right_ad_visible"
             | "antigravity_dual_switch_no_restart_enabled"
             | "auto_switch_enabled"
+            | "auto_switch_weekly_reset_first"
             | "auto_switch_threshold"
             | "auto_switch_credits_enabled"
             | "auto_switch_credits_threshold"

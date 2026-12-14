@@ -2294,9 +2294,15 @@ where
         return Ok(None);
     }
 
-    let reason_snapshot = build_auto_switch_reason(&trigger_context, candidates.len());
+    let mut reason_snapshot = build_auto_switch_reason(&trigger_context, candidates.len());
 
     candidates.sort_by(compare_auto_switch_candidates);
+    if cfg.auto_switch_weekly_reset_first {
+        let now = chrono::Utc::now().timestamp();
+        // Stable sort preserves the existing order on ties and missing reset times.
+        candidates.sort_by_cached_key(|account| monitored_groups.weekly_reset(account, now).unwrap_or(i64::MAX));
+        reason_snapshot.selected_policy = "weekly_reset_soon_first".into();
+    }
 
     let target = &candidates[0];
     modules::logger::log_info(&format!(

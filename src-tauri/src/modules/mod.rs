@@ -89,6 +89,7 @@ pub mod codex_managed_model_catalog_version;
 pub mod codex_oauth;
 pub(crate) mod codex_provider_protocol;
 pub(crate) mod codex_provider_discovered_models;
+pub(crate) mod codex_provider_tool_search;
 pub mod codex_pelican;
 pub mod codex_pelican_preview;
 pub mod codex_official_app_server;

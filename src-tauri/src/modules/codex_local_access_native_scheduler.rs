@@ -44,6 +44,11 @@ fn native_account_rank(
             high_plan,
             high_quota,
         ),
+        Strategy::WeeklyResetSoonFirst => (
+            resolve_weekly_reset_at(account, now).unwrap_or(i64::MAX),
+            high_plan,
+            high_quota,
+        ),
         Strategy::Custom => (
             -(rule.map(|rule| i64::from(rule.priority)).unwrap_or(0)),
             0,

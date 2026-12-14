@@ -24,6 +24,26 @@ impl AutoSwitchGroups {
         Self::Legacy(reported_auto_switch_groups(scope, legacy_groups, &reported))
     }
 
+    pub(super) fn weekly_reset(&self, account: &Account, now: i64) -> Option<i64> {
+        let quota = account.quota.as_ref().filter(|q| !q.quota_summary_stale)?;
+        let time = |s: &str| chrono::DateTime::parse_from_rfc3339(s).ok()
+            .map(|date| date.timestamp()).filter(|at| *at > now);
+        if let Some(reported) = fresh_quota_summary_groups(quota) {
+            return reported.iter().filter(|group| match self {
+                Self::Summary(groups) => groups.iter().any(|g| g.id == group.id),
+                Self::Legacy(groups) => groups.iter().any(|g| Some(g.summary_family) == group.windows.iter().find_map(|window| summary_bucket_family(&window.id))),
+            }).flat_map(|group| &group.windows).filter(|w| w.period == "weekly")
+                .filter_map(|w| time(&w.reset_time)).min();
+        }
+        quota.models.iter().filter(|m| m.name.ends_with("weekly")).filter(|m| {
+            let family = summary_bucket_family(&m.name);
+            family.is_some() && match self {
+                Self::Legacy(groups) => groups.iter().any(|g| Some(g.summary_family) == family),
+                Self::Summary(groups) => groups.iter().any(|g| g.windows.iter().find_map(|window| summary_bucket_family(&window.id)) == family),
+            }
+        }).filter_map(|m| time(&m.reset_time)).min()
+    }
+
     pub(super) fn len(&self) -> usize {
         match self {
             Self::Legacy(groups) => groups.len(),
@@ -158,6 +178,23 @@ mod tests {
         }
         account.quota = Some(quota);
         account
+    }
+
+    #[test]
+    fn weekly_preference_ignores_expired_and_other_windows() {
+        let mut acc = account("one", json!([{"displayName":"Gemini Models","buckets":[
+            {"bucketId":"gemini-5h","window":"5h","remainingFraction":0.6},
+            {"bucketId":"gemini-weekly","window":"weekly","remainingFraction":0.7}
+        ]}]));
+        let groups = AutoSwitchGroups::resolve(AUTO_SWITCH_SCOPE_ANY_GROUP, default_auto_switch_groups(), &acc);
+        let summary = &mut acc.quota.as_mut().unwrap().quota_summary_groups.as_mut().unwrap()[0];
+        for w in &mut summary.windows {
+            w.reset_time = if w.period == "weekly" { "2026-01-01T00:00:00Z" } else { "2025-01-01T00:00:00Z" }.into();
+        }
+        assert_eq!(groups.weekly_reset(&acc, 1), Some(1767225600));
+        assert_eq!(groups.weekly_reset(&acc, 1767225600), None);
+        acc.quota.as_mut().unwrap().quota_summary_stale = true;
+        assert_eq!(groups.weekly_reset(&acc, 1), None);
     }
 
     #[test]

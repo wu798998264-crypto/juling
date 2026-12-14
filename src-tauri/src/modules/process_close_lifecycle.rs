@@ -1605,6 +1605,7 @@ pub fn collect_codex_process_entries() -> Vec<(u32, Option<String>)> {
 
     pids.sort();
     pids.dedup();
+    let mut known_codex_homes: Option<Vec<String>> = None;
 
     for pid in pids {
         let output = Command::new("ps")
@@ -1621,51 +1622,20 @@ pub fn collect_codex_process_entries() -> Vec<(u32, Option<String>)> {
         if cmdline.is_empty() {
             continue;
         }
-        let lower = cmdline.to_lowercase();
-        if !is_codex_macos_main_process_command_line(&lower) {
+        let Some(hint) = codex_macos_profile_hint(&cmdline) else {
             continue;
-        }
-        let tokens = split_command_tokens(&cmdline);
-        let mut args: Vec<String> = Vec::new();
-        let mut env_tokens: Vec<String> = Vec::new();
-        let mut saw_env = false;
-        for (idx, token) in tokens.into_iter().enumerate() {
-            if idx == 0 {
-                args.push(token);
-                continue;
-            }
-            if !saw_env && is_env_token(&token) {
-                saw_env = true;
-                env_tokens.push(token);
-                continue;
-            }
-            if saw_env {
-                env_tokens.push(token);
-            } else {
-                args.push(token);
-            }
-        }
-        let args_lower = args.join(" ").to_lowercase();
-        let is_helper = args_lower.contains("--type=")
-            || args_lower.contains("helper")
-            || args_lower.contains("renderer")
-            || args_lower.contains("gpu")
-            || args_lower.contains("crashpad")
-            || args_lower.contains("utility")
-            || args_lower.contains("audio")
-            || args_lower.contains("sandbox");
-        if is_helper {
+        };
+        // 环境变量缺失时，用 `--user-data-dir` 的哈希反查实例目录。
+        let codex_home = hint.codex_home.or_else(|| {
+            let hash = hint.app_data_hash.as_deref()?;
+            let known = known_codex_homes
+                .get_or_insert_with(known_managed_codex_homes_for_match);
+            resolve_codex_home_from_app_data_hash(hash, known)
+        });
+        // Unknown managed directories include temporary OAuth instances. They
+        // must never be returned as an unmanaged default desktop.
+        if codex_home.is_none() && hint.app_data_hash.is_some() {
             continue;
-        }
-        let mut codex_home = extract_env_value_from_tokens(&env_tokens, "CODEX_HOME");
-        if codex_home.is_none() {
-            codex_home = env_tokens
-                .iter()
-                .find_map(|token| token.strip_prefix("CODEX_HOME="))
-                .map(|value| value.to_string());
-        }
-        if codex_home.is_none() {
-            codex_home = extract_env_value(&cmdline, "CODEX_HOME");
         }
         if let Some(ref home) = codex_home {
             crate::modules::logger::log_info(&format!(
@@ -2724,4 +2694,19 @@ fn build_windows_codex_instance_command(
         cmd.arg(arg);
     }
     cmd
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn resolve_codex_home_from_app_data_hash(
+    app_data_hash: &str,
+    known_codex_homes: &[String],
+) -> Option<String> {
+    let wanted = app_data_hash.trim().to_ascii_lowercase();
+    if wanted.is_empty() {
+        return None;
+    }
+    known_codex_homes.iter().find_map(|home| {
+        let candidate = codex_app_data_hash_for_home(home)?;
+        (candidate == wanted).then(|| home.clone())
+    })
 }

@@ -32,6 +32,14 @@ jobs:
             cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
             grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
           done
+      - name: Check model discovery, weekly selection, launch matching and project folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in provider_search_ provider_windows_ native_catalog_tools_tests weekly_preference_ignores weekly_reset_strategy_selects backed_registry_only_restores codex_macos_profile_hint_tests codex_macos_hash_reverse_lookup_tests default_model_presets_include model_preset_migration_; do
+            cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
+          done
       - name: Check image batches and session usage
         shell: bash
         run: |
