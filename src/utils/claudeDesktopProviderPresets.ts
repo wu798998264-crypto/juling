@@ -6,7 +6,6 @@ import type {
 import {
   APIKEY_FUN_DIRECT_ENDPOINT,
   APIKEY_FUN_GLOBAL_ENDPOINT,
-  APIKEY_FUN_REGISTER_URL,
   APIKEY_FUN_SOURCE_TAG,
 } from './apikeyFunLinks';
 
@@ -124,9 +123,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: [APIKEY_FUN_GLOBAL_ENDPOINT, APIKEY_FUN_DIRECT_ENDPOINT],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://apikey.fan',
-    apiKeyUrl: APIKEY_FUN_REGISTER_URL,
-    isPartner: true,
     sourceTag: APIKEY_FUN_SOURCE_TAG,
     modelMappings: directRoutes(),
   },
@@ -148,9 +144,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://router.shengsuanyun.com/api'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://www.shengsuanyun.com/?from=CH_4HHXMRYF',
-    apiKeyUrl: 'https://www.shengsuanyun.com/?from=CH_4HHXMRYF',
-    isPartner: true,
     modelMappings: roleMappedRoutes(
       'anthropic/claude-sonnet-4.6',
       'anthropic/claude-opus-4.8',
@@ -164,9 +157,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     authScheme: 'x-api-key',
     apiKeyField: 'ANTHROPIC_API_KEY',
     connectionMode: 'direct',
-    website: 'https://pateway.ai',
-    apiKeyUrl: 'https://pateway.ai/?ch=etzpm8&aff=WB6M6F67#/',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -175,9 +165,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://ark.cn-beijing.volces.com/api/coding'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://www.volcengine.com/activity/codingplan?ac=MMAP8JTTCAQ2&rc=6J6FV5N2&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch',
-    apiKeyUrl: 'https://www.volcengine.com/activity/codingplan?ac=MMAP8JTTCAQ2&rc=6J6FV5N2&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch',
-    isPartner: true,
     modelMappings: repeatedMappedRoute('ark-code-latest'),
   },
   {
@@ -186,9 +173,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://ark.ap-southeast.bytepluses.com/api/coding'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://www.byteplus.com/en/product/modelark?utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch',
-    apiKeyUrl: 'https://www.byteplus.com/en/product/modelark?utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch',
-    isPartner: true,
     modelMappings: repeatedMappedRoute('ark-code-latest'),
   },
   {
@@ -197,9 +181,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://www.ccsub.net'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.ccsub.net',
-    apiKeyUrl: 'https://www.ccsub.net/register?ref=Y6Z8DXEA',
-    isPartner: true,
     modelMappings: directRoutes(CLAUDE_DESKTOP_GATEWAY_DEFAULT_MODELS, { supports1m: true }),
   },
   {
@@ -208,9 +189,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.unity2.ai'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://unity2.ai',
-    apiKeyUrl: 'https://unity2.ai/register?source=ccs',
-    isPartner: true,
     modelMappings: directRoutes(CLAUDE_DESKTOP_GATEWAY_DEFAULT_MODELS, { supports1m: true }),
   },
   {
@@ -232,8 +210,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.moonshot.cn/anthropic'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://platform.moonshot.cn/console?aff=cc-switch',
-    isPartner: true,
     modelMappings: repeatedMappedRoute('kimi-k2.7-code'),
   },
   {
@@ -242,8 +218,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.kimi.com/coding'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://www.kimi.com/code/docs/?aff=cc-switch',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -253,7 +227,7 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
     website: 'https://open.bigmodel.cn',
-    apiKeyUrl: 'https://www.bigmodel.cn/claude-code?ic=RRVJPB5SII',
+    apiKeyUrl: 'https://www.bigmodel.cn/claude-code',
     modelMappings: repeatedMappedRoute('glm-5.1'),
   },
   {
@@ -263,7 +237,7 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
     website: 'https://z.ai',
-    apiKeyUrl: 'https://z.ai/subscribe?ic=8JVLJQFSKB',
+    apiKeyUrl: 'https://z.ai/subscribe',
     modelMappings: repeatedMappedRoute('glm-5.1'),
   },
   {
@@ -412,9 +386,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://ark.cn-beijing.volces.com/api/compatible'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey?apikey=%7B%7D&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch',
-    apiKeyUrl: 'https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey?apikey=%7B%7D&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch',
-    isPartner: true,
     modelMappings: repeatedMappedRoute('doubao-seed-2-0-code-preview-latest'),
   },
   {
@@ -437,9 +408,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.siliconflow.cn'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://siliconflow.cn',
-    apiKeyUrl: 'https://cloud.siliconflow.cn/i/drGuwc9k',
-    isPartner: true,
     modelMappings: repeatedMappedRoute('Pro/MiniMaxAI/MiniMax-M2.7'),
   },
   {
@@ -448,9 +416,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.siliconflow.com'],
     authScheme: 'bearer',
     connectionMode: 'local_mapping',
-    website: 'https://siliconflow.com',
-    apiKeyUrl: 'https://cloud.siliconflow.cn/i/drGuwc9k',
-    isPartner: true,
     modelMappings: repeatedMappedRoute('MiniMaxAI/MiniMax-M2.7'),
   },
   {
@@ -470,9 +435,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://www.dmxapi.cn', 'https://api.dmxapi.cn'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.dmxapi.cn',
-    apiKeyUrl: 'https://www.dmxapi.cn',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -481,9 +443,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://www.packyapi.com', 'https://api-slb.packyapi.com'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.packyapi.com',
-    apiKeyUrl: 'https://www.packyapi.com/register?aff=cc-switch',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -492,9 +451,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://apinebula.com'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://apinebula.com',
-    apiKeyUrl: 'https://apinebula.com/02rw5X',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -503,9 +459,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.atlascloud.ai'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.atlascloud.ai/console/coding-plan',
-    apiKeyUrl: 'https://www.atlascloud.ai/console/coding-plan',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -524,9 +477,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://gw.claudeapi.com'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://claudeapi.com',
-    apiKeyUrl: 'https://console.claudeapi.com/register?aff=pCLD',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -535,9 +485,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://claudecn.top'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://claudecn.top',
-    apiKeyUrl: 'https://claudecn.top/register?aff=ccswitch',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -546,9 +493,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://runapi.co'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://runapi.co',
-    apiKeyUrl: 'https://runapi.co',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -572,9 +516,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     ],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://cubence.com',
-    apiKeyUrl: 'https://cubence.com/signup?code=CCSWITCH&source=ccs',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -583,9 +524,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.aigocode.com'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://aigocode.com',
-    apiKeyUrl: 'https://aigocode.com/invite/CC-SWITCH',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -594,9 +532,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://www.right.codes/claude'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.right.codes',
-    apiKeyUrl: 'https://www.right.codes/register?aff=CCSWITCH',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -608,9 +543,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     ],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.aicodemirror.com',
-    apiKeyUrl: 'https://www.aicodemirror.com/register?invitecode=9915W3',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -619,9 +551,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://cn.crazyrouter.com'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.crazyrouter.com',
-    apiKeyUrl: 'https://www.crazyrouter.com/register?aff=OZcm&ref=cc-switch',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -634,9 +563,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     ],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://sssaicodeapi.com',
-    apiKeyUrl: 'https://sssaicodeapi.com/register?ref=DCP0SM',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -645,9 +571,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.modelverse.cn'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.compshare.cn',
-    apiKeyUrl: 'https://www.compshare.cn/coding-plan?ytag=GPU_YY_YX_git_cc-switch',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -656,9 +579,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://cp.compshare.cn'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.compshare.cn',
-    apiKeyUrl: 'https://www.compshare.cn/coding-plan?ytag=GPU_YY_YX_git_cc-switch',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -667,9 +587,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://www.micuapi.ai'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://www.micuapi.ai',
-    apiKeyUrl: 'https://www.micuapi.ai/register?aff=aOYQ',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -678,9 +595,6 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     baseUrls: ['https://api.ctok.ai'],
     authScheme: 'bearer',
     connectionMode: 'direct',
-    website: 'https://ctok.ai',
-    apiKeyUrl: 'https://ctok.ai',
-    isPartner: true,
     modelMappings: directRoutes(),
   },
   {
@@ -770,7 +684,7 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
     authScheme: 'bearer',
     connectionMode: 'direct',
     website: 'https://code.pipellm.ai',
-    apiKeyUrl: 'https://code.pipellm.ai/login?ref=uvw650za',
+    apiKeyUrl: 'https://code.pipellm.ai/login',
     modelMappings: directRoutes(),
   },
   {

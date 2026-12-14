@@ -17,6 +17,7 @@ import {
   getZcodeAccountDisplayEmail,
   getZcodePlanBadge,
   getZcodeQuotaGroups,
+  getZcodeRemainingOnly,
   getZcodeUsage,
   hasZcodeQuotaData,
   type ZcodeAccount,
@@ -167,6 +168,16 @@ export function ZcodeAccountsPage() {
     getUsage: getZcodeUsage,
     getQuotaGroups: getZcodeQuotaGroups,
     hasQuotaData: (account) => hasZcodeQuotaData(account),
+    renderQuotaSummary: (account) => {
+      const remaining = getZcodeRemainingOnly(account);
+      if (remaining == null) return null;
+      return (
+        <div className="quota-header">
+          <span className="quota-name">{t('codex.modelProviders.usage.remaining')}</span>
+          <span>{remaining.toLocaleString()}</span>
+        </div>
+      );
+    },
     renderCardActionExtra: (account) => account.auth_mode === 'api_key' ? (
       <button
         type="button"

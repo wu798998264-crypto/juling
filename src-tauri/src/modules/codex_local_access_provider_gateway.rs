@@ -2415,11 +2415,18 @@ fn write_provider_gateway_model_catalog_with_templates(
     let content =
         render_provider_gateway_model_catalog(profile_dir, slots, official_catalog_json, account)?;
     let content = codex_account::decorate_managed_model_catalog_for_profile(profile_dir, &content)?;
-    write_string_atomic(
-        &profile_dir.join(CODEX_PROVIDER_MODEL_CATALOG_FILE),
-        &content,
-    )
-    .map_err(|e| format!("写入 Codex 模型目录失败: {}", e))?;
+    let catalog_path = profile_dir.join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
+    write_string_atomic(&catalog_path, &content)
+        .map_err(|e| format!("写入 Codex 模型目录失败: {}", e))?;
+    if let Err(error) =
+        crate::modules::codex_managed_model_catalog_version::write_managed_catalog_meta(
+            &catalog_path,
+        )
+    {
+        logger::log_codex_api_warn(&format!(
+            "[Codex模型目录] 写入供应商模型目录版本戳失败: {error}"
+        ));
+    }
     invalidate_codex_model_cache(profile_dir)?;
 
     let mut doc = crate::modules::codex_config_format::load_codex_config_doc(&config_path)?;

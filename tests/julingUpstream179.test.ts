@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CODEX_API_PROVIDER_PRESETS } from '../src/utils/codexProviderPresets.ts';
+import { CLAUDE_API_PROVIDER_PRESETS } from '../src/utils/claudeProviderPresets.ts';
+import { CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS } from '../src/utils/claudeDesktopProviderPresets.ts';
 import { localProviderPresentation } from '../src/utils/providerPresentation.ts';
 import { resolveCodexAccountCardSkin } from '../src/utils/codexAccountCardSkin.ts';
 
@@ -30,7 +32,7 @@ test('1.6.0 metadata is consistent without changing Juling update trust or ident
 });
 
 test('new release keeps neutral provider presentation and a single Juling card skin', () => {
-  for (const preset of CODEX_API_PROVIDER_PRESETS) {
+  for (const preset of [...CODEX_API_PROVIDER_PRESETS, ...CLAUDE_API_PROVIDER_PRESETS, ...CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS]) {
     assert.notEqual(preset.isPartner, true);
     for (const link of [preset.website, preset.apiKeyUrl].filter(Boolean)) {
       const url = new URL(link!);
@@ -44,6 +46,20 @@ test('new release keeps neutral provider presentation and a single Juling card s
   assert.deepEqual(retired.baseUrls, ['']);
   for (const endpoint of ['https://api.apikey.fan/v1', 'https://yunmoor.example/v1', 'http://127.0.0.1:7785/v1']) assert.equal(resolveCodexAccountCardSkin(endpoint), 'codex-card-skin-juling');
   assert.doesNotMatch(source('src/pages/useCodexAccountsRenderers.tsx'), /"APIKEY\.FUN"|codex-card-skin-apikey-fun/);
+});
+
+test('shipped provider catalogs do not embed referral codes and retain functional URL parameters', () => {
+  for (const file of ['codexProviderPresets', 'claudeProviderPresets', 'claudeDesktopProviderPresets']) {
+    assert.doesNotMatch(source('src/utils/' + file + '.ts'), /\/invite\/|[?&](?:ic|ch|ac|rc|aff|ref|code|invitecode|source|from|ytag|utm_\w+)=|isPartner:\s*true/i);
+  }
+  const clean = localProviderPresentation({
+    id: 'example', name: 'Example', baseUrls: ['https://example.test/v1'],
+    website: 'https://example.test/invite/example',
+    apiKeyUrl: 'https://example.test/dashboard?ic=old&tab=api-keys&ch=paid',
+  });
+  assert.equal(clean.website, undefined);
+  assert.equal(clean.apiKeyUrl, 'https://example.test/dashboard?tab=api-keys');
+  assert.deepEqual(clean.baseUrls, ['https://example.test/v1']);
 });
 
 test('Rust-only packaging retains the third-party license and visible S1.0.11 identity', () => {

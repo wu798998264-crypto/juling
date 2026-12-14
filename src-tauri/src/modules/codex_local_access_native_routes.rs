@@ -263,13 +263,14 @@ mod native_provider_routes_tests {
             .iter()
             .filter_map(|entry| entry["slug"].as_str())
             .filter(|id| id.starts_with("gpt-"))
-            .take(10)
+            .take(11)
             .collect();
         assert_eq!(ordered_gpt, [
-            "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra",
-            "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
-            "gpt-5.6-luna",
+            "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
+            "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
         ]);
+        let astra = native_model_route_plan(&collection, Some(&key), "gpt-6.3-astra").unwrap();
+        assert!(native_model_visible(&collection, Some(&key), &astra, &account));
         for model in crate::modules::codex_model_catalog::GPT_6_2_MODELS {
             assert!(catalog["data"].as_array().unwrap().iter().any(|entry| entry["id"] == model));
             let entry = models.iter().find(|entry| entry["slug"] == model).unwrap();

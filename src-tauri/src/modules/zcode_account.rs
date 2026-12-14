@@ -1190,7 +1190,7 @@ fn zcode_source_headers(app_version: &str) -> HeaderMap {
     headers
 }
 
-fn number(value: Option<&Value>) -> f64 {
+fn balance_number(value: Option<&Value>) -> Option<f64> {
     value
         .and_then(|value| match value {
             Value::Number(number) => number.as_f64(),
@@ -1198,7 +1198,6 @@ fn number(value: Option<&Value>) -> f64 {
             _ => None,
         })
         .filter(|value| value.is_finite())
-        .unwrap_or(0.0)
 }
 
 fn unix_seconds(value: Option<&Value>) -> Option<i64> {
@@ -1279,39 +1278,40 @@ fn apply_personal_quota(value: &mut ZcodeAccount, payload: Value) {
     if plan_type.is_some() {
         value.plan_type = plan_type;
     }
-    value.quota_total = Some(
-        balances
-            .iter()
-            .map(|item| number(item.get("total_units")))
-            .sum(),
-    );
-    value.quota_used = Some(
-        balances
-            .iter()
-            .map(|item| number(item.get("used_units")))
-            .sum(),
-    );
-    value.quota_remaining = Some(
-        balances
-            .iter()
-            .map(|item| {
-                number(
-                    item.get("remaining_units")
-                        .or_else(|| item.get("available_units")),
-                )
-            })
-            .sum(),
-    );
-    value.quota_reset_at = balances
-        .iter()
-        .filter_map(|item| {
-            item.get("period_end")
-                .or_else(|| item.get("expires_at"))
-                .and_then(|value| unix_seconds(Some(value)))
-        })
-        .min();
     value.subscription_raw = Some(Value::Array(plans));
     value.quota_raw = Some(Value::Array(balances));
+    update_balance_totals(value);
+}
+
+fn update_balance_totals(value: &mut ZcodeAccount) {
+    let Some(rows) = value.quota_raw.as_ref().and_then(Value::as_array) else {
+        return;
+    };
+    // A partial sum is not the account balance. Keep unknown fields independent.
+    let sum = |field: fn(&Value) -> Option<f64>| {
+        if rows.is_empty() {
+            return None;
+        }
+        rows.iter().map(field).sum::<Option<f64>>().filter(|n| n.is_finite())
+    };
+    value.quota_total = sum(|item| balance_number(item.get("total_units")));
+    value.quota_used = sum(|item| balance_number(item.get("used_units")));
+    value.quota_remaining = sum(|item| {
+        balance_number(item.get("remaining_units"))
+            .or_else(|| balance_number(item.get("available_units")))
+            .or_else(|| {
+                let total = balance_number(item.get("total_units"))?;
+                let used = balance_number(item.get("used_units"))?;
+                Some((total - used).max(0.0))
+            })
+    });
+    value.quota_reset_at = rows.iter()
+        .filter_map(|item| {
+            unix_seconds(item.get("next_refresh_at"))
+                .or_else(|| unix_seconds(item.get("period_end")))
+                .or_else(|| unix_seconds(item.get("expires_at")))
+        })
+        .min();
 }
 
 fn quota_request(
@@ -2039,7 +2039,7 @@ mod tests {
         assert_eq!(account.plan_type.as_deref(), Some("ZCode Start Plan"));
         assert_eq!(account.quota_raw, Some(Value::Array(Vec::new())));
         assert_eq!(account.subscription_raw, Some(Value::Array(Vec::new())));
-        assert_eq!(account.quota_total, Some(0.0));
+        assert_eq!((account.quota_total, account.quota_used, account.quota_remaining), (None, None, None));
         assert!(account.quota_query_last_error.is_none());
         assert!(account.quota_query_last_error_at.is_none());
         assert!(account.usage_updated_at.is_some());
@@ -2166,5 +2166,38 @@ mod tests {
                 .len(),
             2
         );
+    }
+}
+
+#[cfg(test)]
+mod zcode_quota_tests {
+    use super::*;
+    fn quota(balances: Value) -> ZcodeAccount {
+        let mut value = serde_json::from_value(json!({
+            "id":"z", "email":"fixture@example.test","provider":"zai",
+            "created_at":1,"last_used":1, "zcode_jwt_token":"fixture"
+        })).unwrap();
+        apply_personal_quota(&mut value, json!({"data":{"balances":balances}}));
+        value
+    }
+    #[test]
+    fn missing_and_invalid_balances_are_not_exhausted_accounts() {
+        for rows in [Value::Null, json!([]), json!([{"total_units":"invalid"}])] {
+            let q = quota(rows);
+            assert_eq!((q.quota_total, q.quota_used, q.quota_remaining), (None, None, None));
+        }
+        let q = quota(json!([{"total_units":100, "used_units":25, "remaining_units":0}]));
+        assert_eq!(q.quota_remaining, Some(0.0));
+    }
+    #[test]
+    fn remaining_is_derived_per_row_only_when_inputs_are_known() {
+        let q = quota(json!([
+            {"total_units":"100","used_units":25},
+            {"remaining_units":null,"available_units":"7"},
+            {"total_units":5,"used_units":9}
+        ]));
+        assert_eq!(q.quota_remaining, Some(82.0));
+        assert_eq!(q.quota_total, None);
+        assert_eq!(quota(json!([{"total_units":10}])).quota_remaining, None);
     }
 }

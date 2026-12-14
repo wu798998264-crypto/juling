@@ -443,7 +443,11 @@ mod tests {
         assert!(supplement(&mut catalog).unwrap());
         assert_eq!(catalog["models"].as_array().unwrap().len(), 3);
         assert_eq!(catalog["models"][1], original["models"][1]);
-        assert_eq!(catalog["models"][2], original["models"][2]);
+        let mut third = catalog["models"][2].clone();
+        let tiers = third["service_tiers"].as_array_mut().unwrap();
+        assert_eq!(tiers.len(), 2);
+        assert_eq!(tiers.pop().unwrap()["id"], "priority");
+        assert_eq!(third, original["models"][2]);
         let mut first = catalog["models"][0].clone();
         assert_eq!(first["service_tiers"][1]["id"], "ultrafast");
         assert_eq!(

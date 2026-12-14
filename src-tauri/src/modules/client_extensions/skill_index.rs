@@ -126,10 +126,13 @@ fn load(root: &Path, md: &Path) -> io::Result<Arc<Indexed>> {
         .entries
         .get(root)
         .cloned();
-    if let Some(old) = existing.filter(|x| x.valid()) {
+    // A new child can share the parent's timestamp on a coarse filesystem.
+    // Compare the sorted manifest, and reuse the content hash only for an
+    // identical set of paths and file stamps.
+    let files = walk(root)?;
+    if let Some(old) = existing.filter(|x| x.files == files) {
         return Ok(old);
     }
-    let files = walk(root)?;
     let mut count = 0;
     let mut h = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];

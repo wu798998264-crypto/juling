@@ -2642,16 +2642,17 @@ mod tests {
         assert_eq!(
             managed_codex_model_ids(),
             vec![
-                "gpt-6.1-sol",
+                "gpt-6.3-astra",
                 "gpt-6.2-sol",
                 "gpt-6.2-astra",
                 "gpt-6.1-terra",
+                "gpt-6.1-sol",
                 "gpt-6-astra",
                 "gpt-6-sol",
                 "gpt-6-luna",
+                "gpt-5.6-luna",
                 "gpt-5.6-sol",
                 "gpt-5.6-terra",
-                "gpt-5.6-luna"
             ]
         );
         let response = build_codex_client_models_response(&managed_codex_model_ids());
@@ -2871,8 +2872,8 @@ mod tests {
     #[test]
     fn gpt_6_sol_and_luna_preserve_official_catalog_limits_and_reasoning_levels() {
         for (slug, official_name, fallback_name, priority, supports_ultra) in [
-            ("gpt-6-sol", "GPT-6 Sol", "GPT-6 Sol", 5, true),
-            ("gpt-6-luna", "GPT-6 Luna", "GPT-6 Luna", 6, false),
+            ("gpt-6-sol", "GPT-6 Sol", "GPT-6 Sol", 6, true),
+            ("gpt-6-luna", "GPT-6 Luna", "GPT-6 Luna", 7, false),
         ] {
             let response = build_codex_client_models_response(&[slug.to_string()]);
             let model = response
@@ -3000,6 +3001,7 @@ mod tests {
     #[test]
     fn codex_default_model_priorities_follow_official_order() {
         let model_ids = [
+            "gpt-6.3-astra",
             "gpt-5.6-sol",
             "gpt-5.6-terra",
             "gpt-5.6-luna",
@@ -3023,7 +3025,7 @@ mod tests {
 
         assert_eq!(
             priorities,
-            [Some(7), Some(8), Some(9), Some(0), Some(1), Some(2), Some(4), Some(3), Some(5), Some(6)]
+            [Some(0), Some(9), Some(10), Some(8), Some(4), Some(1), Some(2), Some(5), Some(3), Some(6), Some(7)]
         );
     }
 

@@ -1034,12 +1034,12 @@ mod tests {
                 ("gpt-6.2-sol".into(), "Remote GPT-6.2 Sol".into())
             );
             assert_eq!(
-                recommended[..7].iter().map(|item| item.0.as_str()).collect::<Vec<_>>(),
-                ["gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra",
+                recommended[..8].iter().map(|item| item.0.as_str()).collect::<Vec<_>>(),
+                ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
                     "gpt-6-astra", "gpt-6-sol", "gpt-6-luna"]
             );
             assert_eq!(
-                &recommended[7..9]
+                &recommended[8..10]
                     .iter()
                     .map(|item| item.0.as_str())
                     .collect::<Vec<_>>(),

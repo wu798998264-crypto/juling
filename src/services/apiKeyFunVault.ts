@@ -85,7 +85,7 @@ async function initialize() {
       snapshot = await writeVault(null, legacy);
     } else {
       void invoke('schedule_apikey_fun_recovery_checkpoint')
-        .catch(error => console.warn('[APIKEY.FUN] Could not schedule a protected backup', error));
+        .catch(error => console.warn('[聚灵] Could not schedule a protected backup', error));
     }
     current = snapshot;
     publish(snapshot.keys);

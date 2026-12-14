@@ -155,6 +155,7 @@ import {
   getZcodeAccountDisplayEmail,
   getZcodePlanBadge,
   getZcodeQuotaGroups,
+  getZcodeRemainingOnly,
   getZcodeUsage,
 } from "../types/zcode";
 import {
@@ -1643,7 +1644,20 @@ export function buildZcodeAccountPresentation(
   const usage = getZcodeUsage(account);
   const quotaItems: UnifiedQuotaMetric[] = [];
 
-  getZcodeQuotaGroups(account, t).forEach((group) => {
+  const remaining = getZcodeRemainingOnly(account);
+  if (remaining != null) {
+    quotaItems.push({
+      key: "remaining",
+      label: t("codex.modelProviders.usage.remaining"),
+      percentage: 0,
+      quotaClass: "",
+      valueText: formatQuotaNumber(remaining),
+      left: remaining,
+      showProgress: false,
+    });
+  }
+  const groups = remaining == null ? getZcodeQuotaGroups(account, t) : [];
+  groups.forEach((group) => {
     group.items.forEach((resource, index) => {
       if (resource.total <= 0 && resource.remain <= 0 && resource.used <= 0) {
         return;
