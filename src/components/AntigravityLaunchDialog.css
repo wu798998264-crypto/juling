@@ -48,3 +48,27 @@
 .antigravity-launch-initialization strong {
   font-weight: 600;
 }
+
+.antigravity-cli-login {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.antigravity-cli-login label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.antigravity-cli-login input {
+  accent-color: var(--primary);
+  margin: 0;
+}

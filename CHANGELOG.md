@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.2] - 2026-12-15
+
+- Recreate the main window on reopen after a Windows WebView2 browser exit. Keep background services running and retain the requested page.
+- Skip identical Codex session histories across instances and repair stale indexes separately. Recognize Windows verbatim and compressed paths while preserving divergent histories.
+- Add optional per-account CLI directories for Antigravity. Sign in directly in the official agy terminal on first launch. Requires agy 1.5.22 or newer.
+- Reserve both TCP and UDP on the local proxy port before starting the engine.
+- Add a local API upgrade check for database size and service readiness.
+
 ## [1.6.1] - 2026-12-14
 
 - Prefer earlier weekly quota resets in Antigravity switching and Codex API routing. WorkBuddy refresh intervals now support up to seven days.
