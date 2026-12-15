@@ -87,6 +87,10 @@ pub(super) fn current_heads(root: &Path) -> Result<HashMap<String, PathBuf>, Str
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })
         .map_err(|error| error.to_string())?;
+    // A profile root can itself have two spellings (for example RUNNER~1
+    // and runneradmin). Resolve that known root once, never SQLite paths.
+    #[cfg(windows)]
+    let canonical_root = root.canonicalize().ok();
     let mut heads = HashMap::new();
     for row in rows {
         let (id, path) = row.map_err(|error| error.to_string())?;
@@ -94,6 +98,10 @@ pub(super) fn current_heads(root: &Path) -> Result<HashMap<String, PathBuf>, Str
             return Err("rollout head catalogue exceeds bounded scan".into());
         }
         let path = PathBuf::from(path);
+        #[cfg(windows)]
+        let path = canonical_root.as_deref()
+            .and_then(|canonical| windows_profile_head(root, canonical, &path))
+            .unwrap_or(path);
         heads.insert(
             id,
             if path.is_absolute() {
@@ -104,6 +112,27 @@ pub(super) fn current_heads(root: &Path) -> Result<HashMap<String, PathBuf>, Str
         );
     }
     Ok(heads)
+}
+
+#[cfg(windows)]
+fn windows_profile_head(root: &Path, canonical: &Path, stored: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    if !root.is_absolute() || !stored.is_absolute() || canonical == root {
+        return None;
+    }
+    let suffix = stored.strip_prefix(canonical).ok()?;
+    if suffix.as_os_str().is_empty() {
+        return None;
+    }
+    for component in suffix.components() {
+        let Component::Normal(name) = component else { return None };
+        // Never reinterpret verbatim characters or switch to a different drive.
+        let bytes = name.as_encoded_bytes();
+        if matches!(bytes.last(), Some(b'.' | b' ')) || bytes.contains(&b'/') || bytes.contains(&b':') {
+            return None;
+        }
+    }
+    Some(root.join(suffix))
 }
 
 pub(super) fn same_storage_path(left: &Path, right: &Path) -> bool {
@@ -215,6 +244,25 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    fn short_profile_root_is_rebased_without_matching_other_profiles_or_filenames() {
+        let root = Path::new(r"C:\Users\RUNNER~1\profile");
+        let canonical = Path::new(r"\\?\C:\Users\runneradmin\profile");
+        let stored = canonical.join(r"sessions\A.jsonl");
+        let head = windows_profile_head(root, canonical, &stored).unwrap();
+        assert!(same_storage_path(&head, &root.join(r"sessions\A.jsonl.zst")));
+        assert!(!same_storage_path(&head, &root.join(r"sessions\a.jsonl.zst")));
+        for invalid in [
+            r"\\?\C:\Users\runneradmin\profile2\sessions\A.jsonl",
+            r"\\?\C:\Users\runneradmin\profile\..\other\A.jsonl",
+            r"\\?\C:\Users\runneradmin\profile\sessions.\A.jsonl",
+            r"\\?\C:\Users\runneradmin\profile\sessions\A.jsonl:stream",
+        ] {
+            assert!(windows_profile_head(root, canonical, Path::new(invalid)).is_none());
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
     fn sqlite_verbatim_head_matches_compressed_rollout() {
         let temp = tempfile::tempdir().unwrap();
         let compressed = temp.path().join("rollout-current.jsonl.zst");
@@ -232,7 +280,8 @@ mod tests {
         drop(db);
 
         let heads = current_heads(temp.path()).unwrap();
-        assert!(same_storage_path(&heads["shared"], &compressed));
+        assert!(same_storage_path(&heads["shared"], &compressed),
+            "stored {:?}, discovered {:?}", heads["shared"], compressed);
     }
 
     #[test]
