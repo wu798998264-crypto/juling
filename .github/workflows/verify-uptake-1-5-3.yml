@@ -24,6 +24,14 @@ jobs:
           target: windows
       - run: npm run test:juling-cooldown
       - run: npm run test:codex-parity
+      - name: Check history synchronization, mixed ports and WebView recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in modules::codex_thread_sync:: modules::codex_session_rollout_reader:: mixed_port_tests:: modules::floating_card_window:: isolated_cli_tests::; do
+            cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
+          done
       - name: Check desktop session preservation and legacy restoration
         shell: bash
         run: |

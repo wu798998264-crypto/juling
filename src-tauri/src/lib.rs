@@ -828,6 +828,10 @@ pub fn run() {
                 modules::main_window_state::restore_saved_placement(&main, state);
             }
 
+            #[cfg(windows)]
+            if let Some(main) = app.get_webview_window("main") {
+                modules::floating_card_window::watch_main_webview(&main);
+            }
             apply_startup_minimized(&app.handle());
             modules::workbuddy_auto_checkin::start_auto_checkin_scheduler(app.handle().clone());
             modules::trae_auto_checkin::start_trae_auto_checkin_scheduler(app.handle().clone());
@@ -972,6 +976,7 @@ pub fn run() {
             commands::account::antigravity_launch_current,
             commands::account::cli_launch::switch_antigravity_cli,
             commands::account::cli_launch::launch_antigravity_cli,
+            commands::account::cli_launch::launch_isolated_antigravity_cli,
             commands::account::cli_launch::antigravity_cli_launch_command,
             commands::account::load_antigravity_switch_history,
             commands::account::clear_antigravity_switch_history,
