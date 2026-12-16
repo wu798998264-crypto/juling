@@ -636,8 +636,8 @@ fn remove_desktop_snapshot_if_unused(snapshot: Option<&str>, keep_snapshot: Opti
     {
         return;
     }
-    let snapshot_path = PathBuf::from(snapshot);
-    if snapshot_path.exists() {
+    if let Some(snapshot_path) = get_desktop_profiles_dir().ok()
+        .and_then(|root| owned_desktop_snapshot(&root, Path::new(&snapshot))) {
         if let Err(error) = remove_path_if_exists(&snapshot_path) {
             logger::log_warn(&format!(
                 "[Claude] 删除重复账号快照失败: path={}, error={}",
@@ -798,32 +798,8 @@ pub fn list_accounts_checked() -> Result<Vec<ClaudeAccount>, String> {
         if let Some(account) = load_account_file(&summary.id) {
             let mut account = account;
             let mut should_save = false;
-            match repair_desktop_profile_dir(&mut account) {
-                Ok(true) => should_save = true,
-                Ok(false) => {}
-                Err(error) => logger::log_warn(&format!(
-                    "[Claude] Desktop profile 路径自动修复失败: account_id={}, error={}",
-                    account.id, error
-                )),
-            }
             if normalize_account_plan_from_snapshots(&mut account) {
                 should_save = true;
-            }
-            if account.auth_mode == ClaudeAuthMode::DesktopOAuth
-                && !desktop_account_has_real_profile_data(&account)
-            {
-                if let Some(snapshot_dir) = account
-                    .desktop_profile_dir
-                    .as_deref()
-                    .and_then(|value| normalize_non_empty(Some(value)))
-                    .map(PathBuf::from)
-                {
-                    if apply_desktop_local_profile(&mut account, &snapshot_dir) {
-                        account.quota_error = None;
-                        account.status_reason = None;
-                        should_save = true;
-                    }
-                }
             }
             if slim_claude_account_snapshots(&mut account) {
                 should_save = true;
@@ -848,15 +824,7 @@ pub fn list_accounts_checked() -> Result<Vec<ClaudeAccount>, String> {
     dedupe_desktop_accounts(accounts)
 }
 
-fn save_account_and_index(mut account: ClaudeAccount) -> Result<ClaudeAccount, String> {
-    if account.auth_mode == ClaudeAuthMode::DesktopOAuth {
-        if let Err(error) = repair_desktop_profile_dir(&mut account) {
-            logger::log_warn(&format!(
-                "[Claude] 保存前修复 Desktop profile 路径失败: account_id={}, error={}",
-                account.id, error
-            ));
-        }
-    }
+fn save_account_and_index(account: ClaudeAccount) -> Result<ClaudeAccount, String> {
     let _lock = CLAUDE_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "无法获取 Claude 账号锁")?;
     save_account_and_index_locked(account)
 }
@@ -958,78 +926,21 @@ fn desktop_profile_snapshot_id_from_path(path: &Path) -> Option<String> {
         })
 }
 
-fn desktop_profile_repair_candidates(account: &ClaudeAccount) -> Result<Vec<PathBuf>, String> {
-    let profiles_dir = get_desktop_profiles_dir()?;
-    let mut candidates = Vec::new();
-    if let Some(raw_path) = account
-        .desktop_profile_dir
-        .as_deref()
-        .and_then(|value| normalize_non_empty(Some(value)))
-    {
-        let original = PathBuf::from(raw_path);
-        candidates.push(original.clone());
-        if let Some(snapshot_id) = desktop_profile_snapshot_id_from_path(&original) {
-            candidates.push(profiles_dir.join(snapshot_id));
-        }
-    }
-    candidates.push(profiles_dir.join(&account.id));
-
-    let mut seen = HashSet::new();
-    candidates.retain(|candidate| seen.insert(candidate.to_string_lossy().to_string()));
-    Ok(candidates)
+fn owned_desktop_snapshot(root: &Path, path: &Path) -> Option<PathBuf> {
+    let root = fs::canonicalize(root).ok()?;
+    let path = fs::canonicalize(path).ok()?;
+    (path.parent() == Some(root.as_path()) && path.is_dir()).then_some(path)
 }
 
-fn repair_desktop_profile_dir(account: &mut ClaudeAccount) -> Result<bool, String> {
-    if account.auth_mode != ClaudeAuthMode::DesktopOAuth {
-        return Ok(false);
-    }
-    let current = account
-        .desktop_profile_dir
-        .as_deref()
-        .and_then(|value| normalize_non_empty(Some(value)))
-        .map(PathBuf::from);
-    if current
-        .as_ref()
-        .map(|path| desktop_profile_has_valid_cookies(path))
-        .unwrap_or(false)
-    {
-        return Ok(false);
-    }
-
-    for candidate in desktop_profile_repair_candidates(account)? {
-        if !desktop_profile_has_valid_cookies(&candidate) {
-            continue;
-        }
-        let repaired = candidate.to_string_lossy().to_string();
-        if account.desktop_profile_dir.as_deref() != Some(repaired.as_str()) {
-            logger::log_info(&format!(
-                "[Claude] 已修复 Desktop profile 路径: account_id={}, path={}",
-                account.id,
-                candidate.display()
-            ));
-            account.desktop_profile_dir = Some(repaired);
-            return Ok(true);
-        }
-        return Ok(false);
-    }
-    Ok(false)
-}
-
-fn resolve_valid_desktop_profile_dir(account: &mut ClaudeAccount) -> Result<PathBuf, String> {
-    let _ = repair_desktop_profile_dir(account)?;
-    let profile_dir = account
-        .desktop_profile_dir
-        .as_deref()
-        .and_then(|value| normalize_non_empty(Some(value)))
-        .map(PathBuf::from)
-        .ok_or_else(|| "Claude 账号缺少 profile 快照，请重新登录或重新导入。".to_string())?;
-    if desktop_profile_has_valid_cookies(&profile_dir) {
-        return Ok(profile_dir);
-    }
-    Err(format!(
-        "Claude profile 快照不可用，请重新登录或重新导入: {}",
-        profile_dir.display()
-    ))
+fn resolve_valid_desktop_profile_dir(account: &ClaudeAccount) -> Result<PathBuf, String> {
+    let root = get_desktop_profiles_dir()?;
+    let path = account.desktop_profile_dir.as_deref().map(Path::new);
+    let migrated = path.and_then(desktop_profile_snapshot_id_from_path).map(|id| root.join(id));
+    [path.map(Path::to_owned), migrated, Some(root.join(&account.id))]
+        .into_iter().flatten()
+        .filter_map(|candidate| owned_desktop_snapshot(&root, &candidate))
+        .find(|snapshot| desktop_auth_export_path(snapshot).is_file())
+        .ok_or_else(|| "聚灵中缺少该账号的授权导出，请在 Claude 官方客户端查看额度。".into())
 }
 
 fn get_desktop_login_root_dir() -> Result<PathBuf, String> {

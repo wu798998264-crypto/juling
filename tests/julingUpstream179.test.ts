@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CODEX_API_PROVIDER_PRESETS } from '../src/utils/codexProviderPresets.ts';
+import { CLAUDE_API_PROVIDER_PRESETS } from '../src/utils/claudeProviderPresets.ts';
+import { CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS } from '../src/utils/claudeDesktopProviderPresets.ts';
 import { localProviderPresentation } from '../src/utils/providerPresentation.ts';
 import { resolveCodexAccountCardSkin } from '../src/utils/codexAccountCardSkin.ts';
 
 const source = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('1.5.0 metadata is consistent without changing Juling update trust or identity', () => {
+test('1.6.3 metadata is consistent without changing Juling update trust or identity', () => {
   const pkg = JSON.parse(source('package.json'));
   const lock = JSON.parse(source('package-lock.json'));
   const config = JSON.parse(source('src-tauri/tauri.conf.json'));
-  assert.equal(pkg.version, '1.5.0');
+  assert.equal(pkg.version, '1.6.3');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.equal(config.version, pkg.version);
@@ -30,7 +32,7 @@ test('1.5.0 metadata is consistent without changing Juling update trust or ident
 });
 
 test('new release keeps neutral provider presentation and a single Juling card skin', () => {
-  for (const preset of CODEX_API_PROVIDER_PRESETS) {
+  for (const preset of [...CODEX_API_PROVIDER_PRESETS, ...CLAUDE_API_PROVIDER_PRESETS, ...CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS]) {
     assert.notEqual(preset.isPartner, true);
     for (const link of [preset.website, preset.apiKeyUrl].filter(Boolean)) {
       const url = new URL(link!);
@@ -46,13 +48,27 @@ test('new release keeps neutral provider presentation and a single Juling card s
   assert.doesNotMatch(source('src/pages/useCodexAccountsRenderers.tsx'), /"APIKEY\.FUN"|codex-card-skin-apikey-fun/);
 });
 
-test('Rust-only packaging retains the third-party license and visible S1.0.8 identity', () => {
+test('shipped provider catalogs do not embed referral codes and retain functional URL parameters', () => {
+  for (const file of ['codexProviderPresets', 'claudeProviderPresets', 'claudeDesktopProviderPresets']) {
+    assert.doesNotMatch(source('src/utils/' + file + '.ts'), /\/invite\/|[?&](?:ic|ch|ac|rc|aff|ref|code|invitecode|source|from|ytag|utm_\w+)=|isPartner:\s*true/i);
+  }
+  const clean = localProviderPresentation({
+    id: 'example', name: 'Example', baseUrls: ['https://example.test/v1'],
+    website: 'https://example.test/invite/example',
+    apiKeyUrl: 'https://example.test/dashboard?ic=old&tab=api-keys&ch=paid',
+  });
+  assert.equal(clean.website, undefined);
+  assert.equal(clean.apiKeyUrl, 'https://example.test/dashboard?tab=api-keys');
+  assert.deepEqual(clean.baseUrls, ['https://example.test/v1']);
+});
+
+test('Rust-only packaging retains the third-party license and visible S1.0.14 identity', () => {
   const config = JSON.parse(source('src-tauri/tauri.conf.json'));
   assert.equal(config.bundle.externalBin, undefined);
   assert.ok(Object.keys(config.bundle.resources).every(path => !path.includes('juling-cliproxy')));
   assert.equal(config.bundle.resources['../resources/codex/LICENSE.CLIProxyAPI'], 'licenses/CLIProxyAPI-LICENSE.txt');
   assert.doesNotMatch(source('src-tauri/build.rs'), /Command::new\("go"\)|fn build_go_sidecar/);
-  assert.match(source('src/pages/SettingsPageView.tsx'), />S1\.0\.8</);
+  assert.match(source('src/pages/SettingsPageView.tsx'), />S1\.0\.14</);
 });
 
 test('1.3.78 release history uses bundled notes and independently trusted updater notes', () => {

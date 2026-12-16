@@ -31,6 +31,8 @@ export type Page =
   | 'accounts'
   | 'wakeup'
   | 'verification'
+  | 'mcp-manager'
+  | 'skills-manager'
   | '2fa'
   | 'settings';
 
@@ -62,6 +64,8 @@ export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'workbuddy',
   'workbuddy_ai',
   'minimaxcode',
+  'mcp-manager',
+  'skills-manager',
   'settings',
 ] as const;
 

@@ -178,18 +178,9 @@ export async function updateAccountNote(
     return await invoke('update_account_note', { accountId, ...update });
 }
 
-export async function syncFromExtension(): Promise<number> {
-    return await invoke('sync_from_extension');
-}
-
-export async function importFromOldTools(): Promise<Account[]> {
-    return await invoke('import_from_old_tools');
-}
 
 
-export async function importFromLocal(runtimeTarget: AntigravityRuntimeTarget): Promise<Account> {
-    return await invoke('import_from_local', { runtimeTarget });
-}
+
 
 export async function importFromJson(jsonContent: string): Promise<Account[]> {
     return await invoke('import_from_json', { jsonContent });

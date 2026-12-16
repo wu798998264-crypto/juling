@@ -131,7 +131,7 @@ fn native_catalog_registers_visible_model_agents_despite_legacy_disabled_setting
     }
     let plan = native_model_route_plan(&collection, None, "custom-agent").unwrap();
     let mut hidden = json!({"slug":"custom-agent","visibility":"hide","multi_agent_version":null});
-    native_apply_catalog_tool_capabilities(&mut hidden, &collection, None, &plan, &[]);
+    apply_fixture_capabilities(&mut hidden, &collection, None, &plan, &[]);
     assert!(hidden["multi_agent_version"].is_null());
 }
 
@@ -171,7 +171,7 @@ fn native_catalog_search_respects_key_account_grants_and_model_prefix() {
     let mut model = json!({"slug":"team/custom-agent","supports_search_tool":true});
     let public = native_model_for_key(&collection, Some(&key), "team/custom-agent").unwrap();
     let plan = native_model_route_plan(&collection, Some(&key), &public).unwrap();
-    native_apply_catalog_tool_capabilities(&mut model, &collection, Some(&key), &plan, &accounts);
+    apply_fixture_capabilities(&mut model, &collection, Some(&key), &plan, &accounts);
     // The scoped pool exposes one third-party Responses account. It cannot
     // serve the hosted client tool-search tool, so the capability is off.
     assert_eq!(model["supports_search_tool"], false);
@@ -197,7 +197,7 @@ fn native_catalog_search_keeps_plan_and_grok_adapters_and_ignores_other_models()
     collection.account_ids = vec!["plan".into(), "chat".into()];
     let plan = native_model_route_plan(&collection, None, "custom-agent").unwrap();
     let mut model = json!({"slug":"custom-agent","supports_search_tool":true});
-    native_apply_catalog_tool_capabilities(
+    apply_fixture_capabilities(
         &mut model,
         &collection,
         None,
@@ -213,7 +213,7 @@ fn native_catalog_search_keeps_plan_and_grok_adapters_and_ignores_other_models()
     );
     collection.account_ids = vec!["grok".into()];
     let plan = native_model_route_plan(&collection, None, "custom-agent").unwrap();
-    native_apply_catalog_tool_capabilities(&mut model, &collection, None, &plan, &[grok]);
+    apply_fixture_capabilities(&mut model, &collection, None, &plan, &[grok]);
     assert_eq!(model["supports_search_tool"], true);
 }
 
@@ -225,7 +225,7 @@ fn native_catalog_search_is_disabled_for_third_party_responses_accounts() {
     let mut model = json!({"slug":"custom-agent","supports_search_tool":true});
     // A third-party API-key account speaks Responses without a Codex client
     // tool-search adapter, so the capability must not be advertised.
-    native_apply_catalog_tool_capabilities(
+    apply_fixture_capabilities(
         &mut model,
         &collection,
         None,
@@ -262,7 +262,7 @@ fn native_catalog_search_keeps_the_capability_for_official_responses_accounts() 
     );
     let plan = native_model_route_plan(&collection, None, "gpt-5.6-sol").unwrap();
     let mut model = json!({"slug":"gpt-5.6-sol","supports_search_tool":true});
-    native_apply_catalog_tool_capabilities(&mut model, &collection, None, &plan, &[official]);
+    apply_fixture_capabilities(&mut model, &collection, None, &plan, &[official]);
     assert_eq!(model["supports_search_tool"], true);
 }
 
@@ -468,8 +468,26 @@ fn instance_gateway_saved_catalog_matches_chat_search_capability() {
     let path = profile.path().join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
 
     for templates in [None, Some(official.as_str())] {
-        for (wire, expected) in [("responses", true), ("chat_completions", false)] {
-            let account = account("provider", wire);
+        // Use provider-specific observations. An official template by itself
+        // must never enable tool search for an unverified third-party route.
+        for (wire, advertised, expected) in [
+            ("responses", Some(true), true),
+            ("chat_completions", Some(false), false),
+            ("responses", None, false),
+            ("chat_completions", None, false),
+            ("responses", Some(false), false),
+            ("chat_completions", Some(true), true),
+        ] {
+            let mut account = account("provider", wire);
+            let key = "saved-catalog-capability-fixture";
+            account.openai_api_key = Some(key.into());
+            let mut row = json!({"id":model_id});
+            if let Some(flag) = advertised {
+                row["supports_search_tool"] = json!(flag);
+            }
+            crate::modules::codex_provider_tool_search::fixture(
+                account.api_base_url.as_deref().unwrap(), key, wire, json!({"data":[row]}),
+            );
             write_provider_gateway_model_catalog_with_templates(
                 profile.path(),
                 &slots,
@@ -535,4 +553,15 @@ fn provider_gateway_sol_and_older_shells_keep_standard_terminal_tools() {
     let baseline = super::codex_protocol::build_codex_client_models_response(&["gpt-5.4-mini".into()]);
     assert_eq!(older["tool_mode"], baseline["models"][0]["tool_mode"]);
     assert_eq!(older["shell_type"], baseline["models"][0]["shell_type"]);
+}
+
+fn apply_fixture_capabilities(
+    model: &mut Value,
+    collection: &CodexLocalAccessCollection,
+    key: Option<&CodexLocalAccessApiKey>,
+    plan: &NativeModelRoutePlan,
+    accounts: &[CodexAccount],
+) {
+    let templates = native_catalog_remote_templates(accounts);
+    native_apply_catalog_tool_capabilities(model, collection, key, plan, accounts, &templates);
 }

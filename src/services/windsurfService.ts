@@ -51,9 +51,6 @@ export async function importWindsurfFromJson(jsonContent: string): Promise<Winds
 }
 
 /** 从本机 Windsurf 客户端导入当前登录账号 */
-export async function importWindsurfFromLocal(): Promise<WindsurfAccount[]> {
-  return await invoke('import_windsurf_from_local');
-}
 
 /** 导出 Windsurf 账号 */
 export async function exportWindsurfAccounts(accountIds: string[]): Promise<string> {

@@ -55,15 +55,6 @@ pub async fn import_kiro_from_json(
 }
 
 #[tauri::command]
-pub async fn import_kiro_from_local(app: AppHandle) -> Result<Vec<KiroAccount>, String> {
-    let payload = kiro_oauth::build_payload_from_local_files()?;
-    let payload = kiro_oauth::enrich_payload_with_runtime_usage(payload).await;
-    let account = kiro_account::upsert_account(payload)?;
-    let _ = crate::modules::tray::update_tray_menu(&app);
-    Ok(vec![account])
-}
-
-#[tauri::command]
 pub fn export_kiro_accounts(account_ids: Vec<String>) -> Result<String, String> {
     kiro_account::export_accounts(&account_ids)
 }

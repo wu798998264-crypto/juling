@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { requestCodexOfficialAuthorizationManagement } from "../utils/codexAccountServiceNavigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { CodexResetHistory } from '../components/codex/CodexResetHistory';
@@ -14,6 +15,7 @@ import { ExportJsonModal } from "../components/ExportJsonModal";
 import { ModalErrorMessage, useModalErrorState } from "../components/ModalErrorMessage";
 import { PaginationControls } from "../components/PaginationControls";
 import { PlatformGroupTabs } from "../components/PlatformGroupTabs";
+import { reorderCodexGroups } from "../services/codexAccountGroupService";
 import { AccountGroupModal, AddToGroupModal } from "../components/AccountGroupModal";
 import { CodexGroupAccountPickerModal } from "../components/CodexGroupAccountPickerModal";
 import { CodexLocalAccessModal } from "../components/CodexLocalAccessModal";
@@ -600,6 +602,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               >
                 <Plus size={14} />
               </button>
+              <AccountGuide platform="codex" open={Boolean(props.showAddModal)} />
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => { void planOverview.reload(); handleRefreshAll(); }}
@@ -724,6 +727,10 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                     }
                   }}
                   onOpenManage={() => setShowCodexGroupModal(true)}
+                  onReorderGroups={async (orderedGroupIds) => {
+                    await reorderCodexGroups(orderedGroupIds);
+                    await reloadCodexGroups();
+                  }}
                 />
               </div>
 

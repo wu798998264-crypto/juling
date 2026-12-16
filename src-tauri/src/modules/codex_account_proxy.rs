@@ -38,6 +38,9 @@ pub fn storage_value(account: &CodexAccount) -> Result<serde_json::Value, String
     let mut value = serde_json::to_value(account).map_err(|_| "PROXY_SAVE_FAILED")?;
     let object = value.as_object_mut().ok_or("PROXY_SAVE_FAILED")?;
     object.remove("egress_proxy");
+    if let Some(grant) = &account.juling_refresh_grant {
+        object.insert("juling_refresh_grant".into(), serde_json::json!(grant));
+    }
     if let Some(raw) = account.egress_proxy_url.as_ref() {
         object.insert("egress_proxy_url".into(), serde_json::json!(raw));
     }

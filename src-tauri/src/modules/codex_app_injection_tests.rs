@@ -1102,7 +1102,11 @@ fn app_server_auth_snapshot_never_contains_auth_contents() {
 
     let snapshot = app_server_auth_file_snapshot(&directory);
     assert!(snapshot.starts_with("exists=true,size="));
-    assert!(snapshot.contains("sha256="));
+    // Diagnostics expose only file metadata. A content fingerprint would require reading desktop credentials.
+    let metadata = std::fs::metadata(directory.join("auth.json")).unwrap();
+    assert!(snapshot.starts_with(&format!("exists=true,size={},mtime=", metadata.len())));
+    assert!(!snapshot.contains("sha256="));
+    assert!(snapshot.split_once("mtime=").unwrap().1.parse::<u64>().is_ok());
     assert!(!snapshot.contains("secret-access"));
     assert!(!snapshot.contains("secret-refresh"));
     let _ = std::fs::remove_dir_all(directory);

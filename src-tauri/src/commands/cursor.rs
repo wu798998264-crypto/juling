@@ -29,17 +29,6 @@ pub fn import_cursor_from_json(json_content: String) -> Result<Vec<CursorAccount
 }
 
 #[tauri::command]
-pub fn import_cursor_from_local(app: AppHandle) -> Result<Vec<CursorAccount>, String> {
-    match cursor_account::import_from_local()? {
-        Some(account) => {
-            let _ = crate::modules::tray::update_tray_menu(&app);
-            Ok(vec![account])
-        }
-        None => Err("未找到本地 Cursor 登录信息".to_string()),
-    }
-}
-
-#[tauri::command]
 pub fn export_cursor_accounts(account_ids: Vec<String>) -> Result<String, String> {
     cursor_account::export_accounts(&account_ids)
 }

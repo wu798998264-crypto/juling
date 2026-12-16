@@ -1,6 +1,12 @@
 import { getCodexServiceAccountDisplay, getCodexServiceSourceId } from "../utils/chatgptPlanOverview";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
-import { getAntigravityModelDisplayName } from "../utils/antigravityModels";
+import {
+  canonicalSummaryWindowKey,
+  getAntigravityModelDisplayName,
+  isRetiredArgonSummaryGroup,
+  isRetiredArgonSummaryWindow,
+  resolveSummaryWindowPeriod,
+} from "../utils/antigravityModels";
 import type { Account } from "../types/account";
 import type {
   CodebuddyAccount,
@@ -149,6 +155,7 @@ import {
   getZcodeAccountDisplayEmail,
   getZcodePlanBadge,
   getZcodeQuotaGroups,
+  getZcodeRemainingOnly,
   getZcodeUsage,
 } from "../types/zcode";
 import {
@@ -192,6 +199,7 @@ export interface UnifiedAccountPresentation {
   id: string;
   displayName: string;
   planLabel: string;
+  planTitle?: string;
   planClass: string;
   quotaItems: UnifiedQuotaMetric[];
   cycleText?: string;
@@ -553,7 +561,7 @@ export function getAntigravityQuotaDisplayItems(
   const stale = account.quota?.quota_summary_stale || undefined;
   // Model percentages can stand in for legacy records only. A modern summary
   // may omit a window or be unavailable while model data still succeeds.
-  const legacyModels = !stale && account.quota?.quota_summary_updated_at == null ? models : [];
+  const legacyModels = !stale && account.quota?.quota_summary_updated_at == null ? getAntigravityModelReadings(account.quota) : [];
   const result: AgQuotaDisplayItem[] = [];
   const isSharedGemini = (rawName: string) => {
     const name = rawName.toLowerCase();
@@ -564,9 +572,6 @@ export function getAntigravityQuotaDisplayItems(
   let claudeWeekly: (typeof models)[0] | undefined;
   let gemini5h: (typeof models)[0] | undefined;
   let geminiWeekly: (typeof models)[0] | undefined;
-  const argonWeekly = models.find(({ name }) =>
-    name === 'argon:weekly' || (name.startsWith('gemini-argon-') && name.endsWith('-weekly')),
-  );
   const carbonWeekly = models.find(({ name }) =>
     name === 'carbon:weekly' || name === 'gemini-carbon-wtu-weekly',
   );
@@ -688,15 +693,6 @@ export function getAntigravityQuotaDisplayItems(
       stale,
     });
   }
-  if (argonWeekly) {
-    result.push({
-      key: 'argon:weekly',
-      label: 'Gemini 4 Argon (Weekly)',
-      percentage: argonWeekly.percentage,
-      resetTime: argonWeekly.reset_time,
-      stale,
-    });
-  }
   if (carbonWeekly) {
     result.push({
       key: 'carbon:weekly',
@@ -705,6 +701,44 @@ export function getAntigravityQuotaDisplayItems(
       resetTime: carbonWeekly.reset_time,
       stale,
     });
+  }
+
+  const emittedKeys = new Set(result.map((item) => item.key.toLowerCase()));
+  for (const group of account.quota?.quota_summary_groups ?? []) {
+    if (isRetiredArgonSummaryGroup(group.id)) {
+      continue;
+    }
+    for (const win of group.windows ?? []) {
+      const rawId = win.id.trim();
+      if (!rawId || isRetiredArgonSummaryWindow(rawId)) {
+        continue;
+      }
+      const period = resolveSummaryWindowPeriod(rawId, win.period);
+      const canonicalKey = canonicalSummaryWindowKey(rawId, period);
+      const lowerId = rawId.toLowerCase();
+      if (
+        emittedKeys.has(canonicalKey.toLowerCase())
+        || emittedKeys.has(lowerId)
+        || ANTIGRAVITY_QUOTA_WINDOW_IDS.has(canonicalKey)
+        || ANTIGRAVITY_QUOTA_WINDOW_IDS.has(rawId)
+      ) {
+        continue;
+      }
+      if (isFree && period === '5h') {
+        continue;
+      }
+      emittedKeys.add(canonicalKey.toLowerCase());
+      emittedKeys.add(lowerId);
+      const matchingModel = models.find((m) => m.name.toLowerCase() === lowerId);
+      const periodLabel = period === 'weekly' ? 'Weekly' : period;
+      result.push({
+        key: canonicalKey,
+        label: periodLabel ? `${group.name} (${periodLabel})` : group.name,
+        percentage: win.percentage,
+        resetTime: win.reset_time || matchingModel?.reset_time || '',
+        stale,
+      });
+    }
   }
 
   return result;
@@ -717,12 +751,21 @@ const ANTIGRAVITY_QUOTA_WINDOW_IDS = new Set([
   'carbon:weekly', 'gemini-carbon-wtu-weekly',
 ]);
 
+function getAntigravityModelReadings(quota: Account["quota"]) {
+  const summaryWindowIds = new Set(
+    (quota?.quota_summary_groups ?? []).flatMap((group) =>
+      (group.windows ?? []).map((win) => win.id),
+    ),
+  );
+  return (quota?.models ?? []).filter(({ name }) =>
+    !ANTIGRAVITY_QUOTA_WINDOW_IDS.has(name)
+    && !summaryWindowIds.has(name)
+    && !isRetiredArgonSummaryWindow(name),
+  );
+}
+
 export function getAntigravityModelQuotaDisplayItems(account: Account): AgQuotaDisplayItem[] {
-  return (account.quota?.models ?? [])
-    .filter(({ name }) =>
-      !ANTIGRAVITY_QUOTA_WINDOW_IDS.has(name)
-      && !(name.startsWith('gemini-argon-') && /-(weekly|5h)$/.test(name)),
-    )
+  return getAntigravityModelReadings(account.quota)
     .map((model) => ({
       key: model.name,
       label: model.display_name || getAntigravityModelDisplayName(model.name),
@@ -773,6 +816,7 @@ export function buildAntigravityAccountPresentation(
     id: account.id,
     displayName: account.email,
     planLabel: tierBadge.label,
+    planTitle: tierBadge.rawTier || tierBadge.label,
     planClass: tierBadge.className,
     quotaItems,
   };
@@ -1603,7 +1647,20 @@ export function buildZcodeAccountPresentation(
   const usage = getZcodeUsage(account);
   const quotaItems: UnifiedQuotaMetric[] = [];
 
-  getZcodeQuotaGroups(account, t).forEach((group) => {
+  const remaining = getZcodeRemainingOnly(account);
+  if (remaining != null) {
+    quotaItems.push({
+      key: "remaining",
+      label: t("codex.modelProviders.usage.remaining"),
+      percentage: 0,
+      quotaClass: "",
+      valueText: formatQuotaNumber(remaining),
+      left: remaining,
+      showProgress: false,
+    });
+  }
+  const groups = remaining == null ? getZcodeQuotaGroups(account, t) : [];
+  groups.forEach((group) => {
     group.items.forEach((resource, index) => {
       if (resource.total <= 0 && resource.remain <= 0 && resource.used <= 0) {
         return;

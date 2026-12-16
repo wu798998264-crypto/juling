@@ -30,6 +30,7 @@ interface Props {
   initialClient: AntigravityLaunchClient;
   ideInstanceId?: string;
   ideInstanceHasBoundAccount?: boolean;
+  accountId?: string | null;
   account?: { label: string; badge: ReactNode };
   renderClientDetails?: (client: AntigravityLaunchClient, disabled: boolean) => ReactNode;
   primaryLabel?: (client: AntigravityLaunchClient) => string;
@@ -41,7 +42,7 @@ interface Props {
 }
 
 export function AntigravityLaunchDialog({
-  initialClient, account, ideInstanceId, ideInstanceHasBoundAccount, renderClientDetails, primaryLabel, canSubmit,
+  initialClient, accountId, account, ideInstanceId, ideInstanceHasBoundAccount, renderClientDetails, primaryLabel, canSubmit,
   onClose, onLaunch, onSwitchOnly, onPrepareCopy,
 }: Props) {
   const { t } = useTranslation();
@@ -63,6 +64,8 @@ export function AntigravityLaunchDialog({
   const [directoryDraft, setDirectoryDraft] = useState<string>();
   const workingDir = directoryDraft ?? rememberedDirectory ?? '';
   const [customCommand, setCustomCommand] = useState('');
+  const [isolateCli, setIsolateCli] = useState(false);
+  const isolated = isCli && isolateCli;
   const [copied, setCopied] = useState(false);
   const { terminalOptions, selectedTerminal, setSelectedTerminal } = useLaunchTerminalOptions(isCli);
   const [busy, setBusy] = useState<Action | null>(null);
@@ -80,7 +83,7 @@ export function AntigravityLaunchDialog({
 
   const options = { workingDir: workingDir.trim() || undefined, terminal: selectedTerminal, customCommand };
   const disabled = !!busy || pathSaving;
-  const blocked = disabled || canSubmit?.(client) === false;
+  const blocked = disabled || (isolated && !accountId) || canSubmit?.(client) === false;
   const resetFeedback = () => {
     error.clear();
     setDirectoryInvalid(false);
@@ -103,10 +106,20 @@ export function AntigravityLaunchDialog({
   ) => {
     if (pending.current || canSubmit?.(client) === false) return;
     if (action !== 'initialize' && needsInitialization) return;
+    if (isolated && (!accountId || action !== 'launch')) return;
     pending.current = true;
     resetFeedback();
     setBusy(action);
     try {
+      if (isolated) {
+        // A retry must use the latest form values and never enter a shared switch.
+        await invoke<void>('launch_isolated_antigravity_cli', {
+          accountId, workingDir: options.workingDir, terminal: options.terminal,
+        });
+        previewDurableUiSetting(LAST_DIRECTORY_KEY, workingDir.trim());
+        onClose();
+        return;
+      }
       if (action === 'initialize') {
         await run();
         setPathRecovery(undefined);
@@ -226,6 +239,19 @@ export function AntigravityLaunchDialog({
           )}
           {pathRecovery?.switched && <p className="client-launch-hint">{t('appPath.missing.accountAlreadySwitched')}</p>}
           {isCli && <div className="antigravity-launch-cli">
+            {(accountId || isolated) && <div className="antigravity-cli-login">
+              <label>
+                <input type="checkbox" checked={isolated} disabled={disabled} onChange={(event) => {
+                  setIsolateCli(event.currentTarget.checked);
+                  setPathRecovery(undefined);
+                  resetFeedback();
+                }} />
+                {t('antigravityLaunch.isolateCli')}
+              </label>
+              <p className="client-launch-hint">
+                {t(isolated ? 'antigravityLaunch.isolatedHint' : 'antigravityLaunch.sharedHint')}
+              </p>
+            </div>}
             <CliLaunchFields
               workingDir={{
                 value: workingDir,
@@ -239,16 +265,16 @@ export function AntigravityLaunchDialog({
               terminal={selectedTerminal} terminalOptions={terminalOptions}
               onTerminalChange={setSelectedTerminal}
               customCommand={customCommand} commandPlaceholder="agy"
-              onCustomCommandChange={(value) => { setCustomCommand(value); resetFeedback(); }}
+              onCustomCommandChange={isolated ? undefined : (value) => { setCustomCommand(value); resetFeedback(); }}
               disabled={disabled}
             />
-            <p className="client-launch-hint">{t('antigravityLaunch.cliAuth')}</p>
+            {!isolated && <p className="client-launch-hint">{t('antigravityLaunch.cliAuth')}</p>}
           </div>}
           <ModalErrorMessage message={error.message} scrollKey={error.scrollKey} position="bottom" />
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" disabled={disabled} onClick={onClose}>{t('common.cancel')}</button>
-          {isCli && <button type="button" className="btn btn-secondary" disabled={blocked} onClick={() => void submit('copy')}>
+          {isCli && !isolated && <button type="button" className="btn btn-secondary" disabled={blocked} onClick={() => void submit('copy')}>
             {busy === 'copy' ? <RefreshCw size={16} className="loading-spinner" /> : copied ? <Check size={16} /> : <Copy size={16} />}
             {t(copied ? 'common.copied' : onPrepareCopy ? 'antigravityLaunch.switchAndCopy' : 'common.copy')}
           </button>}
@@ -259,14 +285,14 @@ export function AntigravityLaunchDialog({
               {t('antigravityLaunch.initializeAction')}
             </button>
           ) : <>
-            {onSwitchOnly && <button type="button" className="btn btn-secondary" disabled={blocked} onClick={() => void submit('switch')}>
+            {!isolated && onSwitchOnly && <button type="button" className="btn btn-secondary" disabled={blocked} onClick={() => void submit('switch')}>
               {busy === 'switch' && <RefreshCw size={16} className="loading-spinner" />}
               {t('antigravityLaunch.switchOnly')}
             </button>}
             <button type="button" className="btn btn-primary" disabled={blocked}
               onClick={() => void submit('launch', pathRecovery?.action === 'launch' ? pathRecovery.run : undefined)}>
               {busy === 'launch' ? <RefreshCw size={16} className="loading-spinner" /> : isCli ? <Terminal size={16} /> : <Play size={16} />}
-              {primaryLabel?.(client) ?? t(isCli ? 'instances.launchDialog.runInTerminal' : 'instances.actions.start')}
+              {isolated ? t('antigravityLaunch.launchIsolated') : primaryLabel?.(client) ?? t(isCli ? 'instances.launchDialog.runInTerminal' : 'instances.actions.start')}
             </button>
           </>}
         </div>

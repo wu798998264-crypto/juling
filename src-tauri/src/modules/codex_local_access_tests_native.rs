@@ -1449,6 +1449,61 @@ async fn five_hour_reset_strategy_selects_earliest_available_oauth_account() {
     assert_eq!(selected.account_id, "later");
 }
 
+#[tokio::test]
+async fn weekly_reset_strategy_selects_earliest_available_oauth_account() {
+    let now = chrono::Utc::now().timestamp();
+    let mut collection = native_test_collection();
+    collection.routing_strategy = CodexLocalAccessRoutingStrategy::WeeklyResetSoonFirst;
+    collection.session_affinity = false;
+    collection.account_ids = ["later", "soon", "short", "elapsed", "unknown", "exhausted"]
+        .map(str::to_string)
+        .to_vec();
+    let mut host = NativeHostBridge::for_collection(collection);
+    let caller = native_test_caller(NATIVE_PRIMARY_CALLER);
+    for (id, remaining, duration, reset) in [
+        ("later", 90, Some(10_080), now + 1800),
+        ("soon", 40, Some(10_080), now + 600),
+        ("short", 99, Some(5*60), now + 300),
+        ("elapsed", 99, Some(10_080), now - 1),
+        ("unknown", 99, None, now + 300),
+        ("exhausted", 0, Some(10_080), now + 300),
+    ] {
+        let mut account = native_test_account_with_quota(remaining, 100);
+        account.id = id.into();
+        account.plan_type = Some("pro".into());
+        account.tokens.access_token = format!("at-fixture-{id}");
+        account.tokens.refresh_token = None;
+        account.egress_proxy_disabled = true;
+        let quota = account.quota.as_mut().unwrap();
+        // Some accounts report the weekly window in the second slot.
+        if id == "soon" {
+            quota.weekly_window_minutes = duration;
+            quota.weekly_reset_time = Some(reset);
+        } else {
+            quota.hourly_window_minutes = duration;
+            quota.hourly_reset_time = Some(reset);
+        }
+        host.account_overrides.insert(account.id.clone(), account);
+    }
+
+    let mut request = native_test_route_request("weekly-reset");
+    request.model = "gpt-5.6-sol".into();
+    request.requires_permit = false;
+    let selected = native_select_route(&host, &caller, request.clone())
+        .await
+        .unwrap();
+    assert_eq!(selected.account_id, "soon");
+    assert!(selected.chatgpt);
+
+    host.collection_override.as_mut().unwrap().custom_routing_rules =
+        vec![serde_json::from_value(json!({
+            "accountId": "later", "priority": 0, "weight": 1, "isPreferred": true,
+        }))
+        .unwrap()];
+    let selected = native_select_route(&host, &caller, request).await.unwrap();
+    assert_eq!(selected.account_id, "later");
+}
+
 #[test]
 fn native_equal_priority_candidates_rotate_without_overriding_explicit_key_priority() {
     let host = NativeHostBridge::default();

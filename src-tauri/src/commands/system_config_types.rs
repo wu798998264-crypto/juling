@@ -177,8 +177,6 @@ pub struct GeneralConfig {
     pub app_auto_launch_enabled: bool,
     /// 是否启用后台账号授权保活
     pub token_keeper_enabled: bool,
-    /// 是否启用本机账号变更后自动导入
-    pub auto_import_from_local_enabled: bool,
     /// 是否在应用启动后触发 Antigravity IDE 唤醒
     pub antigravity_startup_wakeup_enabled: bool,
     /// Antigravity IDE 启动后唤醒延时（秒）
@@ -284,6 +282,7 @@ pub struct GeneralConfig {
     pub antigravity_dual_switch_no_restart_enabled: bool,
     /// 是否启用自动切号
     pub auto_switch_enabled: bool,
+    pub auto_switch_weekly_reset_first: bool,
     /// 自动切号阈值（百分比）
     pub auto_switch_threshold: i32,
     /// 是否启用 Credits 阈值自动切号
@@ -1300,7 +1299,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "floating_card_background_opacity"
             | "app_auto_launch_enabled"
             | "token_keeper_enabled"
-            | "auto_import_from_local_enabled"
             | "antigravity_startup_wakeup_enabled"
             | "antigravity_startup_wakeup_delay_seconds"
             | "codex_startup_wakeup_enabled"
@@ -1361,6 +1359,7 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "top_right_ad_visible"
             | "antigravity_dual_switch_no_restart_enabled"
             | "auto_switch_enabled"
+            | "auto_switch_weekly_reset_first"
             | "auto_switch_threshold"
             | "auto_switch_credits_enabled"
             | "auto_switch_credits_threshold"

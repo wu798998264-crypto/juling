@@ -659,7 +659,7 @@ mod native_profile_tests {
                 Ok(handle)
             },
             || async {
-                tokio::fs::write(profile_auth_path(&profile), b"temporary-auth")
+                tokio::fs::write(profile_auth_path(&profile), b"desktop-session-rotated")
                     .await
                     .unwrap();
                 tokio::fs::write(profile_config_path(&profile), b"temporary-config")
@@ -684,7 +684,7 @@ mod native_profile_tests {
         assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
         assert_eq!(
             tokio::fs::read(profile_auth_path(&profile)).await.unwrap(),
-            original_auth
+            b"desktop-session-rotated"
         );
         assert_eq!(
             tokio::fs::read(profile_config_path(&profile))

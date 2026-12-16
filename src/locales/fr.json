@@ -29,6 +29,11 @@
     "shared": "Connexion Google partagée par {{clients}}.",
     "sharedHint": "Les clients qui partagent la connexion Google peuvent changer de compte ensemble.",
     "clientOnly": "Ce client utilise sa propre connexion.",
+    "isolateCli": "Utiliser une connexion distincte pour la CLI",
+    "isolatedHint": "Chaque compte possède son propre dossier et historique. À la première ouverture, connectez-vous avec le compte choisi dans le terminal officiel agy.",
+    "launchIsolated": "Lancer séparément",
+    "isolatedVersion": "Vérifiez ou mettez à jour la CLI officielle agy pour utiliser une connexion distincte.",
+    "isolatedFailed": "Impossible de préparer le profil CLI distinct. Vérifiez les autorisations du dossier et réessayez.",
     "cliAuth": "agy suit ses paramètres d’authentification. Une clé API ou des identifiants Google Cloud configurés sont prioritaires.",
     "cliMissing": "agy est introuvable. Installez la version officielle d’Antigravity CLI, puis réessayez.",
     "terminalFailed": "Impossible de préparer le terminal. {{error}}",
@@ -190,9 +195,14 @@
     "providerModelMismatch": "Modèle différent : demandé {{requested}}, reçu {{responded}}.",
     "providerSearch": "Rechercher un fournisseur ou une clé",
     "providerEmpty": "Aucun fournisseur correspondant",
-    "providerClear": "Effacer la sélection"
+    "providerClear": "Effacer la sélection",
+    "savePromptFailed": "Impossible d’enregistrer la question personnalisée. Réessayez.",
+    "unpinPrompt": "Désépingler la question",
+    "replacePinnedPrompt": "Remplacer la question épinglée",
+    "pinPrompt": "Épingler la question personnalisée"
   },
   "common": {
+    "weeklyResetSoonFirst": "Prochaine réinitialisation hebdo",
     "collapseAll": "Tout réduire",
     "expandAll": "Tout développer",
     "syncing": "Synchronisation…",
@@ -379,7 +389,9 @@
       "count": "{{count}} comptes",
       "exportHint": "Exporte un fichier JSON réimportable contenant les identifiants des comptes. Conservez-le en lieu sûr. Annuler l’enregistrement ou un échec d’exportation ne supprime aucun compte.",
       "exported": "Comptes exportés.",
-      "confirmTitle": "Supprimer définitivement les comptes ?"
+      "confirmTitle": "Supprimer définitivement les comptes ?",
+      "allPlans": "Toutes les offres",
+      "matchCount": "{{visible}} sur {{total}} affichés"
     },
     "requestProxy": {
       "value": "Proxy : {{name}}",
@@ -830,7 +842,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Compét."
+    },
+    "mcpManager": "Serveurs MCP",
+    "skillsManager": "Compétences"
   },
   "sponsors": {
     "pageTitle": "Sponsors​",
@@ -1103,7 +1121,9 @@
         "noCatalog": "Aucun modèle récupéré. Récupérez la liste ou ajoutez des modèles manuellement.",
         "modalDescription": "Configurez les comptes API tiers et les préfixes. Les modèles sans préfixe continuent d’utiliser l’abonnement actuel."
       },
-      "copyTimeout": "Délai maximal de copie"
+      "copyTimeout": "Délai maximal de copie",
+      "wslCommand": "Commande WSL isolée",
+      "wslCommandHint": "Exécutez dans le terminal WSL et connectez-vous séparément la première fois. Codex CLI utilise un dossier propre à cette instance. La connexion WSL du bureau reste inchangée."
     },
     "quota": {
       "unbound": "Compte non lié",
@@ -1559,14 +1579,6 @@
       "traeSoloCnAppPath": "Chemin de lancement TraeWork CN",
       "reducedMotion": "Réduire les animations",
       "reducedMotionDesc": "Réduit fondus, transitions de modales, ombres, flou et défilement fluide ; conserve le retour de chargement essentiel",
-      "autoImportFromLocal": "Import auto des comptes locaux",
-      "autoImportFromLocalDesc": "À l’activation, scanne et importe les connexions locales, puis à chaque changement dans le client officiel. Autorisez le trousseau si demandé.",
-      "autoImportFromLocalScanning": "Analyse des comptes locaux… désactivable à tout moment",
-      "autoImportFromLocalScanDone": "Terminé : {{scanned}} trouvés, {{imported}} importés",
-      "autoImportFromLocalScanEmpty": "Terminé : aucune connexion locale",
-      "autoImportFromLocalScanPartial": "Terminé : échecs partiels",
-      "autoImportFromLocalScanFailed": "Échec de l’analyse : {{error}}",
-      "autoImportFromLocalScanCancelled": "Désactivé ; le scan en cours sera ignoré",
       "startupPage": "Page de démarrage",
       "startupPageDesc": "Page ouverte au démarrage à froid. « Mémoriser la dernière » restaure la page précédente.",
       "startupPageLast": "Mémoriser la dernière",
@@ -1750,7 +1762,7 @@
         "usageDesc": "Affiche l’espace local des sauvegardes planifiées et des instantanés des plateformes.",
         "usageEmpty": "Aucune sauvegarde locale trouvée.",
         "cleanupBehavior": "Nettoyer les sauvegardes de comportement",
-        "behaviorCleanupConfirm": "Nettoyer les anciennes sauvegardes de comportement ? La plus récente par plateforme et instance sera conservée. Les JSON/ZIP planifiés ne seront pas supprimés.",
+        "behaviorCleanupConfirm": "Nettoyer les anciennes sauvegardes de comportement ? La plus récente par plateforme et instance sera conservée. Les JSON/ZIP planifiés ne seront pas supprimés. Cela inclut les sauvegardes de réparation manuelles et des anciennes versions. Les nouvelles sauvegardes de réparation rapide automatique de Codex sont gérées séparément.",
         "sources": {
           "scheduled": "JSON/ZIP planifiés",
           "behavior": "Instantanés",
@@ -1759,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Autres"
+          "other": "Autres",
+          "codexRepair": "Réparation des sessions Codex"
         },
         "migrationConfirmTitle": "Changer le dossier de sauvegarde",
         "migrationConfirmDesc": "Les sauvegardes existantes ont été analysées. Migrez-les pour libérer l’ancien dossier, ou changez uniquement l’emplacement des prochaines sauvegardes.",
@@ -1839,7 +1852,10 @@
         "platformsTitle": "Comptes de plateforme",
         "platformDownloadAction": "Télécharger le JSON de la plateforme",
         "downloadJsonAction": "Fichier JSON",
-        "downloadZipAction": "Archive ZIP"
+        "downloadZipAction": "Archive ZIP",
+        "repairUsage": "Chaque instance garde les 3 dernières sauvegardes de réparation rapide automatique indépendamment du délai planifié. Espace récupérable de {{size}}.",
+        "cleanupRepair": "Nettoyer les réparations",
+        "repairConfirm": "Libérer environ {{size}} ? Les 3 dernières sauvegardes de réparation automatique par instance ainsi que les sauvegardes manuelles ou d’origine inconnue seront conservées."
       },
       "exportTitle": "Export des données",
       "exportDesc": "Exportez selon vos besoins les données des comptes, les données de configuration ou un package complet de migration.",
@@ -2798,6 +2814,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Estimation du quota pour le cycle en cours",
+        "insufficient": "Au moins 3 relevés consécutifs sur 30 minutes ou plus sont nécessaires.",
+        "stale": "Le quota a atteint son échéance ou le dernier relevé date d’au moins 5 heures. Actualisez le quota.",
+        "unknownReset": "Le dernier relevé ne précise pas la prochaine réinitialisation. Estimation indisponible.",
+        "empty": "Le solde était de 0 % au dernier relevé. Réinitialisation prévue le {{reset}}.",
+        "flat": "Le solde est resté stable. Réinitialisation prévue le {{reset}}.",
+        "resetFirst": "La consommation moyenne est de {{rate}} points de pourcentage par heure. Le solde devrait durer jusqu’à la réinitialisation du {{reset}}.",
+        "needsReading": "L’heure d’épuisement estimée est passée. Actualisez le quota pour vérifier le solde.",
+        "depletion": "À {{rate}} points de pourcentage par heure, le quota devrait être épuisé le {{time}}, avant la réinitialisation du {{reset}}.",
+        "coverage": "{{samples}} relevés pour ce compte et ce modèle du {{from}} au {{to}}."
+      },
       "storage": {
         "title": "Stockage de l’historique",
         "recordCount": "Entrées",
@@ -4376,7 +4404,8 @@
       },
       "errors": {
         "loadFailed": "Échec du chargement de l’usage : {{error}}",
-        "syncFailed": "Échec de l’analyse de l’usage : {{error}}"
+        "syncFailed": "Échec de l’analyse de l’usage : {{error}}",
+        "rebuildIncomplete": "Analyse incomplète. Les totaux précédents ont été conservés. Vérifiez les dossiers de session et réessayez."
       },
       "summary": {
         "title": "30 jours",
@@ -5298,7 +5327,12 @@
         "maxConcurrentImageRequests": "Requêtes d'images par compte",
         "maxAccountConcurrency": "Concurrence par compte",
         "accountConcurrencyWait": "Attente (s)",
-        "optionsSaved": "Options de routage enregistrées"
+        "optionsSaved": "Options de routage enregistrées",
+        "accountConcurrencyLimit": "Limite de concurrence",
+        "accountConcurrencyUnlimited": "Illimité",
+        "accountConcurrencyHint": "Remplace la concurrence de ce compte (0 pour illimité, 64 max.). Laissez vide pour hériter de la limite globale.",
+        "accountConcurrencyInvalid": "Saisissez un entier compris entre 0 et 64.",
+        "accountConcurrencySaveFailed": "Impossible d’enregistrer la limite de concurrence du compte."
       },
       "validation": {
         "numberRange": "Saisissez un nombre de {{min}} à {{max}}"
@@ -6373,7 +6407,9 @@
         "missing": "Le moteur proxy n’est pas prêt. Vos paramètres de proxy sont conservés ; installez ou réparez le moteur pour les utiliser.",
         "assignHint": "Le moteur est prêt. Utilisez « Attribuer » dans la liste des proxys pour choisir les comptes. La connexion doit être vérifiée séparément.",
         "manage": "Détails du moteur",
-        "collapse": "Masquer les détails"
+        "collapse": "Masquer les détails",
+        "readyHint": "Le moteur de proxy est prêt. Testez la connexion au proxy séparément.",
+        "addReadyHint": "Ajoutez un nœud proxy ou importez un abonnement, puis attribuez un proxy à un compte."
       },
       "runtime_entry_failed": "Échec de l’entrée",
       "measureCurrentLatency": "Mesurer",
@@ -6621,7 +6657,9 @@
         "officialPreflight": "La vérification préalable officielle a échoué ; aucune requête n’a été envoyée au service officiel.",
         "officialSkipped": "La voie officielle a été ignorée pour cette requête ; le motif initial de suspension figure ci-dessous.",
         "localPreflight": "Vérification locale échouée (non envoyé)"
-      }
+      },
+      "clientOutcome": "Réponse finale au client",
+      "localOutcome": "Réponse finale au client (refus local)"
     },
     "experimentalModels": {
       "defaultReasoning": "Niveau par défaut",
@@ -7545,7 +7583,7 @@
         "4": "paramètres"
       },
       "outcomes": {
-        "0": "Comprendre ce que Multi-instances (important) vous apporte.",
+        "0": "Choisissez un dossier de travail et un compte par projet.",
         "1": "Utiliser le flux recommandé dans Multi-instances (important) pour limiter les erreurs.",
         "2": "Valider une exécution réussie dans Multi-instances (important) avant de passer au lot."
       },
@@ -7554,7 +7592,7 @@
         "1": "Terminez la configuration de base et les liaisons nécessaires dans Multi-instances (important).",
         "2": "Exécutez une action manuelle dans Multi-instances (important) pour vérifier le résultat."
       },
-      "summary": "Cette section explique comment utiliser Multi-instances (important) dans le flux quotidien.",
+      "summary": "Exécutez plusieurs clients à la fois. La séparation des sessions dépend du client et de sa version. Consultez les indications avant l’association.",
       "title": "Multi-instances (important)"
     },
     "navTitle": "Manuel d’utilisation",
@@ -7638,7 +7676,7 @@
       "summary": "Cette section explique comment utiliser Paramètres et capacités système dans le flux quotidien.",
       "title": "Paramètres et capacités système"
     },
-    "subtitle": "Guide organisé par scénarios. Comprendre l’objectif puis suivre le flux recommandé.",
+    "subtitle": "Lancez une visite ou recherchez comment ajouter un compte, en changer ou ouvrir plusieurs instances.",
     "title": "Manuel d’utilisation",
     "wakeup": {
       "cautions": {
@@ -8675,6 +8713,7 @@
     "exportFailed": "Échec de l’exportation. Vérifiez l’emplacement de sauvegarde et réessayez."
   },
   "logViewer": {
+    "previewTruncated": "Seul le dernier Mio du journal est affiché. Le fichier original reste intact.",
     "fileLabel": "Fichier journal",
     "levelLabel": "Niveau",
     "noMatches": "Aucun journal ne correspond au filtre actuel",
@@ -8862,7 +8901,10 @@
       "deploySuccess": "Déployé vers Codex : {{count}} modèles",
       "deployFailed": "Échec du déploiement : {{error}}",
       "useKey": "Utiliser la clé",
-      "deleteConfirm": "Supprimer la clé enregistrée « {{name}} » ? Cette action est irréversible."
+      "deleteConfirm": "Supprimer la clé enregistrée « {{name}} » ? Cette action est irréversible.",
+      "addToGeminiCliFailed": "Échec ajout Gemini CLI : {{error}}",
+      "geminiCliAdded": "Gemini CLI ajouté",
+      "addToGeminiCli": "Ajouter à Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "La configuration du service choisi est chargée. Confirmez-la avant de l’ajouter à Claude.",
@@ -8884,7 +8926,7 @@
       "title": "Utiliser la clé API",
       "family": "Groupe",
       "platform": "Système actuel",
-      "unsupportedGroup": "聚灵 ne propose pas encore de modèle de configuration pour l’interface {{family}} d’APIKEY.FUN. Vous pouvez la configurer manuellement dans un client compatible."
+      "unsupportedGroup": "聚灵 ne propose pas encore de modèle de configuration pour l’interface {{family}} d’JIULING.FUN. Vous pouvez la configurer manuellement dans un client compatible."
     }
   },
   "grok": {
@@ -9599,6 +9641,97 @@
     "saved": "Enregistré. Appliqué aux prochaines requêtes."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Utilisation des sessions",
+      "calibration": "Capacité de quota"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Plage d'offre",
+        "accountLabel": "Compte",
+        "auto": "Auto (Offre la plus active)",
+        "all": "Toutes les offres",
+        "allAccounts": "Tous les comptes de l'offre",
+        "resolved": "Périmètre : {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Début personnalisé"
+      },
+      "actions": {
+        "toggleMask": "Masquer les e-mails des comptes",
+        "mask": "Masquer les e-mails",
+        "unmask": "Afficher les e-mails"
+      },
+      "empty": {
+        "title": "Aucun historique d'observation de quota",
+        "desc": "Actualisez vos comptes Antigravity dans Juling tout en utilisant l'IDE afin de corréler les baisses de quota avec la consommation locale de tokens."
+      },
+      "attribution": {
+        "attributed": "La dépense en tokens est attribuée par compte selon les plages de session desktop.",
+        "localPool": "Les journaux locaux de tokens sont mutualisés sur cet appareil ; filtrez sur l'offre qui consomme activement le quota pour plus de précision."
+      },
+      "confidence": {
+        "high": "Confiance élevée",
+        "medium": "Confiance moyenne",
+        "low": "Échantillon faible",
+        "lowHint": "La baisse sur cette fenêtre est faible ({{weeklyDrop}}% hebdo / {{h5Drop}}% 5h). L'arrondi entier amplifie la variance tant que <15% du quota hebdomadaire est consommé."
+      },
+      "era": {
+        "custom": "Fenêtre personnalisée",
+        "current": "Cycle {{index}} (Actuel)",
+        "historical": "Cycle {{index}}",
+        "now": "Maintenant"
+      },
+      "kpi": {
+        "weeklyPool": "Quota hebdo 100% est. / compte",
+        "projectedFrom5h": "Réf. 5h×4 : {{usd}}",
+        "h5Pool": "Quota 5h 100% est. / compte",
+        "ratio5hWeekly": "Ratio baisse 5h / hebdo : {{ratio}}×",
+        "no5hRatio": "Échantillon 5h indisponible",
+        "windowSpend": "Dépense & baisse sur la fenêtre",
+        "dropSummary": "-{{weekly}}% hebdo · -{{h5}}% 5h · {{turns}} tours",
+        "cacheMix": "Taux de cache et répartition",
+        "mixObserved": "Répartition observée ({{tokens}})",
+        "mixFallback": "Répartition de réf. (90% cache / 9% ent. / 1% sor.)"
+      },
+      "sections": {
+        "modelCapacity": "Capacité équivalente en tokens par modèle",
+        "modelCapacityHint": "Tarifs officiels horodatés pondérés par la structure de cache active",
+        "cycleHistory": "Historique de calibration par cycle de réinitialisation",
+        "cycleCount": "{{count}} cycles détectés",
+        "accounts": "Comptes et observations de quota",
+        "accountCount": "{{count}} inclus / {{total}} au total"
+      },
+      "columns": {
+        "model": "Modèle",
+        "blendedRate": "Tarif pondéré $/1M",
+        "weeklyCapacity": "100% hebdo / compte",
+        "h5Capacity": "100% 5h / compte",
+        "remainingWeekly": "Restant est. (périmètre)",
+        "cycle": "Cycle",
+        "window": "Fenêtre temporelle",
+        "drops": "Baisse hebdo / 5h",
+        "geminiSpend": "Dépense API Gemini",
+        "weeklyUsd": "USD hebdo 100%",
+        "h5Usd": "USD 5h 100%",
+        "confidence": "Confiance",
+        "account": "Compte",
+        "tier": "Offre",
+        "h5Remaining": "Restant 5h",
+        "weeklyRemaining": "Restant hebdo",
+        "resetAt": "Réinitialisation hebdo",
+        "windowDrop": "Baisse fenêtre"
+      }
+    },
+    "context": {
+      "requestContext": "Contexte de la requête",
+      "coverage": "{{reported}} mesurées · {{estimated}} estimées · {{missing}} sans données",
+      "largestGrowth": "Plus forte hausse {{total}} à l’étape #{{step}}",
+      "growthParts": "Entrée {{input}} · Lecture du cache {{read}} · Écriture du cache {{write}}",
+      "method": "Le contexte additionne les jetons d’entrée et de cache. Les écarts comparent les requêtes mesurées consécutives. Les parts des messages, des outils et des pièces jointes sont indisponibles.",
+      "unplacedCompactions": "Compressions sans numéro d’étape {{count}}",
+      "compactionStep": "Compression du contexte"
+    },
     "tab": "Utilisation sessions",
     "subtitle": "Consommation locale de jetons des sessions Antigravity",
     "title": "Utilisation des jetons Antigravity",
@@ -9677,7 +9810,9 @@
       "conversations": "Discussions",
       "turns": "Tours de réponse",
       "coverage": "Couverture exacte",
-      "avgPerDay": "Moy. / jour actif"
+      "avgPerDay": "Moy. / jour actif",
+      "refCost": "Coût équiv. API",
+      "cacheSavingsHint": "Cache : ~{{savings}} économisés"
     },
     "estimated": {
       "notice": "{{turns}} tours sans mesures API brutes ont été estimés séparément (jamais ajoutés au cumul exact) :"
@@ -9716,6 +9851,32 @@
     "errors": {
       "loadFailed": "Impossible de charger la consommation : {{error}}",
       "syncFailed": "Échec de l’analyse des jetons : {{error}}"
+    },
+    "heatmap": {
+      "title": "Carte d'activité sur 365 jours",
+      "activeDays": "{{count}} jours actifs",
+      "peak": "Pic {{date}} ({{tokens}})",
+      "less": "Moins",
+      "more": "Plus"
+    },
+    "rehydrate": {
+      "title": "Hook de réhydratation post-compaction",
+      "enabledBadge": "Activé",
+      "disabledBadge": "Désactivé",
+      "desc": "Réinjecte automatiquement la chronologie des demandes, les fichiers modifiés et les décisions clés après une compaction de contexte (CHECKPOINT).",
+      "noPython": "python3 introuvable",
+      "enableBtn": "Activer le hook",
+      "disableBtn": "Désactiver le hook"
+    },
+    "audit": {
+      "title": "Audit du contexte et d'exécution",
+      "peakContext": "Contexte pic par étape",
+      "compactions": "{{count}} compactions",
+      "userPrompts": "Requêtes",
+      "toolCalls": "Outils",
+      "fileOps": "Fichiers L/É",
+      "commands": "Commandes",
+      "subagents": "Sous-agents"
     }
   },
   "t3code": {
@@ -9906,6 +10067,181 @@
       "searchAccountsPlaceholder": "Rechercher des comptes {{platform}}...",
       "goAddSourceAccount": "Ajouter dans {{platform}}",
       "emptyPoolDesc": "Ajoutez d’abord un compte sur la page {{platform}} pour l’associer à T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "Confidentialité de T3 Code",
+      "enableAll": "Tout activer",
+      "disableAll": "Désactiver la télémétrie",
+      "statusOn": "Activé",
+      "statusOff": "Désactivé",
+      "connection": "Même si la télémétrie est désactivée, le téléphone peut être associé et communiquer en temps réel avec l’ordinateur.",
+      "launchScope": "Ces réglages de télémétrie s’appliquent à l’instance par défaut lancée depuis 聚灵.",
+      "restartPending": "Réglages enregistrés. Redémarrez T3 Code pour appliquer les changements de télémétrie.",
+      "environmentBlocked": "Désactivé par la variable d’environnement {{variable}}.",
+      "policyBlocked": "Désactivé par la stratégie système.",
+      "linked": "Désactiver les statistiques d’usage désactive aussi le suivi des connexions.",
+      "statusPending": "Inactif",
+      "doNotTrack": {
+        "label": "Ne pas suivre",
+        "description": "DO_NOT_TRACK suspend les statistiques d’utilisation et le suivi des connexions. Vos choix restent enregistrés."
+      },
+      "analytics": {
+        "label": "Statistiques d’usage",
+        "description": "Envoie la version de l’app, la plateforme et les statistiques d’usage à T3 Code."
+      },
+      "tracing": {
+        "label": "Suivi des connexions",
+        "description": "Envoie les délais de connexion et les types d’erreurs. Ce réglage contrôle aussi les exports OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "Notifications d’activité de l’agent",
+        "description": "Envoie les noms des projets et des modèles, les titres des conversations et l’état des tâches à T3 Connect. Désactiver ce réglage coupe les activités en direct et les notifications hors connexion sur le téléphone."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Entrée non mise en cache",
+    "other": "Autres",
+    "tokensByType": "Jetons par type"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "Bibliothèque 聚灵",
+      "clientOnly": "Dans les clients uniquement",
+      "import": "Importer dans la bibliothèque",
+      "importZip": "Importer un ZIP",
+      "pending": "Synchronisation en attente",
+      "remove": "Supprimer de la bibliothèque",
+      "removeDescription": "Supprime {{name}} de la bibliothèque 聚灵. Les copies dans les clients seront conservées.",
+      "removeFromClients": "Retirer des clients",
+      "save": "Enregistrer dans la bibliothèque",
+      "saveOnly": "Après l’enregistrement, sélectionnez les clients à synchroniser."
+    },
+    "common": {
+      "builtin": "Intégré",
+      "confirmRemove": "Retirer",
+      "defaultInstance": "Par défaut",
+      "notDetected": "Non détecté",
+      "remove": "Retirer",
+      "searchPlaceholder": "Rechercher des serveurs ou des compétences",
+      "selectAllDetected": "Sélectionner détectés",
+      "sync": "Synchroniser",
+      "warningsTitle": "Avertissements",
+      "resetFilters": "Réinitialiser",
+      "noMatchingTitle": "Aucun résultat"
+    },
+    "mcp": {
+      "addServer": "Ajouter un serveur",
+      "conflictHint": "Les cibles diffèrent ; choisissez une source avant de synchroniser.",
+      "errorCommandRequired": "Une commande est requise pour le transport STDIO.",
+      "errorKeyValueFormat": "Chaque ligne doit être au format KEY=VALUE.",
+      "errorServerIdRequired": "Saisissez un ID de serveur.",
+      "errorUrlRequired": "Une URL est requise pour le transport HTTP.",
+      "fieldArgs": "Arguments",
+      "fieldArgsPlaceholder": "Un argument par ligne",
+      "fieldCommand": "Commande",
+      "fieldCommandPlaceholder": "p. ex. npx",
+      "fieldEnv": "Variables d’environnement",
+      "fieldEnvPlaceholder": "KEY=VALUE, une par ligne",
+      "fieldHeaders": "En-têtes HTTP",
+      "fieldHeadersPlaceholder": "Header=Value, un par ligne",
+      "fieldServerId": "ID du serveur",
+      "fieldServerIdPlaceholder": "p. ex. context7",
+      "fieldTransport": "Type de transport",
+      "fieldUrl": "URL du serveur",
+      "fieldUrlPlaceholder": "https://exemple.fr/mcp",
+      "pageTitle": "Serveurs MCP",
+      "removeModalDesc": "Ce serveur MCP sera retiré des cibles suivantes.",
+      "removeModalTitle": "Retirer le serveur MCP",
+      "runtimeBoundaryNote": "Les modifications sont écrites dans la configuration MCP de chaque client ; les clients en cours d’exécution peuvent nécessiter un redémarrage.",
+      "syncTargets": "Cibles de synchronisation",
+      "serversTab": "Serveurs",
+      "configSectionTitle": "Configuration de connexion",
+      "builtinUnavailableHint": "Cette version prend uniquement en charge les serveurs MCP personnalisés."
+    },
+    "skills": {
+      "detailFilesLabel": "Fichiers",
+      "pageTitle": "Compétences",
+      "removeModalDesc": "Cette compétence sera retirée des cibles suivantes.",
+      "removeModalTitle": "Retirer la compétence",
+      "sharedBoundaryNote": "Certains clients partagent le même répertoire de compétences ; synchroniser l’un peut affecter les autres.",
+      "sharedGroupBadge": "Partagé ({{count}})",
+      "sharedImpactHint": "Affecte aussi : {{targets}}",
+      "sourceTargetLabel": "Source",
+      "viewDetail": "Voir",
+      "skillsTab": "Compétences"
+    },
+    "status": {
+      "disabled": "Désactivé",
+      "notInstalled": "Non installé",
+      "variantConflict": "Variable"
+    },
+    "reload": {
+      "desktop": "Application de bureau",
+      "pending": "Rechargement…",
+      "mcpAccepted": "Demande de rechargement MCP acceptée",
+      "skillsRefreshed": "Liste des compétences actualisée",
+      "automatic": "Le client détecte les changements selon ses réglages. Si besoin, actualisez la liste ou ouvrez une nouvelle discussion.",
+      "nextStart": "Client déconnecté. Les modifications seront chargées au prochain démarrage ou dans une nouvelle discussion.",
+      "manual": "Actualisez le client ou ouvrez une nouvelle discussion. Si besoin, redémarrez le client.",
+      "failed": "Rechargement non confirmé. Réessayez ou redémarrez le client.",
+      "retry": "Réessayer"
+    },
+    "matrix": {
+      "pluginCache": "Cache des extensions (lecture seule)",
+      "services": "Nom du service",
+      "platforms": "Toutes les plateformes",
+      "columns": "Colonnes des plateformes",
+      "pin": "Épingler la colonne",
+      "unpin": "Détacher",
+      "sidebarOrder": "Les colonnes suivent la barre latérale. Les colonnes épinglées sont prioritaires en changeant de page.",
+      "different": "Écarts",
+      "unconfigured": "Non configuré",
+      "installed": "Installé",
+      "install": "Installer",
+      "addSkill": "Ajouter un skill",
+      "addEnable": "Ajouter et activer",
+      "enableTo": "Activer dans…",
+      "installTo": "Installer dans…",
+      "saveEnable": "Enregistrer et activer",
+      "selected": "Sélection · {{count}}",
+      "platformCount": "Plateformes · {{count}}",
+      "ratio": "Instances · {{state}} / total",
+      "pickSource": "Choisir la source",
+      "replace": "Les réglages ou skills seront remplacés à {{count}} emplacements.",
+      "applied": "Déjà activé ou installé partout dans la sélection.",
+      "cwd": "Répertoire de travail",
+      "hideValues": "Masquer les valeurs",
+      "showValues": "Afficher les valeurs",
+      "paste": "Coller du JSON",
+      "badJson": "Collez le JSON d’un serveur avec une commande ou une URL.",
+      "local": "Fichiers locaux",
+      "market": "Catalogue",
+      "repos": "Dépôts",
+      "folder": "Choisir le dossier",
+      "repoHint": "Indiquez un dépôt GitHub au format owner/repo.",
+      "localHint": "Choisissez un dossier avec SKILL.md ou un ZIP contenant un skill. Les fichiers sont copiés dans la bibliothèque locale sans déplacer les originaux.",
+      "onlineHint": "La recherche envoie les termes à skills.sh. La consultation et l’import de dépôts publics contactent GitHub.",
+      "pauseNote": "À la désactivation, 聚灵 garde une copie locale et retire l’entrée du client. L’activation la restaure.",
+      "libraryNote": "Les réglages et identifiants sont stockés localement. Les services sont ajoutés ou activés sans remplacer les réglages existants.",
+      "syncNote": "La synchronisation écrit les commandes, les arguments et les identifiants des variables d’environnement ou des en-têtes. Un redémarrage du client peut être nécessaire."
+    }
+  },
+  "accountGuide": {
+    "title": "Premiers pas",
+    "auto": "Lancer la visite à la première utilisation de chaque plateforme",
+    "repeat": "Revoir",
+    "skip": "Ignorer",
+    "finish": "Terminer",
+    "addHint": "Le bouton plus ouvre la fenêtre d’ajout.",
+    "showAction": "Voir les actions",
+    "disabled": "Consultez l’aide du bouton et l’état du compte.",
+    "method": "Choisir la méthode",
+    "add": "Ajouter un compte",
+    "use": "Utiliser ce compte",
+    "later": "Plus tard",
+    "login": "Suivez les instructions de connexion, puis revenez ici.",
+    "hidden": "Compte introuvable. Vérifiez la recherche, les filtres et les groupes ou actualisez la liste.",
+    "action": "Cliquez sur le bouton en surbrillance et confirmez la cible et le mode de lancement. Le client peut redémarrer."
   }
 }

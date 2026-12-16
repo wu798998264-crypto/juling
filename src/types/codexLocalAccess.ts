@@ -57,6 +57,7 @@ export type CodexLocalAccessRoutingStrategy =
   | "plan_low_first"
   | "expiry_soon_first"
   | "five_hour_reset_soon_first"
+  | "weekly_reset_soon_first"
   | "custom";
 
 export interface CodexLocalAccessCustomRoutingRule {
@@ -192,6 +193,7 @@ export interface CodexLocalAccessCollection {
   customRoutingRules: CodexLocalAccessCustomRoutingRule[];
   accountModelRules: CodexLocalAccessAccountModelRule[];
   accountQuotaFloors?: Record<string, number>;
+  accountConcurrencyLimits?: Record<string, number>;
   modelAliases: CodexLocalAccessModelAlias[];
   modelPricingVersion: number;
   modelPricings: CodexLocalAccessModelPricing[];
@@ -432,6 +434,7 @@ export interface CodexServiceTierAdaptation {
 }
 
 export interface CodexLocalAccessRequestAttempt {
+  clientOutcome?: { status: number; code: string; localRejection: boolean } | null;
   imageRequest?: {
     requestedModel?: string;
     upstreamModel: string;

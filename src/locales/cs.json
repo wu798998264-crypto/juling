@@ -29,6 +29,11 @@
     "shared": "Společné přihlášení Google pro {{clients}}.",
     "sharedHint": "Klienti se společným přihlášením Google se mohou přepnout současně.",
     "clientOnly": "Tento klient používá vlastní přihlášení.",
+    "isolateCli": "Použít samostatné přihlášení k CLI",
+    "isolatedHint": "Každý účet má vlastní adresář a historii CLI. Při prvním spuštění se v oficiálním terminálu agy přihlaste k vybranému účtu.",
+    "launchIsolated": "Spustit samostatně",
+    "isolatedVersion": "Pro samostatné přihlášení zkontrolujte nebo aktualizujte oficiální CLI agy.",
+    "isolatedFailed": "Samostatný profil CLI se nepodařilo připravit. Zkontrolujte oprávnění složky a zkuste to znovu.",
     "cliAuth": "agy používá vlastní nastavení ověřování. Nastavený klíč API nebo přihlašovací údaje Google Cloud mají přednost.",
     "cliMissing": "agy nebyl nalezen. Nainstalujte oficiální Antigravity CLI a zkuste to znovu.",
     "terminalFailed": "Terminál se nepodařilo připravit. {{error}}",
@@ -190,9 +195,14 @@
     "providerModelMismatch": "Jiný model: požadován {{requested}}, obdržen {{responded}}.",
     "providerSearch": "Hledat poskytovatele nebo název klíče",
     "providerEmpty": "Žádní odpovídající poskytovatelé",
-    "providerClear": "Zrušit výběr"
+    "providerClear": "Zrušit výběr",
+    "savePromptFailed": "Vlastní otázku se nepodařilo uložit. Zkuste to znovu.",
+    "unpinPrompt": "Odepnout otázku",
+    "replacePinnedPrompt": "Nahradit připnutou otázku",
+    "pinPrompt": "Připnout vlastní otázku"
   },
   "common": {
+    "weeklyResetSoonFirst": "Nejbližší týdenní obnova",
     "collapseAll": "Sbalit vše",
     "expandAll": "Rozbalit vše",
     "syncing": "Synchronizace…",
@@ -379,7 +389,9 @@
       "count": "Účty: {{count}}",
       "exportHint": "Exportuje soubor JSON, který lze znovu importovat. Obsahuje přihlašovací údaje účtů; uchovejte jej v bezpečí. Zrušení uložení ani neúspěšný export účty nesmaže.",
       "exported": "Účty byly exportovány.",
-      "confirmTitle": "Trvale odstranit účty?"
+      "confirmTitle": "Trvale odstranit účty?",
+      "allPlans": "Všechna předplatná",
+      "matchCount": "Zobrazeno {{visible}} z {{total}}"
     },
     "requestProxy": {
       "value": "Proxy server: {{name}}",
@@ -830,7 +842,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Doved."
+    },
+    "mcpManager": "Servery MCP",
+    "skillsManager": "Dovednosti"
   },
   "sponsors": {
     "pageTitle": "Sponzoři",
@@ -1103,7 +1121,9 @@
         "noCatalog": "Modely zatím nebyly načteny. Načtěte seznam nebo je přidejte ručně.",
         "modalDescription": "Nastavte účty API třetích stran a předpony modelů. Modely bez předpony používají aktuální předplatné."
       },
-      "copyTimeout": "Časový limit kopírování"
+      "copyTimeout": "Časový limit kopírování",
+      "wslCommand": "Samostatný příkaz WSL",
+      "wslCommandHint": "Spusťte v terminálu WSL a poprvé se přihlaste zvlášť. Codex CLI používá pro tuto instanci vlastní složku. Připojení aplikace k WSL se nezmění."
     },
     "quota": {
       "unbound": "Účet není propojen",
@@ -1559,14 +1579,6 @@
       "traeSoloCnAppPath": "Spouštěcí cesta TraeWork CN",
       "reducedMotion": "Méně animací",
       "reducedMotionDesc": "Sníží mizení, přechody modalů, stíny, rozostření a plynulé rolování; ponechá jen nezbytnou zpětnou vazbu načítání",
-      "autoImportFromLocal": "Automatický import místních účtů",
-      "autoImportFromLocalDesc": "Po zapnutí hned naskenuje a importuje místní přihlášení; poté při změně v oficiálním klientu. Může požádat o klíčěnku.",
-      "autoImportFromLocalScanning": "Skenuji místní účty… lze kdykoli vypnout",
-      "autoImportFromLocalScanDone": "Hotovo: {{scanned}} nalezeno, {{imported}} importováno",
-      "autoImportFromLocalScanEmpty": "Hotovo: žádná importovatelná přihlášení",
-      "autoImportFromLocalScanPartial": "Hotovo: částečné chyby",
-      "autoImportFromLocalScanFailed": "Skenování selhalo: {{error}}",
-      "autoImportFromLocalScanCancelled": "Vypnuto; probíhající sken se ignoruje",
       "startupPage": "Úvodní stránka",
       "startupPageDesc": "Stránka při studeném startu. „Zapamatovat poslední“ obnoví předchozí stránku.",
       "startupPageLast": "Zapamatovat poslední",
@@ -1750,7 +1762,7 @@
         "usageDesc": "Zobrazuje místní využití plánovaných záloh a snímků platforem.",
         "usageEmpty": "Nebyly nalezeny místní zálohy.",
         "cleanupBehavior": "Vyčistit staré zálohy chování",
-        "behaviorCleanupConfirm": "Vyčistit staré zálohy chování? Zachová se nejnovější záloha pro každou platformu a instanci. Plánované JSON/ZIP soubory se nesmažou.",
+        "behaviorCleanupConfirm": "Vyčistit staré zálohy chování? Zachová se nejnovější záloha pro každou platformu a instanci. Plánované JSON/ZIP soubory se nesmažou. Platí i pro starší zálohy a ruční opravy. Nové zálohy automatické rychlé opravy Codex se spravují samostatně.",
         "sources": {
           "scheduled": "Plánované JSON/ZIP",
           "behavior": "Snímky chování",
@@ -1759,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Ostatní"
+          "other": "Ostatní",
+          "codexRepair": "Oprava relací Codex"
         },
         "migrationConfirmTitle": "Změnit složku záloh",
         "migrationConfirmDesc": "Existující zálohy byly zkontrolovány. Přesuňte je a uvolněte starou složku, nebo změňte jen umístění budoucích záloh.",
@@ -1839,7 +1852,10 @@
         "platformsTitle": "Účty platformy",
         "platformDownloadAction": "Stáhnout JSON platformy",
         "downloadJsonAction": "Soubor JSON",
-        "downloadZipAction": "Archiv ZIP"
+        "downloadZipAction": "Archiv ZIP",
+        "repairUsage": "Každá instance uchovává 3 poslední zálohy automatické rychlé opravy bez ohledu na plánovanou dobu uchování. Lze uvolnit {{size}}.",
+        "cleanupRepair": "Vyčistit staré opravy",
+        "repairConfirm": "Uvolnit asi {{size}}? Zůstanou 3 poslední zálohy automatických oprav každé instance, ruční zálohy a zálohy neznámého původu."
       },
       "exportTitle": "Export dat",
       "exportDesc": "Podle potřeby exportujte data účtů, konfigurační data nebo celý migrační balíček.",
@@ -2798,6 +2814,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Odhad kvóty v aktuálním cyklu",
+        "insufficient": "Jsou potřeba alespoň 3 po sobě jdoucí měření v rozmezí nejméně 30 minut.",
+        "stale": "Nastal čas obnovení nebo je poslední měření staré alespoň 5 hodin. Aktualizujte kvótu účtu.",
+        "unknownReset": "Poslední měření neobsahuje čas obnovení. Odhad není dostupný.",
+        "empty": "Při posledním měření zbývalo 0 %. Očekávané obnovení je {{reset}}.",
+        "flat": "Zůstatek se během měření nezměnil. Očekávané obnovení je {{reset}}.",
+        "resetFirst": "Průměrná spotřeba činila {{rate}} procentního bodu za hodinu. Tímto tempem by měla kvóta vydržet do obnovení {{reset}}.",
+        "needsReading": "Odhadovaný čas vyčerpání uplynul. Aktualizujte kvótu a ověřte zůstatek.",
+        "depletion": "Při spotřebě {{rate}} procentního bodu za hodinu se kvóta vyčerpá {{time}}, před obnovením {{reset}}.",
+        "coverage": "Počet měření pro tento účet a model od {{from}} do {{to}} — {{samples}}."
+      },
       "storage": {
         "title": "Úložiště historie",
         "recordCount": "Záznamy",
@@ -4376,7 +4404,8 @@
       },
       "errors": {
         "loadFailed": "Načtení spotřeby relací selhalo: {{error}}",
-        "syncFailed": "Skenování spotřeby relací selhalo: {{error}}"
+        "syncFailed": "Skenování spotřeby relací selhalo: {{error}}",
+        "rebuildIncomplete": "Skenování nebylo dokončeno. Předchozí výsledky byly zachovány. Zkontrolujte složky relací a zkuste to znovu."
       },
       "summary": {
         "title": "30 dní",
@@ -5298,7 +5327,12 @@
         "maxConcurrentImageRequests": "Požadavky na obrázky na účet",
         "maxAccountConcurrency": "Souběžnost účtu",
         "accountConcurrencyWait": "Čekání (s)",
-        "optionsSaved": "Volby směrování uloženy"
+        "optionsSaved": "Volby směrování uloženy",
+        "accountConcurrencyLimit": "Limit souběžnosti",
+        "accountConcurrencyUnlimited": "Bez limitu",
+        "accountConcurrencyHint": "Přepíše limit souběžnosti pro tento účet (0 = bez limitu, max. 64). Prázdné pole převezme globální limit.",
+        "accountConcurrencyInvalid": "Zadejte celé číslo od 0 do 64.",
+        "accountConcurrencySaveFailed": "Limit souběžnosti účtu se nepodařilo uložit."
       },
       "validation": {
         "numberRange": "Zadejte číslo od {{min}} do {{max}}"
@@ -6373,7 +6407,9 @@
         "missing": "Jádro proxy není připraveno. Nastavení proxy jsou zachována; pro jejich použití nainstalujte nebo opravte jádro.",
         "assignHint": "Jádro je připravené. V seznamu proxy zvolte „Přiřadit“ a vyberte účty. Připojení je nutné ověřit zvlášť.",
         "manage": "Podrobnosti jádra",
-        "collapse": "Skrýt podrobnosti"
+        "collapse": "Skrýt podrobnosti",
+        "readyHint": "Jádro proxy je připraveno. Připojení k proxy otestujte zvlášť.",
+        "addReadyHint": "Přidejte uzel proxy nebo importujte předplatné a poté přiřaďte proxy k účtu."
       },
       "runtime_entry_failed": "Vstup selhal",
       "measureCurrentLatency": "Změřit odezvu",
@@ -6621,7 +6657,9 @@
         "officialPreflight": "Oficiální předběžná kontrola selhala; oficiální službě nebyl odeslán žádný požadavek.",
         "officialSkipped": "Oficiální trasa byla pro tento požadavek přeskočena; původní důvod pozastavení je uveden níže.",
         "localPreflight": "Místní kontrola selhala (neodesláno)"
-      }
+      },
+      "clientOutcome": "Konečná odpověď klientovi",
+      "localOutcome": "Konečná odpověď klientovi (místní zamítnutí)"
     },
     "experimentalModels": {
       "defaultReasoning": "Výchozí úroveň",
@@ -7545,7 +7583,7 @@
         "4": "nastavení"
       },
       "outcomes": {
-        "0": "Pochopte, co vám Více instancí (klíčové) přináší.",
+        "0": "Vyberte pracovní složku a účet pro každý projekt.",
         "1": "Použijte doporučený postup v Více instancí (klíčové) a snižte chyby.",
         "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Více instancí (klíčové)."
       },
@@ -7554,7 +7592,7 @@
         "1": "Dokončete základní nastavení a potřebné vazby pro Více instancí (klíčové).",
         "2": "Proveďte jednu ruční operaci v Více instancí (klíčové) a ověřte výsledek."
       },
-      "summary": "Tato sekce vysvětluje, jak používat Více instancí (klíčové) v běžném workflow.",
+      "summary": "Spusťte více klientů současně. Oddělení přihlášení závisí na klientu a verzi. Před propojením si přečtěte pokyny platformy.",
       "title": "Více instancí (klíčové)"
     },
     "navTitle": "Uživatelská příručka",
@@ -7638,7 +7676,7 @@
       "summary": "Tato sekce vysvětluje, jak používat Nastavení a systémové možnosti v běžném workflow.",
       "title": "Nastavení a systémové možnosti"
     },
-    "subtitle": "Návod podle pracovních scénářů. Nejprve cíl, potom doporučený postup.",
+    "subtitle": "Spusťte průvodce nebo vyhledejte přidání účtu, přepínání či více instancí.",
     "title": "Uživatelská příručka",
     "wakeup": {
       "cautions": {
@@ -8675,6 +8713,7 @@
     "exportFailed": "Export se nezdařil. Zkontrolujte umístění pro uložení a zkuste to znovu."
   },
   "logViewer": {
+    "previewTruncated": "Zobrazuje se pouze poslední 1 MiB protokolu. Původní soubor se nezměnil.",
     "fileLabel": "Soubor logu",
     "levelLabel": "Úroveň",
     "noMatches": "Žádné záznamy neodpovídají aktuálnímu filtru",
@@ -8862,7 +8901,10 @@
       "deploySuccess": "Nasazeno do Codexu: {{count}} modelů",
       "deployFailed": "Nasazení se nezdařilo: {{error}}",
       "useKey": "Použít klíč",
-      "deleteConfirm": "Smazat uložený klíč „{{name}}“? Tuto akci nelze vrátit zpět."
+      "deleteConfirm": "Smazat uložený klíč „{{name}}“? Tuto akci nelze vrátit zpět.",
+      "addToGeminiCliFailed": "Přidání do Gemini CLI selhalo: {{error}}",
+      "geminiCliAdded": "Gemini CLI přidán",
+      "addToGeminiCli": "Přidat do Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Nastavení vybrané služby bylo načteno. Před přidáním do Claude je potvrďte.",
@@ -8884,7 +8926,7 @@
       "title": "Použít klíč API",
       "family": "Skupina",
       "platform": "Aktuální systém",
-      "unsupportedGroup": "聚灵 zatím nemá šablonu nastavení klienta pro rozhraní APIKEY.FUN {{family}}. Klienta, který toto rozhraní podporuje, můžete nastavit ručně."
+      "unsupportedGroup": "聚灵 zatím nemá šablonu nastavení klienta pro rozhraní JIULING.FUN {{family}}. Klienta, který toto rozhraní podporuje, můžete nastavit ručně."
     }
   },
   "grok": {
@@ -9599,6 +9641,97 @@
     "saved": "Uloženo. Platí pro nové požadavky."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Využití relací",
+      "calibration": "Kapacita kvót"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Rozsah tarifu",
+        "accountLabel": "Účet",
+        "auto": "Auto (Nejaktivnější tarif)",
+        "all": "Všechny tarify",
+        "allAccounts": "Všechny účty v tarifu",
+        "resolved": "Rozsah: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Vlastní začátek"
+      },
+      "actions": {
+        "toggleMask": "Skrýt e-maily účtů",
+        "mask": "Skrýt e-maily",
+        "unmask": "Zobrazit e-maily"
+      },
+      "empty": {
+        "title": "Zatím nejsou zaznamenána žádná pozorování kvót",
+        "desc": "Obnovte účty Antigravity v Juling během používání IDE, aby bylo možné spárovat pokles kvóty s lokální spotřebou tokenů."
+      },
+      "attribution": {
+        "attributed": "Spotřeba tokenů je přiřazena jednotlivým účtům podle intervalů desktopových relací.",
+        "localPool": "Lokální protokoly tokenů jsou sdruženy napříč relacemi na tomto zařízení; pro nejvyšší přesnost filtrujte na aktivně používaný tarif."
+      },
+      "confidence": {
+        "high": "Vysoká spolehlivost",
+        "medium": "Střední spolehlivost",
+        "low": "Malý vzorek",
+        "lowHint": "Pokles v tomto okně je malý ({{weeklyDrop}}% týdně / {{h5Drop}}% 5h). Celočíselné zaokrouhlení může zvýšit odchylku do spotřebování ≥15% týdenní kvóty."
+      },
+      "era": {
+        "custom": "Vlastní okno",
+        "current": "Cyklus {{index}} (Aktuální)",
+        "historical": "Cyklus {{index}}",
+        "now": "Nyní"
+      },
+      "kpi": {
+        "weeklyPool": "Odhad 100% týdenního fondu / účet",
+        "projectedFrom5h": "Ref. 5h×4: {{usd}}",
+        "h5Pool": "Odhad 100% 5h fondu / účet",
+        "ratio5hWeekly": "Poměr poklesu 5h / týden: {{ratio}}×",
+        "no5hRatio": "Vzorek 5h není dostupný",
+        "windowSpend": "Útrata a pokles kvóty v okně",
+        "dropSummary": "-{{weekly}}% týd. · -{{h5}}% 5h · {{turns}} tahů",
+        "cacheMix": "Úspěšnost mezipaměti a struktura",
+        "mixObserved": "Zjištěná struktura ({{tokens}})",
+        "mixFallback": "Referenční struktura (90% cache / 9% vst. / 1% výst.)"
+      },
+      "sections": {
+        "modelCapacity": "Ekvivalentní kapacita tokenů podle modelu",
+        "modelCapacityHint": "Časově přesné oficiální ceny vážené aktivní strukturou mezipaměti",
+        "cycleHistory": "Historie kalibrace resetovacích cyklů",
+        "cycleCount": "Zjištěno {{count}} cyklů",
+        "accounts": "Účty a pozorování kvót",
+        "accountCount": "{{count}} v rozsahu / {{total}} celkem"
+      },
+      "columns": {
+        "model": "Model AI",
+        "blendedRate": "Vážená cena $/1M",
+        "weeklyCapacity": "100% týden / účet",
+        "h5Capacity": "100% 5h / účet",
+        "remainingWeekly": "Odhad zbývá (rozsah)",
+        "cycle": "Cyklus",
+        "window": "Časové okno",
+        "drops": "Pokles týden / 5h",
+        "geminiSpend": "Výdaj Gemini API",
+        "weeklyUsd": "100% týden USD",
+        "h5Usd": "100% 5h v USD",
+        "confidence": "Spolehlivost",
+        "account": "Účet",
+        "tier": "Tarif",
+        "h5Remaining": "Zbývá 5h",
+        "weeklyRemaining": "Zbývá týden",
+        "resetAt": "Týdenní reset",
+        "windowDrop": "Pokles v okně"
+      }
+    },
+    "context": {
+      "requestContext": "Kontext požadavku",
+      "coverage": "{{reported}} zaznamenáno · {{estimated}} odhadnuto · {{missing}} chybí",
+      "largestGrowth": "Největší nárůst {{total}} v kroku č. {{step}}",
+      "growthParts": "Vstup {{input}} · Čtení z mezipaměti {{read}} · Zápis do mezipaměti {{write}}",
+      "method": "Kontext požadavku sčítá tokeny vstupu a mezipaměti. Změny porovnávají sousední požadavky s naměřenými údaji. Podíly zpráv, nástrojů a příloh nejsou k dispozici.",
+      "unplacedCompactions": "Komprese bez čísla kroku {{count}}",
+      "compactionStep": "Komprese kontextu"
+    },
     "tab": "Využití relací",
     "subtitle": "Místní spotřeba tokenů z relací Antigravity",
     "title": "Spotřeba tokenů relací Antigravity",
@@ -9677,7 +9810,9 @@
       "conversations": "Konverzace",
       "turns": "Kola odpovědí",
       "coverage": "Přesné pokrytí",
-      "avgPerDay": "Prům. / aktivní den"
+      "avgPerDay": "Prům. / aktivní den",
+      "refCost": "Ekviv. cena API",
+      "cacheSavingsHint": "Mezipaměť ušetřila ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} kol bez surových metrik API bylo odhadnuto samostatně (nikdy se nepřičítá k přesnému součtu):"
@@ -9716,6 +9851,32 @@
     "errors": {
       "loadFailed": "Nepodařilo se načíst spotřebu tokenů: {{error}}",
       "syncFailed": "Prohledání spotřeby tokenů selhalo: {{error}}"
+    },
+    "heatmap": {
+      "title": "Mapa aktivity za 365 dní",
+      "activeDays": "{{count}} aktivních dní",
+      "peak": "Maximum {{date}} ({{tokens}})",
+      "less": "Méně",
+      "more": "Více"
+    },
+    "rehydrate": {
+      "title": "Hook obnovy paměti po kompakci",
+      "enabledBadge": "Zapnuto",
+      "disabledBadge": "Vypnuto",
+      "desc": "Po kompakci kontextu (CHECKPOINT) automaticky znovu vloží historii požadavků, upravené soubory a klíčová rozhodnutí.",
+      "noPython": "python3 chybí",
+      "enableBtn": "Zapnout hook",
+      "disableBtn": "Vypnout hook"
+    },
+    "audit": {
+      "title": "Audit kontextu a nástrojů",
+      "peakContext": "Špičkový kontext kroku",
+      "compactions": "{{count}} kompakcí",
+      "userPrompts": "Dotazy",
+      "toolCalls": "Volání nástrojů",
+      "fileOps": "Soubory Č/Z",
+      "commands": "Příkazy",
+      "subagents": "Podagenti"
     }
   },
   "t3code": {
@@ -9906,6 +10067,181 @@
       "searchAccountsPlaceholder": "Hledat účty {{platform}}...",
       "goAddSourceAccount": "Přidat v {{platform}}",
       "emptyPoolDesc": "Nejprve přidejte účet na stránce {{platform}} a poté jej připojte do T3 Code."
+    },
+    "desktopPrivacy": {
+      "title": "Soukromí T3 Code",
+      "enableAll": "Zapnout vše",
+      "disableAll": "Zapnout režim soukromí",
+      "statusOn": "Zapnuto",
+      "statusOff": "Vypnuto",
+      "connection": "Po vypnutí telemetrie se telefon může dál spárovat a komunikovat s počítačem v reálném čase.",
+      "launchScope": "Telemetrie platí pro výchozí instanci spuštěnou z 聚灵.",
+      "restartPending": "Nastavení uloženo. Změny telemetrie se projeví po restartu T3 Code.",
+      "environmentBlocked": "Vypnuto proměnnou prostředí {{variable}}.",
+      "policyBlocked": "Vypnuto zásadami systému.",
+      "linked": "Vypnutí analýzy využití vypne i trasování připojení.",
+      "statusPending": "Zatím neaktivní",
+      "doNotTrack": {
+        "label": "Nesledovat",
+        "description": "DO_NOT_TRACK pozastaví analytiku používání a sledování připojení. Vaše volby zůstanou uložené."
+      },
+      "analytics": {
+        "label": "Analýza využití",
+        "description": "Odesílá verzi aplikace, platformu a statistiky využití do T3 Code."
+      },
+      "tracing": {
+        "label": "Trasování připojení",
+        "description": "Odesílá časy připojení a typy chyb. Přepínač řídí i export OpenTelemetry."
+      },
+      "agentActivity": {
+        "label": "Oznámení o aktivitě agenta",
+        "description": "Odesílá názvy projektů, konverzací a modelů a stav úloh do T3 Connect. Vypnutí zastaví živé aktivity a oznámení při odpojení telefonu."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Necachovaný vstup",
+    "other": "Ostatní",
+    "tokensByType": "Tokeny podle typu"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "Knihovna 聚灵",
+      "clientOnly": "Jen v klientech",
+      "import": "Importovat do knihovny",
+      "importZip": "Importovat ZIP",
+      "pending": "Čeká na synchronizaci",
+      "remove": "Odstranit z knihovny",
+      "removeDescription": "Odstraní {{name}} z knihovny 聚灵. Kopie v klientech zůstanou.",
+      "removeFromClients": "Odstranit z klientů",
+      "save": "Uložit do knihovny",
+      "saveOnly": "Po uložení vyberte klienty k synchronizaci."
+    },
+    "common": {
+      "builtin": "Vestavěné",
+      "confirmRemove": "Odebrat",
+      "defaultInstance": "Výchozí",
+      "notDetected": "Nezjištěno",
+      "remove": "Odebrat",
+      "searchPlaceholder": "Hledat servery nebo dovednosti",
+      "selectAllDetected": "Vybrat zjištěné",
+      "sync": "Synchronizovat",
+      "warningsTitle": "Upozornění",
+      "resetFilters": "Obnovit filtry",
+      "noMatchingTitle": "Žádné shody"
+    },
+    "mcp": {
+      "addServer": "Přidat server",
+      "conflictHint": "Cíle se liší; před synchronizací vyberte zdroj.",
+      "errorCommandRequired": "Pro transport STDIO je vyžadován příkaz.",
+      "errorKeyValueFormat": "Každý řádek musí mít formát KEY=VALUE.",
+      "errorServerIdRequired": "Zadejte ID serveru.",
+      "errorUrlRequired": "Pro transport HTTP je vyžadována URL.",
+      "fieldArgs": "Argumenty",
+      "fieldArgsPlaceholder": "Jeden argument na řádek",
+      "fieldCommand": "Příkaz",
+      "fieldCommandPlaceholder": "např. npx",
+      "fieldEnv": "Proměnné prostředí",
+      "fieldEnvPlaceholder": "KEY=VALUE, jedna na řádek",
+      "fieldHeaders": "HTTP hlavičky",
+      "fieldHeadersPlaceholder": "Header=Value, jedna na řádek",
+      "fieldServerId": "ID serveru",
+      "fieldServerIdPlaceholder": "např. context7",
+      "fieldTransport": "Přenos",
+      "fieldUrl": "Adresa URL",
+      "fieldUrlPlaceholder": "https://priklad.cz/mcp",
+      "pageTitle": "Servery MCP",
+      "removeModalDesc": "Tento server MCP bude odebrán z následujících cílů.",
+      "removeModalTitle": "Odebrat server MCP",
+      "runtimeBoundaryNote": "Změny se zapisují do konfigurace MCP každého klienta; spuštění klienti mohou vyžadovat restart.",
+      "syncTargets": "Cíle synchronizace",
+      "serversTab": "Servery",
+      "configSectionTitle": "Nastavení připojení",
+      "builtinUnavailableHint": "Tato verze podporuje pouze vlastní servery MCP."
+    },
+    "skills": {
+      "detailFilesLabel": "Soubory",
+      "pageTitle": "Dovednosti",
+      "removeModalDesc": "Tato dovednost bude odebrána z následujících cílů.",
+      "removeModalTitle": "Odebrat dovednost",
+      "sharedBoundaryNote": "Někteří klienti sdílejí stejný adresář dovedností; synchronizace jednoho může ovlivnit ostatní.",
+      "sharedGroupBadge": "Sdílené ({{count}})",
+      "sharedImpactHint": "Ovlivní také: {{targets}}",
+      "sourceTargetLabel": "Zdroj",
+      "viewDetail": "Zobrazit",
+      "skillsTab": "Dovednosti"
+    },
+    "status": {
+      "disabled": "Zakázáno",
+      "notInstalled": "Nenainstalováno",
+      "variantConflict": "Liší se"
+    },
+    "reload": {
+      "desktop": "Počítač",
+      "pending": "Načítání…",
+      "mcpAccepted": "Požadavek na opětovné načtení MCP přijat",
+      "skillsRefreshed": "Seznam dovedností aktualizován",
+      "automatic": "Klient kontroluje změny podle svého nastavení. V případě potřeby obnovte seznam nebo začněte nový chat.",
+      "nextStart": "Nepřipojeno. Změny se načtou při příštím spuštění nebo v novém chatu.",
+      "manual": "Obnovte data v klientovi nebo začněte nový chat. Případně klienta restartujte.",
+      "failed": "Načtení nepotvrzeno. Zkuste to znovu nebo restartujte klienta.",
+      "retry": "Načíst znovu"
+    },
+    "matrix": {
+      "pluginCache": "Mezipaměť doplňků (jen čtení)",
+      "services": "Název služby",
+      "platforms": "Všechny platformy",
+      "columns": "Sloupce platforem",
+      "pin": "Připnout sloupec",
+      "unpin": "Odepnout sloupec",
+      "sidebarOrder": "Pořadí sloupců odpovídá postrannímu panelu. Při stránkování mají přednost připnuté sloupce.",
+      "different": "Rozdíly",
+      "unconfigured": "Nenastaveno",
+      "installed": "Nainstalováno",
+      "install": "Instalovat",
+      "addSkill": "Přidat dovednost",
+      "addEnable": "Přidat a povolit",
+      "enableTo": "Povolit v…",
+      "installTo": "Instalovat do…",
+      "saveEnable": "Uložit a povolit",
+      "selected": "Vybráno · {{count}}",
+      "platformCount": "Platformy · {{count}}",
+      "ratio": "Instance · {{state}} / celkem",
+      "pickSource": "Vybrat zdroj",
+      "replace": "Stávající nastavení nebo dovednosti budou nahrazeny na {{count}} místech.",
+      "applied": "Ve všech vybraných umístěních již povoleno nebo nainstalováno.",
+      "cwd": "Pracovní složka",
+      "hideValues": "Skrýt hodnoty",
+      "showValues": "Zobrazit hodnoty",
+      "paste": "Vložit JSON",
+      "badJson": "Vložte JSON jednoho serveru s příkazem nebo adresou URL.",
+      "local": "Místní soubory",
+      "market": "Katalog",
+      "repos": "Repozitáře",
+      "folder": "Vybrat složku",
+      "repoHint": "Zadejte repozitář GitHub ve formátu owner/repo.",
+      "localHint": "Vyberte složku s SKILL.md nebo ZIP s jednou dovedností. Soubory se zkopírují do místní knihovny a původní zůstanou na místě.",
+      "onlineHint": "Dotaz se odešle na skills.sh. Procházení a import veřejných repozitářů využívá GitHub.",
+      "pauseNote": "Při vypnutí 聚灵 uloží místní kopii a odstraní položku z klienta. Zapnutím ji obnoví.",
+      "libraryNote": "Nastavení i přihlašovací údaje se uloží místně. Na vybraných platformách se služby přidají nebo povolí se zachováním stávajícího nastavení.",
+      "syncNote": "Synchronizace zapíše příkazy, argumenty a přihlašovací údaje z proměnných prostředí nebo hlaviček. Může být nutné restartovat klienta."
+    }
+  },
+  "accountGuide": {
+    "title": "První kroky",
+    "auto": "Spustit průvodce při prvním použití každé platformy",
+    "repeat": "Zopakovat",
+    "skip": "Přeskočit",
+    "finish": "Dokončit",
+    "addHint": "Kliknutím na plus otevřete okno pro přidání účtu.",
+    "showAction": "Ukázat ovládání",
+    "disabled": "Zkontrolujte nápovědu tlačítka a stav účtu.",
+    "method": "Zvolit přihlášení",
+    "add": "Přidat účet",
+    "use": "Použít tento účet",
+    "later": "Později",
+    "login": "Postupujte podle pokynů k přihlášení a po ověření se vraťte.",
+    "hidden": "Účet není vidět. Zkontrolujte hledání, filtry a skupiny nebo obnovte seznam.",
+    "action": "Klikněte na zvýrazněné tlačítko a potvrďte cíl a spuštění. Klient se může restartovat."
   }
 }

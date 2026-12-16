@@ -1,3 +1,4 @@
+import { AccountGuide } from '../account-guide/AccountGuide';
 import { LaunchPathSettingsButton } from '../LaunchPathSettingsButton';
 import { useAccountsOverviewFilterState } from '../../hooks/useAccountsOverviewFilterState';
 import {
@@ -322,7 +323,6 @@ export function CodebuddySuiteAccountsSharedView<
     closeAddModal,
     handleTokenImport,
     handleImportJsonFile,
-    handleImportFromLocal,
     handlePickImportFile,
     importFileInputRef,
     oauthUrl,
@@ -777,7 +777,7 @@ export function CodebuddySuiteAccountsSharedView<
             <div className="card-actions">
               <button
                 className="card-action-btn success"
-                onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={onLaunchAccount ? t("instances.actions.start") : t("common.shared.switchAccount", "切换账号")}
                 aria-haspopup={onLaunchAccount ? "dialog" : undefined}
@@ -921,7 +921,7 @@ export function CodebuddySuiteAccountsSharedView<
             <div className="action-buttons">
               <button
                 className="action-btn success"
-                onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={onLaunchAccount ? t("instances.actions.start") : t("common.shared.switchAccount", "切换账号")}
                 aria-haspopup={onLaunchAccount ? "dialog" : undefined}
@@ -1185,6 +1185,7 @@ export function CodebuddySuiteAccountsSharedView<
           >
             <Plus size={14} />
           </button>
+          <AccountGuide platform={platformKey} open={Boolean(showAddModal)} />
           {platformConfig.runSync && platformConfig.syncButtonTitle && (
             <button
               className="btn btn-secondary icon-only"
@@ -1267,6 +1268,7 @@ export function CodebuddySuiteAccountsSharedView<
         <AccountSelectionToolbar
           selectedCount={selected.size}
           allSelected={isAllPaginatedSelected}
+          hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
           onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -1933,30 +1935,6 @@ export function CodebuddySuiteAccountsSharedView<
                 )}
                 {addTab === "json" && (
                   <div className="add-section json-section">
-                    <p className="section-desc">
-                      {t(
-                        platformConfig.importLocalDescKey,
-                        platformConfig.importLocalDescDefault,
-                      )}
-                    </p>
-                    <button
-                      className="btn btn-secondary btn-full"
-                      onClick={() => handleImportFromLocal?.()}
-                      disabled={importing}
-                    >
-                      {importing ? (
-                        <RefreshCw size={16} className="loading-spinner" />
-                      ) : (
-                        <Database size={16} />
-                      )}
-                      {t(
-                        platformConfig.importLocalClientKey,
-                        platformConfig.importLocalClientDefault,
-                      )}
-                    </button>
-                    <div className="oauth-hint" style={{ margin: "8px 0 4px" }}>
-                      {t("common.shared.import.orJson", "或从 JSON 文件导入")}
-                    </div>
                     <input
                       ref={importFileInputRef}
                       type="file"

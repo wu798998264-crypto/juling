@@ -33,11 +33,6 @@ use sha1::Sha1;
 use sysinfo::{ProcessRefreshKind, System, UpdateKind};
 use uuid::Uuid;
 
-#[cfg(target_os = "windows")]
-use windows::Win32::Foundation::{LocalFree, HLOCAL};
-#[cfg(target_os = "windows")]
-use windows::Win32::Security::Cryptography::{CryptUnprotectData, CRYPT_INTEGER_BLOB};
-
 use crate::models::windsurf::WindsurfAccount;
 use crate::models::{DefaultInstanceSettings, InstanceProfile, InstanceStore};
 use crate::modules;
@@ -186,63 +181,8 @@ fn upsert_item(conn: &Connection, key: &str, value: &str) -> Result<(), String> 
 }
 
 #[cfg(target_os = "windows")]
-fn get_local_state_path(data_root: &Path) -> Result<PathBuf, String> {
-    let path = data_root.join("Local State");
-    if path.exists() {
-        Ok(path)
-    } else {
-        Err(format!("Windsurf Local State 不存在: {}", path.display()))
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn dpapi_decrypt(encrypted: &[u8]) -> Result<Vec<u8>, String> {
-    unsafe {
-        let mut input = CRYPT_INTEGER_BLOB {
-            cbData: encrypted.len() as u32,
-            pbData: encrypted.as_ptr() as *mut u8,
-        };
-        let mut output = CRYPT_INTEGER_BLOB {
-            cbData: 0,
-            pbData: std::ptr::null_mut(),
-        };
-
-        CryptUnprotectData(&mut input, None, None, None, None, 0, &mut output)
-            .map_err(|_| "DPAPI CryptUnprotectData 调用失败".to_string())?;
-
-        let result = std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec();
-        LocalFree(HLOCAL(output.pbData as *mut _));
-        Ok(result)
-    }
-}
-
-#[cfg(target_os = "windows")]
 fn get_windows_encryption_key(data_root: &Path) -> Result<Vec<u8>, String> {
-    let path = get_local_state_path(data_root)?;
-    let content =
-        std::fs::read_to_string(&path).map_err(|e| format!("读取 Local State 失败: {}", e))?;
-
-    let json: Value =
-        serde_json::from_str(&content).map_err(|e| format!("解析 Local State JSON 失败: {}", e))?;
-    let encrypted_key_b64 = json["os_crypt"]["encrypted_key"]
-        .as_str()
-        .ok_or("Local State 缺少 os_crypt.encrypted_key")?;
-    let encrypted_key_bytes = general_purpose::STANDARD
-        .decode(encrypted_key_b64)
-        .map_err(|e| format!("Base64 解码 encrypted_key 失败: {}", e))?;
-
-    if encrypted_key_bytes.len() < 6 {
-        return Err("encrypted_key 长度异常".to_string());
-    }
-    if &encrypted_key_bytes[..5] != b"DPAPI" {
-        return Err("encrypted_key 前缀不是 DPAPI".to_string());
-    }
-
-    let key = dpapi_decrypt(&encrypted_key_bytes[5..])?;
-    if key.len() != 32 {
-        return Err(format!("解密后的 AES key 长度异常: {}", key.len()));
-    }
-    Ok(key)
+    Err("请打开 Windsurf 官方客户端登录。".into())
 }
 
 #[cfg(target_os = "windows")]
@@ -307,29 +247,7 @@ fn run_command_get_trimmed(program: &str, args: &[&str]) -> Option<String> {
 
 #[cfg(target_os = "macos")]
 fn get_macos_safe_storage_password() -> Result<String, String> {
-    let candidates = [
-        ("Windsurf Safe Storage", Some("Windsurf")),
-        ("Windsurf Safe Storage", Some("windsurf")),
-        ("Windsurf Safe Storage", Some("Windsurf Safe Storage")),
-        ("Windsurf Safe Storage", None),
-    ];
-
-    for (service, account) in candidates {
-        if let Some(account) = account {
-            if let Some(password) = run_command_get_trimmed(
-                "security",
-                &["find-generic-password", "-w", "-s", service, "-a", account],
-            ) {
-                return Ok(password);
-            }
-        } else if let Some(password) =
-            run_command_get_trimmed("security", &["find-generic-password", "-w", "-s", service])
-        {
-            return Ok(password);
-        }
-    }
-
-    Err("读取 Windsurf Safe Storage 密钥失败".to_string())
+    Err("请打开 Windsurf 官方客户端登录。".into())
 }
 
 #[cfg(target_os = "linux")]
@@ -348,14 +266,6 @@ fn run_command_get_trimmed(program: &str, args: &[&str]) -> Option<String> {
 
 #[cfg(target_os = "linux")]
 fn get_linux_v11_key() -> Option<[u8; 16]> {
-    let app_names = ["windsurf", "Windsurf"];
-    for app in app_names {
-        if let Some(password) =
-            run_command_get_trimmed("secret-tool", &["lookup", "application", app])
-        {
-            return Some(pbkdf2_sha1_key(&password, 1));
-        }
-    }
     None
 }
 
@@ -1860,48 +1770,6 @@ fn ensure_state_db_for_injection(profile_dir: &Path) -> Result<PathBuf, String> 
 }
 
 pub fn inject_account_to_profile(profile_dir: &Path, account_id: &str) -> Result<(), String> {
-    let account = windsurf_account::load_account(account_id)
-        .ok_or_else(|| format!("绑定账号不存在: {}", account_id))?;
-    let db_path = ensure_state_db_for_injection(profile_dir)?;
-    let conn = Connection::open(&db_path).map_err(|e| format!("打开数据库失败: {}", e))?;
-
-    let mut auth_status = account
-        .windsurf_auth_status_raw
-        .clone()
-        .unwrap_or_else(|| serde_json::json!({}));
-    if !auth_status.is_object() {
-        auth_status = serde_json::json!({});
-    }
-
-    let api_key = resolve_account_api_key(&account)
-        .ok_or_else(|| "账号缺少 Windsurf apiKey，无法注入本地配置".to_string())?;
-    let api_server_url = resolve_account_api_server_url(&account, &auth_status);
-    let account_label = resolve_account_label(&account, &auth_status);
-
-    if let Some(obj) = auth_status.as_object_mut() {
-        obj.insert("apiKey".to_string(), Value::String(api_key.clone()));
-        if let Some(name) = normalize_non_empty_text(account.github_name.as_deref()) {
-            obj.insert("name".to_string(), Value::String(name));
-        } else {
-            obj.insert("name".to_string(), Value::String(account_label.clone()));
-        }
-        if let Some(email) = normalize_non_empty_text(account.github_email.as_deref()) {
-            obj.insert("email".to_string(), Value::String(email));
-        }
-        obj.insert(
-            "apiServerUrl".to_string(),
-            Value::String(api_server_url.clone()),
-        );
-    }
-
-    write_windsurf_auth_data(
-        &conn,
-        profile_dir,
-        &auth_status,
-        &account_label,
-        &api_key,
-        &api_server_url,
-    )?;
-
-    Ok(())
+    let _ = (profile_dir, account_id);
+    Err("请打开 Windsurf 官方客户端登录。".into())
 }

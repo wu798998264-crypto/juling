@@ -42,6 +42,7 @@ pub enum CodexLocalAccessRoutingStrategy {
     PlanLowFirst,
     ExpirySoonFirst,
     FiveHourResetSoonFirst,
+    WeeklyResetSoonFirst,
     Custom,
 }
 
@@ -791,6 +792,9 @@ pub struct CodexLocalAccessCollection {
     /// Minimum included quota to retain for individual OAuth pool members.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub account_quota_floors: HashMap<String, i32>,
+    /// Optional per-account concurrency limit overrides (0 = unlimited, clamped to 64).
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub account_concurrency_limits: HashMap<String, u16>,
     #[serde(default)]
     pub model_aliases: Vec<CodexLocalAccessModelAlias>,
     /// 仅实例供应商网关使用：不把模型别名写进 sidecar 的 `oauth-model-alias`。
@@ -1284,6 +1288,8 @@ pub struct CodexLocalAccessImageRequestDiagnostic {
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexLocalAccessRequestAttempt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_outcome: Option<crate::modules::codex_native_api::diagnostics::ClientOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_request: Option<CodexLocalAccessImageRequestDiagnostic>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

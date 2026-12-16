@@ -177,10 +177,19 @@ jobs:
           target: ${{ matrix.cache_target }}
 
       - name: 🧪 Test native Rust regressions
+        id: native_regressions
         if: matrix.label == 'ubuntu-22.04'
         working-directory: src-tauri
+        shell: bash
         run: |
-          cargo test --lib --locked -- --test-threads=1
+          set -euo pipefail
+          cargo test --lib --locked -- --test-threads=1 2>&1 | tee "$RUNNER_TEMP/juling-lib-tests.log"
+
+      - name: Diagnose poisoned test locks in fresh processes
+        if: failure() && matrix.label == 'ubuntu-22.04' && steps.native_regressions.outcome == 'failure'
+        working-directory: src-tauri
+        timeout-minutes: 12
+        run: python3 ../scripts/diagnose_rust_test_locks.py "$RUNNER_TEMP/juling-lib-tests.log"
 
       - name: ⚙️ Node.js setup
         uses: actions/setup-node@v4

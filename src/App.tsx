@@ -26,6 +26,7 @@ import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
+import type { LogViewerMode } from './components/LogViewerModal';
 import { ChevronRight, Command, FileText, FolderOpen, RefreshCw, X } from 'lucide-react';
 import { SideNav } from './components/layout/SideNav';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
@@ -234,6 +235,7 @@ const CloseConfirmDialog = lazy(() =>
 const BreakoutModal = lazy(() =>
   import('./components/easter-egg/BreakoutModal').then((module) => ({ default: module.BreakoutModal })),
 );
+const ClientExtensionsPage = lazy(() => import('./pages/ClientExtensionsPage'));
 const LogViewerModal = lazy(() =>
   import('./components/LogViewerModal').then((module) => ({ default: module.LogViewerModal })),
 );
@@ -269,6 +271,8 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'instances',
   'wakeup',
   'verification',
+  'mcp-manager',
+  'skills-manager',
   '2fa',
   'manual',
   'settings',
@@ -758,7 +762,7 @@ function MainApp() {
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [updateNotificationKey, setUpdateNotificationKey] = useState(0);
   const [closeDialogTrayVisible, setCloseDialogTrayVisible] = useState<boolean | null>(null);
-  const [showLogViewer, setShowLogViewer] = useState(false);
+  const [logViewerMode, setLogViewerMode] = useState<LogViewerMode>('closed');
   const [showPlatformLayoutModal, setShowPlatformLayoutModal] = useState(false);
   const [platformLayoutRequestedGroupId, setPlatformLayoutRequestedGroupId] = useState<string | null>(null);
   const [showBreakout, setShowBreakout] = useState(false);
@@ -1765,6 +1769,7 @@ function MainApp() {
         requiresInstall: true,
       });
       writeUpdateLog('info', `统一更新下载完成，等待重启安装: version=${downloadedUpdate.version}`);
+      return downloadedUpdate.version;
     } catch (error) {
       if (isUpdaterCanceledError(error) || updateCancelRequestedRef.current || updateDownloadTaskIdRef.current !== taskId) {
         writeUpdateLog('info', `统一更新下载已取消: version=${expectedVersion}`);
@@ -2228,11 +2233,15 @@ function MainApp() {
                   currentVersion: preparedUpdateInfo.current_version,
                   latestVersion: preparedUpdateInfo.latest_version,
                 });
-                openAutomaticUpdatePrompt(update.version, updatePromptMode);
                 console.log('[App] Update found, downloading silently with retry...');
                 writeUpdateLog('info', `检测到新版本，开始静默下载: version=${update.version}`);
                 const silentDownloadStartedAt = performance.now();
-                await runSharedUpdateDownload(update.version, update);
+                const stagedVersion = await runSharedUpdateDownload(update.version, update);
+                // Cancellation and superseded downloads also resolve. Prompt only for the
+                // version actually staged for restart, never while it is downloading.
+                if (stagedVersion === update.version) {
+                  openAutomaticUpdatePrompt(update.version, updatePromptMode);
+                }
                 console.log(
                   `[StartupPerf][UpdateCheck] silent update download finished in ${(performance.now() - silentDownloadStartedAt).toFixed(2)}ms; version=${update.version}`,
                 );
@@ -3276,6 +3285,10 @@ function MainApp() {
         return { section: 'SUPPORT', title: t('nav.manual', '使用手册') };
       case 'settings':
         return { section: 'SYSTEM', title: t('nav.settings', '设置') };
+      case 'mcp-manager':
+        return { section: 'TOOLS', title: t('nav.mcpManager') };
+      case 'skills-manager':
+        return { section: 'TOOLS', title: t('nav.skillsManager') };
       case '2fa':
         return { section: 'SECURITY', title: t('nav.2faManager', '2FA / MFA 管理') };
       case 'api-relay':
@@ -3626,10 +3639,7 @@ function MainApp() {
             setPlatformLayoutRequestedGroupId(null);
           }}
         />
-        <LogViewerModal
-          open={showLogViewer}
-          onClose={() => setShowLogViewer(false)}
-        />
+        <LogViewerModal mode={logViewerMode} onModeChange={setLogViewerMode} />
       </Suspense>
 
       <header className="workspace-context-bar">
@@ -3669,7 +3679,7 @@ function MainApp() {
           <button
             type="button"
             className="workspace-tool-btn workspace-tool-icon-btn"
-            onClick={() => setShowLogViewer(true)}
+            onClick={() => setLogViewerMode('expanded')}
             title={t('nav.logs', '日志')}
             aria-label={t('nav.logs', '日志')}
           >
@@ -3790,6 +3800,12 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'verification'}>
             <WakeupVerificationPage onNavigate={setPage} />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'mcp-manager'}>
+            <ClientExtensionsPage kind="mcp" />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'skills-manager'}>
+            <ClientExtensionsPage kind="skills" />
           </VisibleBootPage>
           <VisibleBootPage when={page === '2fa'}>
             <TwoFactorAuthPage />

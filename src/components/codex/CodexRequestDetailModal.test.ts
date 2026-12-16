@@ -418,3 +418,24 @@ test('fallback to local retains the local tier and explains adjustment only on t
   assert.doesNotMatch(text(tierSection), /officialDefaultSpeed|sentTier/);
   hook.unmount();
 });
+
+test('keeps an upstream timeout separate from a final gateway rejection', async () => {
+  for (const localRejection of [true, false, undefined]) {
+    const clientOutcome = localRejection === undefined ? undefined : {
+      status: 429, code: 'usage_limit_reached', localRejection,
+    };
+    const hook = harness({ success: false }, {
+      detail: { requestId: 'id', attempts: [attempt(1, {
+        status: 504, success: false, errorCategory: 'upstream_connect_timeout', clientOutcome,
+      })], payloads: [], capturedAtMs: 1, truncated: false },
+    });
+    await settlePromises();
+    const content = text(hook.flush());
+    assert.match(content, /504/);
+    if (clientOutcome) {
+      assert.ok(content.includes(localRejection ? 'localOutcome' : 'clientOutcome'));
+      assert.match(content, /429.*usage_limit_reached/);
+    } else assert.doesNotMatch(content, /localOutcome|clientOutcome/);
+    hook.unmount();
+  }
+});

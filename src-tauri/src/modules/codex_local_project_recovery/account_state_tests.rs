@@ -522,6 +522,25 @@ fn desktop_launch_restores_archived_groups_with_large_catalog() {
 }
 
 #[test]
+fn unbound_project_archive_is_validated_without_selecting_an_account() {
+    let f = Fixture::new();
+    let state = json!({SCOPES:{"owner":"kept","inactive":{}}});
+    f.write(&state);
+    assert!(!crate::modules::codex_session_visibility::prepare_desktop_project_state_after_switch(
+        "unbound-test", f.home(),
+    ).unwrap());
+    assert_eq!(f.state(), state);
+    for malformed in [
+        json!({PARKED:{"owner":"kept","inactive":[]}}),
+        json!({SCOPES:{"owner":null,"inactive":{}},ATOMS:[]}),
+    ] {
+        f.write(&malformed);
+        assert!(validate_unbound_state(f.home()).is_err());
+        assert_eq!(f.state(), malformed);
+    }
+}
+
+#[test]
 fn desktop_launch_rejects_unrestorable_renderer_state_before_history_writes() {
     let f = Fixture::new();
     fs::write(f.home().join("config.toml"), "cli_auth_credentials_store = 'file'\n").unwrap();

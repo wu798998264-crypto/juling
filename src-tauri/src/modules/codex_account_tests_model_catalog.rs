@@ -40,6 +40,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             assert!(defaults.iter().any(|model| model.model_id == "gpt-6.1-terra"));
             let mut previous = defaults.into_iter()
                 .filter(|model| model.model_id != "gpt-6.1-terra"
+                    && model.model_id != "gpt-6.3-astra"
                     && !crate::modules::codex_model_catalog::GPT_6_2_MODELS.contains(&model.model_id.as_str()))
                 .collect::<Vec<_>>();
             previous
@@ -59,8 +60,8 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             let upgraded = super::read_experimental_model_definitions(&dir);
             assert_eq!(upgraded.iter().filter(|model| model.model_id == "gpt-6.1-terra").count(), 1);
             assert_eq!(
-                upgraded.iter().take(3).map(|model| model.model_id.as_str()).collect::<Vec<_>>(),
-                ["gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"],
+                upgraded.iter().take(5).map(|model| model.model_id.as_str()).collect::<Vec<_>>(),
+                ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol"],
             );
             for model_id in crate::modules::codex_model_catalog::GPT_6_2_MODELS {
                 assert_eq!(

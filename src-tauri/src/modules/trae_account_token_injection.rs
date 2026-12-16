@@ -694,22 +694,8 @@ fn ensure_entitlement_raw_for_inject(account: &TraeAccount) -> Option<Value> {
     account.trae_entitlement_raw.clone()
 }
 
-fn read_local_trae_auth_from_storage_path(
-    storage_path: &Path,
-) -> Result<Option<TraeImportPayload>, String> {
-    if !storage_path.exists() {
-        return Ok(None);
-    }
-    let storage_root = read_storage_json(storage_path)?;
-    let payload = payload_from_storage_root(&storage_root)?;
-    Ok(Some(payload))
-}
-
-pub(crate) fn read_local_trae_user_id_from_storage_path(
-    storage_path: &Path,
-) -> Result<Option<String>, String> {
-    Ok(read_local_trae_auth_from_storage_path(storage_path)?
-        .and_then(|payload| normalize_non_empty(payload.user_id.as_deref())))
+pub(crate) fn read_local_trae_user_id_from_storage_path(_storage_path: &Path) -> Result<Option<String>, String> {
+    Err(crate::modules::official_client_login::message("Trae"))
 }
 
 pub(crate) fn account_user_id_for_local_session(account: &TraeAccount) -> Option<String> {
@@ -753,33 +739,16 @@ pub fn read_local_trae_auth() -> Result<Option<TraeImportPayload>, String> {
     read_local_trae_auth_for_platform(TraePlatformKind::Trae)
 }
 
-pub fn read_local_trae_auth_for_platform(
-    platform: TraePlatformKind,
-) -> Result<Option<TraeImportPayload>, String> {
-    let storage_path = get_default_trae_storage_path_for_platform(platform)?;
-    read_local_trae_auth_from_storage_path(&storage_path)
+pub fn read_local_trae_auth_for_platform(platform: TraePlatformKind) -> Result<Option<TraeImportPayload>, String> {
+    Err(format!("请通过 {} 官方登录或选择导出的账号文件。", platform.display_name()))
 }
 
 pub fn import_from_local() -> Result<Option<TraeAccount>, String> {
     import_from_local_for_platform(TraePlatformKind::Trae)
 }
 
-pub fn import_from_local_for_platform(
-    platform: TraePlatformKind,
-) -> Result<Option<TraeAccount>, String> {
-    let mut payload = match read_local_trae_auth_for_platform(platform)? {
-        Some(payload) => payload,
-        None => return Ok(None),
-    };
-    attach_platform_metadata_to_payload(&mut payload, platform);
-    let account = upsert_account(payload)?;
-    logger::log_info(&format!(
-        "[Trae Account] 本地导入成功: platform={}, id={}, email={}",
-        platform.provider_key(),
-        account.id,
-        account.email
-    ));
-    Ok(Some(account))
+pub fn import_from_local_for_platform(platform: TraePlatformKind) -> Result<Option<TraeAccount>, String> {
+    Err(crate::modules::official_client_login::message(platform.display_name()))
 }
 
 pub(crate) fn resolve_current_account_id(accounts: &[TraeAccount]) -> Option<String> {
@@ -790,27 +759,6 @@ pub(crate) fn resolve_current_account_id_for_platform(
     accounts: &[TraeAccount],
     platform: TraePlatformKind,
 ) -> Option<String> {
-    if let Ok(Some(payload)) = read_local_trae_auth_for_platform(platform) {
-        let normalized_user_id = normalize_non_empty(payload.user_id.as_deref());
-        let normalized_email = normalize_email(Some(payload.email.as_str()));
-
-        if let Some(account_id) = accounts
-            .iter()
-            .find(|account| {
-                resolve_account_platform_kind(account) == platform
-                    && matches_current_account_identity(
-                        account.user_id.as_deref(),
-                        &account.email,
-                        normalized_user_id.as_deref(),
-                        normalized_email.as_deref(),
-                    )
-            })
-            .map(|account| account.id.clone())
-        {
-            return Some(account_id);
-        }
-    }
-
     crate::modules::provider_current_state::resolve_existing_current_account_id(
         platform.provider_key(),
         accounts
@@ -859,147 +807,6 @@ pub(crate) fn resolve_running_account_refresh_protection_map(
     }
 
     protected
-}
-
-pub fn inject_to_trae(account_id: &str) -> Result<(), String> {
-    inject_to_trae_for_platform(TraePlatformKind::Trae, account_id)
-}
-
-pub fn inject_to_trae_for_platform(
-    platform: TraePlatformKind,
-    account_id: &str,
-) -> Result<(), String> {
-    let storage_path = get_default_trae_storage_path_for_platform(platform)?;
-    inject_to_trae_at_path(storage_path.as_path(), account_id)
-}
-
-fn storage_paths_equivalent(left: &Path, right: &Path) -> bool {
-    if left == right {
-        return true;
-    }
-    match (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
-        (Ok(a), Ok(b)) => a == b,
-        _ => left.to_string_lossy() == right.to_string_lossy(),
-    }
-}
-
-/// Refuse overwriting a storage.json that is currently owned by a running Trae process.
-/// Mutual refresh/inject while the official client holds the session rotates tokens and
-/// kicks the live login; switch/start paths close Trae first so this guard stays out of the way.
-fn refuse_inject_if_storage_live(storage_path: &Path, account_id: &str) -> Result<(), String> {
-    for platform in all_trae_platform_kinds() {
-        if !crate::modules::process::is_trae_running_for_platform(platform) {
-            continue;
-        }
-        if let Ok(default_path) = get_default_trae_storage_path_for_platform(platform) {
-            if storage_paths_equivalent(default_path.as_path(), storage_path) {
-                return Err(format!(
-                    "账号所在的 {} 正在运行，已拒绝回写 storage 以免互刷顶号。请先关闭客户端后再切号或注入: account_id={}, path={}",
-                    platform.display_name(),
-                    account_id,
-                    storage_path.display()
-                ));
-            }
-        }
-    }
-
-    if let Ok(contexts) = crate::modules::trae_instance::resolve_running_bound_account_contexts() {
-        for context in contexts {
-            if storage_paths_equivalent(context.storage_path.as_path(), storage_path) {
-                return Err(format!(
-                    "目标 storage 对应实例正在运行，已拒绝回写以免互刷顶号: account_id={}, running_account_id={}, path={}",
-                    account_id,
-                    context.account_id,
-                    storage_path.display()
-                ));
-            }
-        }
-    }
-
-    Ok(())
-}
-
-pub fn inject_to_trae_at_path(storage_path: &Path, account_id: &str) -> Result<(), String> {
-    refuse_inject_if_storage_live(storage_path, account_id)?;
-
-    let mut account =
-        load_account(account_id).ok_or_else(|| format!("Trae 账号不存在: {}", account_id))?;
-    // If the target storage already holds this account's fresher rotated tokens,
-    // adopt them before rewrite so we never downgrade a live Trae session snapshot.
-    if storage_path.exists()
-        && sync_account_tokens_from_storage_path(&mut account, storage_path, "注入前本地", true) == Some(true)
-    {
-        if let Err(err) = upsert_account_record(account.clone()) {
-            logger::log_warn(&format!(
-                "[Trae Account] 注入前同步 storage 后落盘失败: account_id={}, error={}",
-                account_id, err
-            ));
-        }
-    }
-
-    let mut root = if storage_path.exists() {
-        read_storage_json(storage_path)?
-    } else {
-        Value::Object(Map::new())
-    };
-
-    if !root.is_object() {
-        root = Value::Object(Map::new());
-    }
-
-    let root_obj = root
-        .as_object_mut()
-        .ok_or_else(|| "Trae storage.json 格式非法".to_string())?;
-
-    let (auth_storage_key, server_storage_key, entitlement_storage_key) =
-        resolve_storage_keys_for_inject(root_obj);
-
-    let existing_auth_raw = root_obj
-        .get(auth_storage_key.as_str())
-        .and_then(|value| parse_value_or_json_string_or_icube_cipher(Some(value)));
-    let auth_raw = ensure_auth_raw_for_inject(&account, existing_auth_raw.as_ref());
-    root_obj.insert(auth_storage_key, to_user_auth_storage_value(&auth_raw)?);
-    write_device_key_pair_for_inject(root_obj, &account)?;
-
-    if let Some(entitlement_raw) = ensure_entitlement_raw_for_inject(&account) {
-        root_obj.insert(
-            entitlement_storage_key,
-            to_json_string_value(&entitlement_raw)?,
-        );
-    }
-
-    if let Some(server_raw) = ensure_server_raw_for_inject(&account) {
-        root_obj.insert(server_storage_key, to_json_string_value(&server_raw)?);
-    }
-
-    let user_tag = resolve_user_tag_for_inject(&account);
-    let encoded_usertag_map = merge_usertag_map_for_inject(
-        root_obj,
-        resolve_account_user_id_for_inject(&account).as_deref(),
-        user_tag.as_str(),
-    )?;
-    if let Some(encoded_map) = encoded_usertag_map {
-        root_obj.insert(
-            TRAE_STORAGE_USERTAG_KEY.to_string(),
-            Value::String(encoded_map),
-        );
-    } else if let Some(usertag_raw) = normalize_non_empty(account.trae_usertag_raw.as_deref()) {
-        root_obj.insert(
-            TRAE_STORAGE_USERTAG_KEY.to_string(),
-            Value::String(usertag_raw),
-        );
-    }
-
-    write_storage_json(storage_path, &root)?;
-    touch_last_used(account_id)?;
-
-    logger::log_info(&format!(
-        "[Trae Account] 注入成功: id={}, email={}, path={}",
-        account.id,
-        account.email,
-        storage_path.display()
-    ));
-    Ok(())
 }
 
 fn extract_response_data(raw: &Value) -> Option<&Value> {
@@ -2058,232 +1865,6 @@ pub async fn check_login_then_refresh_if_needed(account_id: &str) -> Result<bool
     Ok(true)
 }
 
-fn apply_runtime_storage_payload_for_usage_refresh(
-    account: &mut TraeAccount,
-    runtime_storage_path: Option<&Path>,
-) {
-    let Some(storage_path) = runtime_storage_path else {
-        return;
-    };
-    let _ = sync_account_tokens_from_storage_path(account, storage_path, "运行中实例", false);
-}
-
-fn runtime_storage_is_newer(
-    account_modified: std::time::SystemTime,
-    storage_modified: std::time::SystemTime,
-) -> bool {
-    storage_modified > account_modified
-}
-
-fn saved_account_modified_at(account: &TraeAccount) -> Option<std::time::SystemTime> {
-    resolve_account_file_path(account.id.as_str())
-        .ok()
-        .and_then(|path| fs::metadata(path).ok())
-        .and_then(|metadata| metadata.modified().ok())
-}
-
-fn storage_is_newer_than_saved_account(account: &TraeAccount, storage_path: &Path) -> bool {
-    let account_modified = saved_account_modified_at(account);
-    let storage_modified = fs::metadata(storage_path)
-        .ok()
-        .and_then(|metadata| metadata.modified().ok());
-    match (account_modified, storage_modified) {
-        (Some(account_modified), Some(storage_modified)) => {
-            runtime_storage_is_newer(account_modified, storage_modified)
-        }
-        _ => false,
-    }
-}
-
-/// Pull fresher tokens from Trae `storage.json` when identity matches.
-/// Critical for avoiding refresh-token races: Trae may have already rotated
-/// refresh tokens on disk while Juling still holds a stale copy.
-/// A matched session reports whether it changed tokens; a rejected session returns `None`.
-fn sync_account_tokens_from_storage_path(
-    account: &mut TraeAccount,
-    storage_path: &Path,
-    source_label: &str,
-    require_newer_than_saved_account: bool,
-) -> Option<bool> {
-    if require_newer_than_saved_account
-        && !storage_is_newer_than_saved_account(account, storage_path)
-    {
-        logger::log_info(&format!(
-            "[Trae Refresh] {} storage 不晚于账号凭据，跳过本地会话同步: account_id={}, path={}",
-            source_label,
-            account.id,
-            storage_path.display()
-        ));
-        return None;
-    }
-
-    let payload = match read_local_trae_auth_from_storage_path(storage_path) {
-        Ok(Some(payload)) => payload,
-        Ok(None) => return None,
-        Err(err) => {
-            logger::log_warn(&format!(
-                "[Trae Refresh] 读取{} storage 失败，跳过本地会话同步: path={}, error={}",
-                source_label,
-                storage_path.display(),
-                err
-            ));
-            return None;
-        }
-    };
-
-    let payload_user_id = normalize_non_empty(payload.user_id.as_deref());
-    let payload_email = normalize_identity_email(Some(payload.email.as_str()));
-    if !account_matches_import_identity(
-        account,
-        payload_user_id.as_deref(),
-        payload_email.as_deref(),
-    ) {
-        logger::log_warn(&format!(
-            "[Trae Refresh] {} storage 与目标账号不匹配，跳过本地会话同步: account_id={}, path={}",
-            source_label,
-            account.id,
-            storage_path.display()
-        ));
-        return None;
-    }
-
-    let account_platform = resolve_account_platform_kind(account);
-    let payload_platform = resolve_payload_platform_kind(&payload);
-    if !runtime_payload_matches_account_platform(account, &payload) {
-        logger::log_warn(&format!(
-            "[Trae Refresh] {} storage 平台与目标账号不匹配，拒绝同步 Token 与认证上下文: account_id={}, expected_platform={}, resolved_platform={}, path={}",
-            source_label,
-            account.id,
-            account_platform.provider_key(),
-            payload_platform.provider_key(),
-            storage_path.display()
-        ));
-        return None;
-    }
-
-    let previous_access_token = account.access_token.clone();
-    let previous_refresh_token = account.refresh_token.clone();
-    apply_runtime_session_payload(account, payload);
-    let token_changed = previous_access_token != account.access_token
-        || previous_refresh_token != account.refresh_token;
-    logger::log_info(&format!(
-        "[Trae Refresh] 已从{}同步会话快照: account_id={}, path={}, token_changed={}",
-        source_label,
-        account.id,
-        storage_path.display(),
-        if token_changed { "true" } else { "false" }
-    ));
-    Some(token_changed)
-}
-
-/// Collect candidate storage.json paths that may hold a fresher session for this account.
-fn collect_storage_paths_for_account_sync(account: &TraeAccount) -> Vec<(String, PathBuf)> {
-    let platform = resolve_account_platform_kind(account);
-    let mut paths: Vec<(String, PathBuf)> = Vec::new();
-    let mut push_unique = |label: String, path: PathBuf| {
-        if !path.exists() {
-            return;
-        }
-        if paths
-            .iter()
-            .any(|(_, existing)| storage_paths_equivalent(existing.as_path(), path.as_path()))
-        {
-            return;
-        }
-        paths.push((label, path));
-    };
-
-    if let Ok(storage_path) = get_default_trae_storage_path_for_platform(platform) {
-        push_unique("本地默认".to_string(), storage_path);
-    }
-
-    // Bound multi-open instances may hold a newer rotated refresh token.
-    if let Ok(store) = crate::modules::trae_instance::load_instance_store_for_platform(platform) {
-        if store
-            .default_settings
-            .bind_account_id
-            .as_deref()
-            .map(str::trim)
-            == Some(account.id.as_str())
-        {
-            if let Ok(default_dir) =
-                crate::modules::trae_instance::get_default_trae_user_data_dir_for_platform(platform)
-            {
-                push_unique(
-                    "默认实例".to_string(),
-                    crate::modules::trae_instance::build_storage_json_path(
-                        &default_dir.to_string_lossy(),
-                    ),
-                );
-            }
-        }
-        for instance in store.instances {
-            if instance.bind_account_id.as_deref().map(str::trim) != Some(account.id.as_str()) {
-                continue;
-            }
-            let label = if instance.name.trim().is_empty() {
-                format!("实例 {}", instance.id)
-            } else {
-                format!("实例 {}", instance.name.trim())
-            };
-            push_unique(
-                label,
-                crate::modules::trae_instance::build_storage_json_path(&instance.user_data_dir),
-            );
-        }
-    }
-
-    paths
-}
-
-/// Before ExchangeToken, prefer disk tokens written by the official client.
-/// Persist any synced rotation so Juling does not keep a stale refresh token
-/// even if the subsequent ExchangeToken call fails.
-fn prepare_account_tokens_before_exchange(account: &mut TraeAccount) -> bool {
-    let Some(saved_modified) = saved_account_modified_at(account) else {
-        return false;
-    };
-    let candidates = collect_storage_paths_for_account_sync(account);
-    let any_changed = sync_account_from_storage_candidates(account, candidates, saved_modified);
-
-    if any_changed {
-        if let Err(err) = upsert_account_record(account.clone()) {
-            logger::log_warn(&format!(
-                "[Trae Refresh] 同步 storage 后落盘失败: account_id={}, error={}",
-                account.id, err
-            ));
-        } else {
-            logger::log_info(&format!(
-                "[Trae Refresh] 已落盘 storage 同步后的会话，避免互刷使用过期 RefreshToken: account_id={}",
-                account.id
-            ));
-        }
-    }
-
-    any_changed
-}
-
-fn sync_account_from_storage_candidates(
-    account: &mut TraeAccount,
-    candidates: Vec<(String, PathBuf)>,
-    saved_modified: std::time::SystemTime,
-) -> bool {
-    let mut newer: Vec<_> = candidates
-        .into_iter()
-        .filter_map(|(label, path)| {
-            let modified = fs::metadata(&path).ok()?.modified().ok()?;
-            runtime_storage_is_newer(saved_modified, modified).then_some((modified, label, path))
-        })
-        .collect();
-    newer.sort_by_key(|(modified, _, _)| std::cmp::Reverse(*modified));
-    newer
-        .into_iter()
-        .find_map(|(_, label, path)| {
-            sync_account_tokens_from_storage_path(account, &path, &label, false)
-        })
-        .unwrap_or(false)
-}
-
 fn format_exchange_token_failure(official_err: &str, legacy_err: &str) -> String {
     let combined = format!(
         "Trae ExchangeToken 失败: official={} | legacy={}",
@@ -2479,7 +2060,7 @@ async fn refresh_account_async_once(account_id: &str) -> Result<TraeAccount, Str
                 .map(|path| path.display().to_string())
                 .unwrap_or_else(|| "-".to_string())
         ));
-        return refresh_account_usage_only_async_once(account_id, storage_path.as_deref()).await;
+        return refresh_account_usage_only_async_once(account_id).await;
     }
 
     let client = reqwest::Client::builder()
@@ -2488,8 +2069,6 @@ async fn refresh_account_async_once(account_id: &str) -> Result<TraeAccount, Str
         .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
 
     let mut account = existing.clone();
-    // Align with disk before exchange so we use the latest refresh token Trae may have written.
-    let _ = prepare_account_tokens_before_exchange(&mut account);
 
     let cookie = pick_cookie_from_account(&account);
     let routing_context = build_refresh_routing_context(&account);
@@ -2601,7 +2180,6 @@ pub async fn refresh_account_async(account_id: &str) -> Result<TraeAccount, Stri
 
 async fn refresh_account_usage_only_async_once(
     account_id: &str,
-    runtime_storage_path: Option<&Path>,
 ) -> Result<TraeAccount, String> {
     let existing = load_account(account_id).ok_or_else(|| "账号不存在".to_string())?;
     logger::log_info(&format!(
@@ -2615,13 +2193,6 @@ async fn refresh_account_usage_only_async_once(
         .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
 
     let mut account = existing.clone();
-    if let Some(path) = runtime_storage_path {
-        apply_runtime_storage_payload_for_usage_refresh(&mut account, Some(path));
-    } else {
-        // No explicit runtime path: still pull fresher tokens from local storages.
-        let _ = prepare_account_tokens_before_exchange(&mut account);
-    }
-
     let cookie = pick_cookie_from_account(&account);
     let routing_context = build_refresh_routing_context(&account);
     logger::log_info(&format!(
@@ -2646,9 +2217,9 @@ async fn refresh_account_usage_only_async_once(
 
 pub async fn refresh_account_usage_only_async(
     account_id: &str,
-    runtime_storage_path: Option<&Path>,
+    _runtime_storage_path: Option<&Path>,
 ) -> Result<TraeAccount, String> {
-    let result = refresh_account_usage_only_async_once(account_id, runtime_storage_path).await;
+    let result = refresh_account_usage_only_async_once(account_id).await;
     if let Err(err) = &result {
         persist_quota_query_error(account_id, err);
     }

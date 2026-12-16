@@ -8,6 +8,63 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.3] - 2026-12-16
+
+- Add guided steps to account overviews, with replay beside Add and an opt-out in Help. Copy a per-instance WSL command for Codex on Windows and sign in separately.
+- Wait for a completed download before prompting for restart. Ignore URL keywords when deciding whether to retry. Fix desktop 2FA exports and proxy setup hints.
+- Recheck history and titles before applying index-only repairs. Retain three completed automatic quick-repair backups per Codex instance and exclude manual snapshots from dedicated cleanup.
+- Reject unexplained empty incomplete responses, separate upstream failures from final gateway errors and preserve specific incompatibility messages.
+- Keep explicit Antigravity terms-of-service denials visible when quota data is available.
+
+## [1.6.2] - 2026-12-15
+
+- Recreate the main window on reopen after a Windows WebView2 browser exit. Keep background services running and retain the requested page.
+- Skip identical Codex session histories across instances and repair stale indexes separately. Recognize Windows verbatim and compressed paths while preserving divergent histories.
+- Add optional per-account CLI directories for Antigravity. Sign in directly in the official agy terminal on first launch. Requires agy 1.5.22 or newer.
+- Reserve both TCP and UDP on the local proxy port before starting the engine.
+- Add a local API upgrade check for database size and service readiness.
+
+## [1.6.1] - 2026-12-14
+
+- Prefer earlier weekly quota resets in Antigravity switching and Codex API routing. WorkBuddy refresh intervals now support up to seven days.
+- Add the GPT-6.3 Astra wakeup preset. Preserve provider context windows, explicit limits and per-model tool search capabilities across compatible routes.
+- Refresh Codex group counts and filters, correct T3 Code model names, and improve local project recovery and macOS process matching.
+- Improve Antigravity sorting and cache consistency. Add month labels and keyboard navigation to usage history. Separate weekly and five-hour quota readings and handle Gemini 4 Neon weekly resets.
+- Reject invalid verification code parameters.
+
+## [1.6.0] - 2026-12-14
+
+- Drag custom account group tabs to reorder them or press Esc to cancel. Strip Cloudflare Access authentication headers before forwarding provider requests.
+- Compare MCP configurations and shared skill locations across profiles. Import skills from folders, ZIP files, public GitHub repositories or the marketplace. Connected Codex CLI sessions can reload changes. Desktop refresh is manual. This build supports custom MCP servers.
+- Add GPT-6.3 Astra model metadata and pricing. Preserve custom settings and removals when syncing direct model catalogs. Add MiniMax M4 to Codex and Claude Code presets, with image inputs in Codex.
+- Minimize the log viewer, retain filters and position across pages, indicate truncated previews and clear stale content on file changes. Suspend log and usage polling in hidden windows.
+- Plot period and cumulative usage separately. Allow switching between standalone API keys without requiring an independent OAuth grant.
+
+## [1.5.10] - 2026-12-10
+
+- In Antigravity quota history, view the current account and model's consumption rate and estimated depletion time. Estimates use readings from one reset cycle and expire with the reading or reset.
+- Connecting the unbound Codex local API now configures the loopback provider without copying desktop login files. Detaching restores the previous custom endpoint. A failed gateway activation preserves a desktop session refreshed in the meantime.
+
+- Claude Desktop opens its official sign-in page in the browser. The JSON importer accepts Gateway exports. Claude Code retains separate OAuth authorization in Juling and uses the official client for session switching. Codex no longer copies sign-in information to OpenClaw.
+- ZCode imports Juling JSON exports and explicitly selected API key configurations. Encrypted client sessions use official sign-in.
+- Desktop account switching for both editions of WorkBuddy and CodeBuddy, and for Windsurf, Qoder and GitHub Copilot, now directs you to sign in in the official client. Imported accounts, tags and quota views remain available in Juling.
+- Group Antigravity usage by the local date at the time of each event. Refresh cached totals after midnight or a time zone change.
+- Upgrading from the public 1.5.0 release also includes the changes listed under 1.5.3. New Google, Gemini and Antigravity sign-ins require separately configured Juling OAuth client credentials.
+- Keep scheduled quota refreshes active when closing to the Windows tray from the confirmation dialog. Restore the normal WebView2 memory target when reopening the window.
+- Add an account through provider sign-in or by choosing an exported file. Upgrading retires the automatic local-account import preference.
+- Codex quota history rolls over at midnight. Usage charts handle quiet periods more accurately. Custom benchmark prompts can be pinned. Filter recycled Codex accounts by name, email, or plan.
+- Account lists distinguish partial and full selections. Filters and close dialogs improve keyboard navigation, and tag editing respects IME composition.
+
+## [1.5.3] - 2026-11-28
+
+- Complete partial image batches, combine usage, and keep follow-up operations within the original deadline.
+- Set a concurrency limit for each Codex pool member. Leave the field blank to inherit the global limit, enter 1–64 to cap simultaneous requests, or enter 0 for unlimited.
+- Show hourly Codex usage and, where matching local gateway data exists, first-response latency and output speed.
+- Show per-turn Antigravity context, cache reads and writes, compaction events, reference costs, activity history, and current plan labels.
+- Preview and apply Gemini CLI configuration for a selected key using the confirmed relay address. Add Codex and Claude provider presets.
+- Expose T3 Code telemetry, tracing and activity controls for the default instance.
+- Wrap account groups in narrow windows, keep sidebar items readable, reduce large-request compression memory, and improve strict Chat endpoint compatibility.
+
 ## [1.5.0] - 2026-11-25
 
 ### Added

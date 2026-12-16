@@ -4,7 +4,7 @@ fn daemon_notice_requires_a_successful_auth_commit_even_if_config_later_fails() 
     let _env_lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
-    let account = CodexAccount::new(
+    let mut account = CodexAccount::new(
         "daemon-notice-test".to_string(),
         "daemon@example.com".to_string(),
         CodexTokens {
@@ -13,6 +13,14 @@ fn daemon_notice_requires_a_successful_auth_commit_even_if_config_later_fails() 
             refresh_token: Some("refresh.token".to_string()),
         },
     );
+    // Refresh grants must never be projected to a desktop profile or trigger a notice.
+    let rejected = tempfile::tempdir().unwrap();
+    let result = super::write_auth_file_to_dir_with_after_commit(rejected.path(), &account, || {
+        panic!("rejected grant must not signal a committed change");
+    });
+    assert!(result.is_err());
+    assert!(!rejected.path().join("auth.json").exists());
+    account.tokens.refresh_token = None;
     for blocked in [None, Some("auth.json"), Some("config.toml")] {
         let dir = make_temp_dir("codex-daemon-commit");
         if let Some(blocked) = blocked {
@@ -35,14 +43,15 @@ fn daemon_notice_does_not_repeat_for_an_unchanged_auth_bundle() {
     let _env_lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
-    let dir = make_temp_dir("codex-daemon-unchanged");
+    let _env = TestEnvGuard::new("codex-daemon-unchanged");
+    let dir = daemon_notice_test_profile();
     let mut account = CodexAccount::new(
         "daemon-unchanged-test".to_string(),
         "daemon@example.com".to_string(),
         CodexTokens {
             id_token: "id.token".to_string(),
             access_token: "access.token".to_string(),
-            refresh_token: Some("refresh.token".to_string()),
+            refresh_token: None,
         },
     );
     let notices = Cell::new(0);
@@ -80,7 +89,8 @@ fn switching_supplier_with_the_same_key_notifies_after_the_bundle_is_written() {
     let _env_lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
-    let dir = make_temp_dir("codex-daemon-supplier-switch");
+    let _env = TestEnvGuard::new("codex-daemon-supplier-switch");
+    let dir = daemon_notice_test_profile();
     let make_account = |name: &str| {
         let mut account = CodexAccount::new_api_key(
             name.into(),
@@ -129,4 +139,17 @@ fn switching_supplier_with_the_same_key_notifies_after_the_bundle_is_written() {
     }
     assert_eq!(notices.get(), 1);
     fs::remove_dir_all(dir).unwrap();
+}
+
+// Change detection can only compare with prior writes inside an owned login
+// profile. Both callers hold the environment lock and use a disposable test root.
+fn daemon_notice_test_profile() -> std::path::PathBuf {
+    let id = uuid::Uuid::new_v4().to_string();
+    let dir = crate::modules::codex_temp_login::temp_login_root_dir().unwrap().join(&id);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join(".juling-temp-login.json"),
+        serde_json::json!({"sessionId": id}).to_string(),
+    ).unwrap();
+    crate::modules::codex_temp_login::owned_login_profile(&dir).unwrap()
 }

@@ -198,11 +198,6 @@ pub async fn list_accounts() -> Result<Vec<models::Account>, String> {
 
 /// 从 VS Code SecretStorage 同步插件账号
 #[tauri::command]
-pub async fn sync_from_extension(app: tauri::AppHandle) -> Result<usize, String> {
-    modules::import::import_from_extension_credentials(Some(&app)).await
-}
-
-#[tauri::command]
 pub async fn add_account(refresh_token: String) -> Result<models::Account, String> {
     let token_res = modules::oauth::refresh_access_token(&refresh_token).await?;
     let user_info = modules::oauth::get_user_info(&token_res.access_token).await?;
@@ -757,6 +752,13 @@ pub async fn sync_current_from_client(_app: tauri::AppHandle) -> Result<Option<S
 // ─── 账号分组持久化 ────────────────────────────────────────────
 
 use modules::account_groups_store::{self, GroupSnapshot};
+
+#[tauri::command]
+pub async fn load_account_group_revision(platform: String) -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(move || account_groups_store::store(&platform)?.revision())
+        .await
+        .map_err(|error| error.to_string())?
+}
 
 #[tauri::command]
 pub async fn load_account_group_snapshot(platform: String) -> Result<GroupSnapshot, String> {

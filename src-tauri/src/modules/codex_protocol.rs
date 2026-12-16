@@ -17,7 +17,7 @@ const CODEX_INPUT_ITEM_ID_LIMIT: usize = 64;
 /// （`run_auto_compact{reason=CompHashChanged}`），与当前 token 用量无关；
 /// 统一为最新官方值即可避免混合模型目录内切换模型被强制重建上下文。
 pub(crate) const CODEX_CLIENT_COMP_HASH: &str = "3000";
-const DEFAULT_CONTEXT_WINDOW: i64 = 272_000;
+pub(crate) const DEFAULT_CONTEXT_WINDOW: i64 = 272_000;
 /// 未知 / 自定义 Codex 模型的兜底上限。
 ///
 /// 兜底不再声明 1M 上限：1M 级上下文属于具体模型的真实能力值，只能来自模型目录或
@@ -43,7 +43,7 @@ pub(crate) fn derived_auto_compact_token_limit(context_window: i64) -> i64 {
 
 /// 为单个模型条目补齐压缩阈值：声明了 `context_window` 但缺少、非正或大于等于窗口的
 /// 压缩阈值时，按统一口径派生写入；合法的显式阈值保持原样。
-fn ensure_model_auto_compact_limit(object: &mut Map<String, Value>) -> bool {
+pub(crate) fn ensure_model_auto_compact_limit(object: &mut Map<String, Value>) -> bool {
     let Some(context_window) = object
         .get("context_window")
         .and_then(Value::as_i64)
@@ -616,9 +616,7 @@ fn filter_responses_lite_tools_in_object(object: &mut Map<String, Value>) -> boo
     changed
 }
 
-/// The hosted `tool_search` tool is a Codex-client capability. Third-party
-/// Responses APIs reject the tool type itself, so every declaration of it
-/// must be removed before the request reaches such an upstream.
+/// Used only when the selected Responses route cannot accept tool search.
 fn is_client_tool_search(tool: &Value) -> bool {
     tool.get("type")
         .and_then(Value::as_str)
@@ -2642,16 +2640,17 @@ mod tests {
         assert_eq!(
             managed_codex_model_ids(),
             vec![
-                "gpt-6.1-sol",
+                "gpt-6.3-astra",
                 "gpt-6.2-sol",
                 "gpt-6.2-astra",
                 "gpt-6.1-terra",
+                "gpt-6.1-sol",
                 "gpt-6-astra",
                 "gpt-6-sol",
                 "gpt-6-luna",
+                "gpt-5.6-luna",
                 "gpt-5.6-sol",
                 "gpt-5.6-terra",
-                "gpt-5.6-luna"
             ]
         );
         let response = build_codex_client_models_response(&managed_codex_model_ids());
@@ -2871,8 +2870,8 @@ mod tests {
     #[test]
     fn gpt_6_sol_and_luna_preserve_official_catalog_limits_and_reasoning_levels() {
         for (slug, official_name, fallback_name, priority, supports_ultra) in [
-            ("gpt-6-sol", "GPT-6 Sol", "GPT-6 Sol", 5, true),
-            ("gpt-6-luna", "GPT-6 Luna", "GPT-6 Luna", 6, false),
+            ("gpt-6-sol", "GPT-6 Sol", "GPT-6 Sol", 6, true),
+            ("gpt-6-luna", "GPT-6 Luna", "GPT-6 Luna", 7, false),
         ] {
             let response = build_codex_client_models_response(&[slug.to_string()]);
             let model = response
@@ -3000,6 +2999,7 @@ mod tests {
     #[test]
     fn codex_default_model_priorities_follow_official_order() {
         let model_ids = [
+            "gpt-6.3-astra",
             "gpt-5.6-sol",
             "gpt-5.6-terra",
             "gpt-5.6-luna",
@@ -3023,7 +3023,7 @@ mod tests {
 
         assert_eq!(
             priorities,
-            [Some(7), Some(8), Some(9), Some(0), Some(1), Some(2), Some(4), Some(3), Some(5), Some(6)]
+            [Some(0), Some(9), Some(10), Some(8), Some(4), Some(1), Some(2), Some(5), Some(3), Some(6), Some(7)]
         );
     }
 

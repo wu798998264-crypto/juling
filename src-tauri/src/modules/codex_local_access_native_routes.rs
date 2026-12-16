@@ -263,13 +263,14 @@ mod native_provider_routes_tests {
             .iter()
             .filter_map(|entry| entry["slug"].as_str())
             .filter(|id| id.starts_with("gpt-"))
-            .take(10)
+            .take(11)
             .collect();
         assert_eq!(ordered_gpt, [
-            "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra",
-            "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
-            "gpt-5.6-luna",
+            "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
+            "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
         ]);
+        let astra = native_model_route_plan(&collection, Some(&key), "gpt-6.3-astra").unwrap();
+        assert!(native_model_visible(&collection, Some(&key), &astra, &account));
         for model in crate::modules::codex_model_catalog::GPT_6_2_MODELS {
             assert!(catalog["data"].as_array().unwrap().iter().any(|entry| entry["id"] == model));
             let entry = models.iter().find(|entry| entry["slug"] == model).unwrap();
@@ -1019,11 +1020,19 @@ fn native_catalog(
     let remote_templates = native_catalog_remote_templates(accounts);
     if let Some(models) = value["models"].as_array_mut() {
         for model in models.iter_mut() {
-            if let Some((_, upstream, account, plan)) = selected
+            if let Some((exposed, upstream, account, plan)) = selected
                 .iter()
                 .find(|(id, _, _, _)| model["slug"].as_str() == Some(id.as_str()))
             {
-                native_apply_catalog_tool_capabilities(model, collection, key, plan, accounts);
+                native_apply_catalog_tool_capabilities(
+                    model, collection, key, plan, accounts, &remote_templates,
+                );
+                // A provider alias has already been resolved in the plan.
+                if key.is_some_and(|key| key.provider_gateway.is_some())
+                    && !exposed.eq_ignore_ascii_case(upstream)
+                {
+                    apply_provider_upstream_context(model, upstream);
+                }
                 model["prefer_websockets"] = json!(native_catalog_prefers_websockets(
                     collection, key, plan, account
                 ));
@@ -1054,13 +1063,32 @@ fn native_catalog(
                             .and_then(crate::modules::codex_model_catalog::recommended_model_rank)
                             .is_some();
                     for field in REMOTE_MODEL_FIELDS {
-                        if keep_recommended_priority && *field == "priority" {
+                        if *field == "supports_search_tool"
+                            || (keep_recommended_priority && *field == "priority")
+                        {
                             continue;
                         }
                         if let Some(value) = template.get(*field) { model[*field] = value.clone(); }
                     }
                 }
                 native_apply_catalog_account_metadata(model, account, &plan.model, upstream);
+            }
+        }
+        // A routed Reserve entry uses the Luna template, but must not borrow
+        // Luna's sort position ahead of other recommended models.
+        if !automatic && key.is_some_and(|k| k.provider_gateway.is_none()) {
+            let last = models.iter()
+                .filter(|model| model["slug"].as_str()
+                    .and_then(crate::modules::codex_model_catalog::recommended_model_rank)
+                    .is_some())
+                .filter_map(|model| model["priority"].as_i64())
+                .max();
+            if let Some(last) = last {
+                if let Some(reserve) = models.iter_mut()
+                    .find(|model| model["slug"] == CODEX_GPT_RESERVE_MODEL_ID)
+                {
+                    reserve["priority"] = json!(last.saturating_add(1));
+                }
             }
         }
         models.sort_by_key(|model| model["priority"].as_i64().unwrap_or(i64::MAX));
@@ -2071,32 +2099,46 @@ async fn native_acquire_account_concurrency_permit(
             "No compatible account is available for this model",
         ));
     }
-    if !reserve_permit || collection.max_account_concurrency == 0 {
+    if !reserve_permit {
         return Ok((0, None));
     }
-    let gates: Vec<_> = {
+    let limits: Vec<u16> = accounts
+        .iter()
+        .map(|account| effective_account_concurrency_limit(collection, &account.id))
+        .collect();
+    if limits.iter().all(|limit| *limit == 0) {
+        return Ok((0, None));
+    }
+    let gates: Vec<Option<Arc<Semaphore>>> = {
         let mut gates = host.gates.lock().map_err(|_| {
             native_error(503, "service_unavailable", "Account limiter is unavailable")
         })?;
         gates.retain(|_, gate| Arc::strong_count(gate) > 1);
         accounts
             .iter()
-            .map(|account| {
-                gates
-                    .entry(format!(
-                        "{}:{}",
-                        account.id, collection.max_account_concurrency
-                    ))
-                    .or_insert_with(|| {
-                        Arc::new(Semaphore::new(collection.max_account_concurrency as usize))
-                    })
-                    .clone()
+            .zip(limits.iter().copied())
+            .map(|(account, limit)| {
+                if limit == 0 {
+                    None
+                } else {
+                    Some(
+                        gates
+                            .entry(format!("{}:{}", account.id, limit))
+                            .or_insert_with(|| Arc::new(Semaphore::new(limit as usize)))
+                            .clone(),
+                    )
+                }
             })
             .collect()
     };
     for (index, gate) in gates.iter().enumerate() {
-        if let Ok(permit) = gate.clone().try_acquire_owned() {
-            return Ok((index, Some(Arc::new(permit))));
+        match gate {
+            None => return Ok((index, None)),
+            Some(gate) => {
+                if let Ok(permit) = gate.clone().try_acquire_owned() {
+                    return Ok((index, Some(Arc::new(permit))));
+                }
+            }
         }
     }
     if collection.account_concurrency_wait_ms == 0 {
@@ -2112,7 +2154,9 @@ async fn native_acquire_account_concurrency_permit(
     let mut waiting: futures_util::stream::FuturesUnordered<_> = gates
         .into_iter()
         .enumerate()
-        .map(|(index, gate)| async move { (index, gate.acquire_owned().await) })
+        .filter_map(|(index, gate)| {
+            gate.map(|gate| async move { (index, gate.acquire_owned().await) })
+        })
         .collect();
     let (index, acquired) = timeout(native_account_concurrency_wait(collection), waiting.next())
         .await

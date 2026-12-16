@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import { importFromLocal, refreshAllQuotas } from './accountService.ts';
+import { importFromFiles, refreshAllQuotas } from './accountService.ts';
 
 test('background quota refresh sends the selected APP or IDE context to automatic switching', async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -28,18 +28,18 @@ test('background quota refresh sends the selected APP or IDE context to automati
   }
 });
 
-test('local import sends its explicit client target rather than the saved preference', async () => {
+test('file import sends only the paths selected by the user', async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
   try {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: {
       localStorage: { getItem: () => 'antigravity_ide' },
     } });
     mockIPC((command, args) => {
-      assert.equal(command, 'import_from_local');
-      assert.deepEqual(args, { runtimeTarget: 'antigravity' });
-      return { id: 'desktop-account' };
+      assert.equal(command, 'import_from_files');
+      assert.deepEqual(args, { filePaths: ['chosen.json'] });
+      return { imported: [{ id: 'selected-account' }], failed: [] };
     });
-    assert.equal((await importFromLocal('antigravity')).id, 'desktop-account');
+    assert.equal((await importFromFiles(['chosen.json'])).imported[0].id, 'selected-account');
   } finally {
     clearMocks();
     if (previous) Object.defineProperty(globalThis, 'window', previous);

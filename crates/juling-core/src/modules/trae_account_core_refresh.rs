@@ -1,78 +1,11 @@
 // juling-core Trae 账号：Device proof, official refresh exchange and profile synchronization。
 // 通过 include! 保持原模块作用域和平台调用路径。
-pub fn inject_to_trae_for_platform(
-    platform: TraePlatformKind,
-    account_id: &str,
-) -> Result<(), String> {
-    let storage_path = get_default_trae_storage_path_for_platform(platform)?;
-    inject_to_trae_at_path(storage_path.as_path(), account_id)
+pub fn inject_to_trae_for_platform(platform: TraePlatformKind, _account_id: &str) -> Result<(), String> {
+    Err(format!("请打开 {} 官方客户端，在账号菜单中登录或切换账号。", platform.display_name()))
 }
 
-pub fn inject_to_trae_at_path(storage_path: &Path, account_id: &str) -> Result<(), String> {
-    let account =
-        load_account(account_id).ok_or_else(|| format!("Trae 账号不存在: {}", account_id))?;
-    let mut root = if storage_path.exists() {
-        read_storage_json(storage_path)?
-    } else {
-        Value::Object(Map::new())
-    };
-
-    if !root.is_object() {
-        root = Value::Object(Map::new());
-    }
-
-    let root_obj = root
-        .as_object_mut()
-        .ok_or_else(|| "Trae storage.json 格式非法".to_string())?;
-
-    let (auth_storage_key, server_storage_key, entitlement_storage_key) =
-        resolve_storage_keys_for_inject(root_obj);
-
-    let existing_auth_raw = root_obj
-        .get(auth_storage_key.as_str())
-        .and_then(|value| parse_value_or_json_string_or_icube_cipher(Some(value)));
-    let auth_raw = ensure_auth_raw_for_inject(&account, existing_auth_raw.as_ref());
-    root_obj.insert(auth_storage_key, to_icube_cipher_string_value(&auth_raw)?);
-    write_device_key_pair_for_inject(root_obj, &account)?;
-
-    if let Some(entitlement_raw) = ensure_entitlement_raw_for_inject(&account) {
-        root_obj.insert(
-            entitlement_storage_key,
-            to_json_string_value(&entitlement_raw)?,
-        );
-    }
-
-    if let Some(server_raw) = ensure_server_raw_for_inject(&account) {
-        root_obj.insert(server_storage_key, to_json_string_value(&server_raw)?);
-    }
-
-    let user_tag = resolve_user_tag_for_inject(&account);
-    let encoded_usertag_map = merge_usertag_map_for_inject(
-        root_obj,
-        resolve_account_user_id_for_inject(&account).as_deref(),
-        user_tag.as_str(),
-    )?;
-    if let Some(encoded_map) = encoded_usertag_map {
-        root_obj.insert(
-            TRAE_STORAGE_USERTAG_KEY.to_string(),
-            Value::String(encoded_map),
-        );
-    } else if let Some(usertag_raw) = normalize_non_empty(account.trae_usertag_raw.as_deref()) {
-        root_obj.insert(
-            TRAE_STORAGE_USERTAG_KEY.to_string(),
-            Value::String(usertag_raw),
-        );
-    }
-
-    write_storage_json(storage_path, &root)?;
-
-    logger::log_info(&format!(
-        "[Trae Account] 注入成功: id={}, email={}, path={}",
-        account.id,
-        account.email,
-        storage_path.display()
-    ));
-    Ok(())
+pub fn inject_to_trae_at_path(_storage_path: &Path, _account_id: &str) -> Result<(), String> {
+    Err("请打开 Trae 官方客户端，在账号菜单中登录或切换账号。".to_string())
 }
 
 fn extract_response_data(raw: &Value) -> Option<&Value> {
@@ -1118,72 +1051,8 @@ pub async fn refresh_account_async(account_id: &str) -> Result<TraeAccount, Stri
     result
 }
 
-fn apply_runtime_storage_payload_for_usage_refresh(
-    account: &mut TraeAccount,
-    runtime_storage_path: Option<&Path>,
-) {
-    let Some(storage_path) = runtime_storage_path else {
-        return;
-    };
-
-    let payload = match read_local_trae_auth_from_storage_path(storage_path) {
-        Ok(Some(payload)) => payload,
-        Ok(None) => return,
-        Err(err) => {
-            logger::log_warn(&format!(
-                "[Trae Refresh] 读取运行中实例 storage 失败，跳过本地会话同步: path={}, error={}",
-                storage_path.display(),
-                err
-            ));
-            return;
-        }
-    };
-
-    let payload_user_id = normalize_non_empty(payload.user_id.as_deref());
-    let payload_email = normalize_identity_email(Some(payload.email.as_str()));
-    if !account_matches_import_identity(
-        account,
-        payload_user_id.as_deref(),
-        payload_email.as_deref(),
-    ) {
-        logger::log_warn(&format!(
-            "[Trae Refresh] 运行中实例 storage 与目标账号不匹配，跳过本地会话同步: account_id={}, path={}",
-            account.id,
-            storage_path.display()
-        ));
-        return;
-    }
-
-    let account_platform = resolve_account_platform_kind(account);
-    let payload_platform = resolve_payload_platform_kind(&payload);
-    if !runtime_payload_matches_account_platform(account, &payload) {
-        logger::log_warn(&format!(
-            "[Trae Refresh] 运行中实例 storage 平台与目标账号不匹配，拒绝同步 Token 与认证上下文: account_id={}, expected_platform={}, resolved_platform={}, path={}",
-            account.id,
-            account_platform.provider_key(),
-            payload_platform.provider_key(),
-            storage_path.display()
-        ));
-        return;
-    }
-
-    let previous_access_token = account.access_token.clone();
-    apply_runtime_session_payload(account, payload);
-    logger::log_info(&format!(
-        "[Trae Refresh] 已同步运行中实例会话快照: account_id={}, path={}, token_changed={}",
-        account.id,
-        storage_path.display(),
-        if previous_access_token == account.access_token {
-            "false"
-        } else {
-            "true"
-        }
-    ));
-}
-
 async fn refresh_account_usage_only_async_once(
     account_id: &str,
-    runtime_storage_path: Option<&Path>,
 ) -> Result<TraeAccount, String> {
     let existing = load_account(account_id).ok_or_else(|| "账号不存在".to_string())?;
     logger::log_info(&format!(
@@ -1197,7 +1066,6 @@ async fn refresh_account_usage_only_async_once(
         .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
 
     let mut account = existing.clone();
-    apply_runtime_storage_payload_for_usage_refresh(&mut account, runtime_storage_path);
 
     let cookie = pick_cookie_from_account(&account);
     let routing_context = build_refresh_routing_context(&account);
@@ -1278,9 +1146,9 @@ async fn refresh_account_usage_only_async_once(
 
 pub async fn refresh_account_usage_only_async(
     account_id: &str,
-    runtime_storage_path: Option<&Path>,
+    _runtime_storage_path: Option<&Path>,
 ) -> Result<TraeAccount, String> {
-    let result = refresh_account_usage_only_async_once(account_id, runtime_storage_path).await;
+    let result = refresh_account_usage_only_async_once(account_id).await;
     if let Err(err) = &result {
         persist_quota_query_error(account_id, err);
     }

@@ -19,6 +19,14 @@ type Confirmation = { kind: 'delete'; account: service.CodexRecycledAccount } | 
 export function CodexRecycleBinModal({ onClose, onRestored, maskAccountText }: Props) {
   const { t } = useTranslation();
   const [accounts, setAccounts] = useState<service.CodexRecycledAccount[]>([]);
+  const [search, setSearch] = useState('');
+  const [plan, setPlan] = useState('');
+  const plans = Array.from(new Set(accounts.flatMap(account => account.plan_type ? [account.plan_type] : []))).sort();
+  const query = search.trim().toLocaleLowerCase();
+  const visible = accounts.filter(account =>
+    (!plan || account.plan_type === plan) &&
+    [account.email, account.account_name].some(value => (value ?? '').toLocaleLowerCase().includes(query)),
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [exported, setExported] = useState(false);
@@ -130,12 +138,20 @@ export function CodexRecycleBinModal({ onClose, onRestored, maskAccountText }: P
             <div className="codex-recycle-bin-empty"><Trash2 size={30} strokeWidth={1.4} /><p>{t('common.recycleBin.empty')}</p></div>
           ) : (
             <>
+            <div className="codex-recycle-bin-filters">
+              <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+                aria-label={t('common.search')} placeholder={t('common.search')} />
+              <select value={plan} aria-label={t('common.recycleBin.allPlans')} onChange={event => setPlan(event.target.value)}>
+                <option value="">{t('common.recycleBin.allPlans')}</option>
+                {plans.map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </div>
             <div className="codex-recycle-bin-toolbar">
-              <span>{t('common.recycleBin.count', { count: accounts.length })}</span>
+              <span>{t('common.recycleBin.matchCount', { visible: visible.length, total: accounts.length })}</span>
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void execute(() => save(accounts.map((account) => account.id)), [])}><Download size={14} />{t('common.recycleBin.exportAll')}</button>
             </div>
             <ul className="codex-recycle-bin-list">
-              {accounts.map((account) => (
+              {visible.map((account) => (
                 <li key={account.id} className="codex-recycle-bin-row">
                   <div className="codex-recycle-bin-account">
                     <div className="codex-recycle-bin-identity"><strong>{name(account)}</strong>

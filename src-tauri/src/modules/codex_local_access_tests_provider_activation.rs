@@ -1,4 +1,48 @@
 #[tokio::test]
+async fn manual_import_gateway_takeover_only_changes_connection_settings() {
+    let _lock = crate::modules::test_support::env_lock()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let _env = LocalAccessTestDataGuard::new("config-only-takeover");
+    let directory = tempfile::tempdir().unwrap();
+    let profile = directory.path();
+    let config_path = super::profile_config_path(profile);
+    let auth_path = super::profile_auth_path(profile);
+    // A directory in place of auth.json catches attempts to open, replace or
+    // remove the desktop credential file on both Windows and Unix.
+    fs::create_dir(&auth_path).unwrap();
+    let endpoint = "https://original.example.invalid/v1";
+    fs::write(&config_path, format!("openai_base_url = '{endpoint}'\n")).unwrap();
+    let collection = test_local_access_collection(Vec::new());
+    super::save_profile_takeover_backup(profile, &collection.api_key).unwrap();
+    let backup = super::load_takeover_backups().unwrap().profiles.remove(0);
+    assert!(backup.config_only);
+    assert!(backup.auth_json.is_none());
+    let snapshot = super::capture_mixed_model_profile_activation_snapshot(profile, &collection.api_key).unwrap();
+    assert!(snapshot.files.iter().all(|file| file.path != auth_path));
+
+    super::write_local_access_profile_takeover(profile, &collection, None, false).await.unwrap();
+    let attachment = super::inspect_local_access_profile_attachment(profile, Some(&collection));
+    assert!(attachment.attached, "{attachment:?}");
+    assert!(attachment.error.is_none());
+    let mut rotated = collection.clone();
+    let oauth = takeover_restore_oauth_account("api-only-fixture");
+    codex_account::save_account(&oauth).unwrap();
+    rotated.bound_oauth_account_id = Some(oauth.id);
+    super::write_local_access_profile_takeover(profile, &rotated, None, false).await.unwrap();
+    assert!(super::inspect_local_access_profile_attachment(profile, Some(&rotated)).attached);
+    rotated.api_key = "new-synthetic-key".into();
+    super::remember_takeover_ownership(profile).unwrap();
+    super::maintain_local_access_profile(profile, &rotated).unwrap();
+    let config = fs::read_to_string(&config_path).unwrap();
+    assert!(super::is_codex_local_access_config_for_api_key(&config, &rotated.api_key));
+    assert!(super::restore_profile_takeover_backup(&backup, &rotated.api_key, true).unwrap());
+    let restored = fs::read_to_string(config_path).unwrap().parse::<Document>().unwrap();
+    assert_eq!(restored["openai_base_url"].as_str(), Some(endpoint));
+    assert!(auth_path.is_dir());
+}
+
+#[tokio::test]
 async fn provider_gateway_ready_failure_preserves_profile_without_publishing() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
@@ -81,7 +125,7 @@ async fn provider_gateway_publish_failure_restores_profile_and_releases_new_list
                 format!("failed new endpoint localhost:{port}"),
             )
             .unwrap();
-            fs::write(&auth_path, "partial auth").unwrap();
+            fs::write(&auth_path, "new desktop session").unwrap();
             fs::write(&catalog_path, "partial catalog").unwrap();
             fs::write(&cache_path, "new file from failed publication").unwrap();
             Err("model catalog write failed".to_string())
@@ -96,7 +140,7 @@ async fn provider_gateway_publish_failure_restores_profile_and_releases_new_list
     assert_eq!(fs::read_to_string(config_path).unwrap(), original_config);
     assert_eq!(
         fs::read_to_string(auth_path).unwrap(),
-        "original bound OAuth auth"
+        "new desktop session"
     );
     assert_eq!(
         fs::read_to_string(catalog_path).unwrap(),

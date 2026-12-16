@@ -1004,12 +1004,19 @@ fn observe_weekly_resets(
     now: i64,
 ) -> HashMap<String, WeeklyResetTarget> {
     use modules::account::{model_summary_family, summary_bucket_window, SummaryWindow};
-    use modules::quota::summary_bucket_family;
+    use modules::quota::{summary_bucket_family, SummaryBucketFamily};
 
     let models: Vec<_> = schedule
         .selected_models
         .iter()
-        .filter_map(|model| model_summary_family(model).map(|family| (model, family)))
+        .filter_map(|model| {
+            let family = if model == "gemini-4-neon" || model.starts_with("gemini-4-neon-") {
+                Some(SummaryBucketFamily::Gemini)
+            } else {
+                model_summary_family(model)
+            };
+            family.map(|family| (model, family))
+        })
         .collect();
     let mut due = HashMap::new();
     for email in &schedule.selected_accounts {
@@ -1793,7 +1800,15 @@ mod weekly_reset_tests {
         ];
         let mut reset = ResetState::default();
         assert!(observe_weekly_resets(&accounts, &rule, &mut reset, START).is_empty());
-        assert_eq!(reset.weekly_reset_boundaries.len(), 5);
+        // Argon retired its independent weekly pool. Old saved selections
+        // must not schedule an extra wakeup from that obsolete bucket.
+        let expected: HashMap<_, _> = [
+            ("a", models[0], deadline),
+            ("a", models[1], deadline + HOUR),
+            ("a", models[3], deadline + HOUR),
+            ("b", models[0], deadline + HOUR),
+        ].into_iter().map(|(id, model, at)| (serde_json::json!([id, model]).to_string(), at)).collect();
+        assert_eq!(reset.weekly_reset_boundaries, expected);
 
         let mut buckets = a_buckets;
         buckets[4].2 = Some(deadline + HOUR);

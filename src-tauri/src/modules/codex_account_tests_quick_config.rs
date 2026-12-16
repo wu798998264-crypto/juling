@@ -408,9 +408,9 @@
             Some("gpt-5.6-sol")
         );
         let expected_shipped_models = [
-            "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra",
-            "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
-            "gpt-5.6-luna", "gpt-reserve",
+            "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
+            "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
+            "gpt-reserve",
         ];
         assert_eq!(
             result
@@ -496,6 +496,7 @@
 
         let mut previous_defaults = super::default_experimental_model_definitions(&base_dir);
         previous_defaults.retain(|model| model.model_id != "gpt-6-astra" && model.model_id != "gpt-6.1-sol"
+            && model.model_id != "gpt-6.3-astra"
             && !crate::modules::codex_model_catalog::GPT_6_2_MODELS.contains(&model.model_id.as_str()));
         let previous_config = serde_json::json!({
             "version": super::EXPERIMENTAL_MODEL_CATALOG_CONFIG_VERSION,
@@ -524,9 +525,9 @@
         )
         .expect("parse switched catalog");
         assert_eq!(
-            generated["models"].as_array().expect("models").iter().take(3)
+            generated["models"].as_array().expect("models").iter().take(5)
                 .filter_map(|model| model["slug"].as_str()).collect::<Vec<_>>(),
-            ["gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"],
+            ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol"],
         );
         assert!(generated["models"]
             .as_array()
@@ -555,10 +556,12 @@
         let dir = make_temp_dir("codex-gpt61-migration");
         let mut previous = super::default_experimental_model_definitions(&dir);
         previous.retain(|model| model.model_id != "gpt-6.1-sol"
+            && model.model_id != "gpt-6.3-astra"
             && !crate::modules::codex_model_catalog::GPT_6_2_MODELS.contains(&model.model_id.as_str()));
         let upgraded =
             super::maybe_add_gpt_6_1_sol_to_previous_shipped_model_definitions(&dir, previous.clone());
-        assert_eq!(upgraded[0].model_id, "gpt-6.1-sol");
+        assert_eq!(upgraded[0].model_id, "gpt-6.1-terra");
+        assert_eq!(upgraded[1].model_id, "gpt-6.1-sol");
         let again =
             super::maybe_add_gpt_6_1_sol_to_previous_shipped_model_definitions(&dir, upgraded.clone());
         assert_eq!(again.len(), upgraded.len());
@@ -585,6 +588,7 @@
         let mut previous_defaults = super::default_experimental_model_definitions(&base_dir);
         previous_defaults.retain(|model| {
             model.model_id != "gpt-6-sol" && model.model_id != "gpt-6-luna" && model.model_id != "gpt-6.1-sol"
+                && model.model_id != "gpt-6.3-astra"
                 && !crate::modules::codex_model_catalog::GPT_6_2_MODELS.contains(&model.model_id.as_str())
         });
         let previous_config = serde_json::json!({
@@ -621,7 +625,7 @@
             .filter_map(|model| model["slug"].as_str())
             .collect::<Vec<_>>();
         assert_eq!(
-            slugs.iter().take(7).copied().collect::<Vec<_>>(),
+            slugs.iter().take(8).copied().collect::<Vec<_>>(),
             crate::modules::codex_model_catalog::RECOMMENDED_FRONTIER_MODELS
         );
         let luna_index = slugs.iter().position(|slug| *slug == "gpt-6-luna");
@@ -707,7 +711,7 @@
                 .expect("read repaired catalog"),
         )
         .expect("parse repaired catalog");
-        assert_eq!(catalog_config["models"][0]["model_id"], "gpt-6.1-sol");
+        assert_eq!(catalog_config["models"][0]["model_id"], "gpt-6.3-astra");
         assert_eq!(catalog_config["default_model_id"], "gpt-5.6-sol");
         assert!(catalog_config["migrations"]
             .as_array()
@@ -841,7 +845,7 @@
                 .experimental_model_catalog_reset_models
                 .first()
                 .map(|model| model.model_id.as_str()),
-            Some("gpt-6.1-sol")
+            Some("gpt-6.3-astra")
         );
         assert!(!result
             .experimental_model_catalog_reset_models

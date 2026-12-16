@@ -201,14 +201,12 @@ experimental_bearer_token = "agt_codex_test"
         collection.api_keys[0].account_ids = vec![account.id.clone()];
         write_local_access_profile_takeover(&profile_dir, &collection, None, true)
             .await.expect("write bound mixed takeover");
-        let auth: Value = serde_json::from_str(
-            &fs::read_to_string(profile_dir.join(CODEX_PROFILE_AUTH_FILE)).expect("read auth")
-        ).expect("parse auth");
-        assert_eq!(auth.pointer("/tokens/id_token").and_then(Value::as_str), Some(account.tokens.id_token.as_str()));
-        assert_eq!(auth.pointer("/tokens/refresh_token").and_then(Value::as_str), Some("voice-test-refresh"));
+        assert!(!profile_dir.join(CODEX_PROFILE_AUTH_FILE).exists());
+        let bound = super::validate_local_access_bound_oauth_account(&account.id).unwrap();
+        assert_eq!(bound.tokens.refresh_token.as_deref(), Some("voice-test-refresh"));
         let config = fs::read_to_string(profile_dir.join(CODEX_PROFILE_CONFIG_FILE)).expect("read config");
         let doc = config.parse::<Document>().expect("parse config");
-        assert_eq!(doc["model_providers"]["codex_local_access"]["requires_openai_auth"].as_bool(), Some(true));
+        assert_eq!(doc["model_providers"]["codex_local_access"]["requires_openai_auth"].as_bool(), Some(false));
         assert_eq!(doc["model_providers"]["codex_local_access"]["experimental_bearer_token"].as_str(), Some(collection.api_key.as_str()));
         assert_eq!(
             doc["model_providers"]["codex_local_access"]["http_headers"]

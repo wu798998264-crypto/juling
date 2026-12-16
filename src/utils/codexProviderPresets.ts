@@ -50,10 +50,11 @@ export const MINIMAX_EN_API_PROVIDER_ID = "minimax_en";
 export const MINIMAX_CODEX_MODEL_CATALOG = [
   "MiniMax-M3",
   "MiniMax-M3.1-Flash",
+  "MiniMax-M4",
   "MiniMax-M2.7",
 ] as const;
 /** MiniMax models whose published input modalities include images. */
-export const MINIMAX_CODEX_VISION_MODEL_CATALOG = ["MiniMax-M3", "MiniMax-M3.1-Flash"] as const;
+export const MINIMAX_CODEX_VISION_MODEL_CATALOG = ["MiniMax-M3", "MiniMax-M3.1-Flash", "MiniMax-M4"] as const;
 /** OpenCode Go models exposed through its OpenAI-compatible chat completions API. */
 export const OPENCODE_GO_CODEX_MODEL_CATALOG = [...opencodeGoCatalog.legacyModels, opencodeGoCatalog.imageModel];
 
@@ -105,9 +106,6 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
       "https://www.packyapi.com/v1",
       "https://api-slb.packyapi.com/v1",
     ],
-    website: "https://www.packyapi.com",
-    apiKeyUrl: "https://www.packyapi.com/register?aff=cc-switch",
-    isPartner: true,
   },
   {
     id: "cubence",
@@ -118,25 +116,16 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
       "https://api-dmit.cubence.com/v1",
       "https://api-bwg.cubence.com/v1",
     ],
-    website: "https://cubence.com",
-    apiKeyUrl: "https://cubence.com/signup?code=CCSWITCH&source=ccs",
-    isPartner: true,
   },
   {
     id: "aigocode",
     name: "AIGoCode",
     baseUrls: ["https://api.aigocode.com"],
-    website: "https://aigocode.com",
-    apiKeyUrl: "https://aigocode.com/invite/CC-SWITCH",
-    isPartner: true,
   },
   {
     id: "rightcode",
     name: "RightCode",
     baseUrls: ["https://right.codes/codex/v1"],
-    website: "https://www.right.codes",
-    apiKeyUrl: "https://www.right.codes/register?aff=CCSWITCH",
-    isPartner: true,
   },
   {
     id: "sssaicode",
@@ -146,33 +135,21 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
       "https://claude2.sssaicode.com/api/v1",
       "https://anti.sssaicode.com/api/v1",
     ],
-    website: "https://www.sssaicode.com",
-    apiKeyUrl: "https://www.sssaicode.com/register?ref=DCP0SM",
-    isPartner: true,
   },
   {
     id: "micu",
     name: "Micu",
     baseUrls: ["https://www.openclaudecode.cn/v1"],
-    website: "https://www.openclaudecode.cn",
-    apiKeyUrl: "https://www.openclaudecode.cn/register?aff=aOYQ",
-    isPartner: true,
   },
   {
     id: "x_code_api",
     name: "X-Code API",
     baseUrls: ["https://x-code.cc/v1"],
-    website: "https://x-code.cc",
-    apiKeyUrl: "https://x-code.cc",
-    isPartner: true,
   },
   {
     id: "ctok_ai",
     name: "CTok.ai",
     baseUrls: ["https://api.ctok.ai/v1"],
-    website: "https://ctok.ai",
-    apiKeyUrl: "https://ctok.ai",
-    isPartner: true,
   },
   {
     id: "aihubmix",
@@ -184,17 +161,11 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     id: "dmxapi",
     name: "DMXAPI",
     baseUrls: ["https://www.dmxapi.cn/v1"],
-    website: "https://www.dmxapi.cn",
-    isPartner: true,
   },
   {
     id: "compshare",
     name: "优云智算",
     baseUrls: ["https://api.modelverse.cn/v1"],
-    website: "https://www.compshare.cn",
-    apiKeyUrl:
-      "https://www.compshare.cn/coding-plan?ytag=GPU_YY_YX_git_cc-switch",
-    isPartner: true,
   },
   {
     id: "openrouter",
@@ -222,31 +193,30 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     apiKeyUrl: "https://app.requesty.ai/api-keys",
   },
   {
+    id: "teamorouter",
+    name: "TeamoRouter",
+    baseUrls: ["https://api.teamorouter.com/v1"],
+    modelCatalog: ["gpt-6.2-astra", "gpt-6.2-sol"],
+    website: "https://teamorouter.com/",
+    apiKeyUrl: "https://teamorouter.com/dashboard?tab=api-keys",
+  },
+  {
     id: "aicodemirror",
     name: "AICodeMirror",
     baseUrls: [
       "https://api.aicodemirror.com/api/codex/backend-api/codex",
       "https://api.claudecode.net.cn/api/codex/backend-api/codex",
     ],
-    website: "https://www.aicodemirror.com",
-    apiKeyUrl: "https://www.aicodemirror.com/register?invitecode=9915W3",
-    isPartner: true,
   },
   {
     id: "aicoding",
     name: "AICoding",
     baseUrls: ["https://api.aicoding.sh"],
-    website: "https://aicoding.sh",
-    apiKeyUrl: "https://aicoding.sh/i/CCSWITCH",
-    isPartner: true,
   },
   {
     id: "crazyrouter",
     name: "CrazyRouter",
     baseUrls: ["https://crazyrouter.com/v1"],
-    website: "https://www.crazyrouter.com",
-    apiKeyUrl: "https://www.crazyrouter.com/register?aff=OZcm&ref=cc-switch",
-    isPartner: true,
   },
   {
     id: "moonshot",
@@ -273,7 +243,7 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     baseUrls: ["https://open.bigmodel.cn/api/coding/paas/v4"],
     modelCatalog: ["glm-5.1"],
     website: "https://open.bigmodel.cn",
-    apiKeyUrl: "https://www.bigmodel.cn/claude-code?ic=RRVJPB5SII",
+    apiKeyUrl: "https://www.bigmodel.cn/claude-code",
   },
   {
     id: "zhipu_glm_en",
@@ -281,7 +251,7 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     baseUrls: ["https://api.z.ai/api/coding/paas/v4"],
     modelCatalog: ["glm-5.1"],
     website: "https://z.ai",
-    apiKeyUrl: "https://z.ai/subscribe?ic=8JVLJQFSKB",
+    apiKeyUrl: "https://z.ai/subscribe",
   },
   {
     id: "volcengine_agentplan",
@@ -405,7 +375,7 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     baseUrls: ["https://cp.compshare.cn/v1"],
     website: "https://www.compshare.cn",
     apiKeyUrl:
-      "https://www.compshare.cn/coding-plan?ytag=GPU_YY_YX_git_cc-switch",
+      "https://www.compshare.cn/coding-plan",
   },
   {
     id: "lemondata",
@@ -432,6 +402,14 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     modelCatalog: ["openai/gpt-6.1-terra", "deepseek-ai/deepseek-v4-flash"],
     website: "https://www.atlascloud.ai/",
     apiKeyUrl: "https://console.atlascloud.ai/api-keys",
+  },
+  {
+    id: "trustedrouter",
+    name: "TrustedRouter",
+    baseUrls: ["https://api.trustedrouter.com/v1"],
+    modelCatalog: ["openai/gpt-6.1-terra", "deepseek/deepseek-v4-flash"],
+    website: "https://trustedrouter.com/",
+    apiKeyUrl: "https://trustedrouter.com/console/api-keys",
   },
   {
     id: "aigrow",
@@ -463,6 +441,14 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     modelCatalog: ["gpt-5.4", "gpt-6.2-astra"],
     website: "https://www.worldrouter.ai/",
     apiKeyUrl: "https://www.worldrouter.ai/dashboard/api-keys",
+  },
+  {
+    id: "onomeo",
+    name: "onomeo",
+    baseUrls: ["https://onomeo.com/v1"],
+    modelCatalog: ["gpt-6.2-sol", "gpt-6.2-astra"],
+    website: "https://onomeo.com/",
+    apiKeyUrl: "https://onomeo.com/dashboard",
   },
 ].map(localProviderPresentation);
 

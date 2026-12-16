@@ -66,6 +66,7 @@ import {
   setAccountRefreshMinutes,
   removeAccountRefreshOverride,
   type AccountRefreshOverrides,
+  refreshLimit,
 } from '../utils/currentAccountRefresh';
 import { useGitHubCopilotAccountStore } from '../stores/useGitHubCopilotAccountStore';
 import { useWindsurfAccountStore } from '../stores/useWindsurfAccountStore';
@@ -185,7 +186,6 @@ interface GeneralConfig {
   floating_card_always_on_top?: boolean;
   app_auto_launch_enabled?: boolean;
   token_keeper_enabled?: boolean;
-  auto_import_from_local_enabled?: boolean;
   opencode_app_path: string;
   antigravity_app_path: string;
   antigravity_legacy_app_path: string;
@@ -269,6 +269,7 @@ interface GeneralConfig {
   top_right_ad_visible?: boolean;
   antigravity_dual_switch_no_restart_enabled: boolean;
   auto_switch_enabled: boolean;
+  auto_switch_weekly_reset_first?: boolean;
   auto_switch_threshold: number;
   auto_switch_window_thresholds_enabled?: boolean;
   auto_switch_five_hour_threshold?: number;
@@ -611,10 +612,6 @@ export function useSettingsPageController() {
   const [floatingCardAlwaysOnTop, setFloatingCardAlwaysOnTop] = useState(false);
   const [appAutoLaunchEnabled, setAppAutoLaunchEnabled] = useState(false);
   const [tokenKeeperEnabled, setTokenKeeperEnabled] = useState(true);
-  const [autoImportFromLocalEnabled, setAutoImportFromLocalEnabled] = useState(false);
-  const [autoImportScanStatus, setAutoImportScanStatus] = useState('');
-  const [autoImportScanBusy, setAutoImportScanBusy] = useState(false);
-  const autoImportScanSeqRef = useRef(0);
   const [errorReportingEnabled, setErrorReportingEnabled] = useState(true);
   const [errorReportingSaving, setErrorReportingSaving] = useState(false);
   const [opencodeAppPath, setOpencodeAppPath] = useState('');
@@ -726,7 +723,6 @@ export function useSettingsPageController() {
   const [traeLaunchCandidates, setTraeLaunchCandidates] = useState<AppLaunchCandidate[]>([]);
   const [opencodeSyncOnSwitch, setOpencodeSyncOnSwitch] = useState(false);
   const [opencodeAuthOverwriteOnSwitch, setOpencodeAuthOverwriteOnSwitch] = useState(false);
-  const [openclawAuthOverwriteOnSwitch, setOpenclawAuthOverwriteOnSwitch] = useState(false);
   const [hermesAuthOverwriteOnSwitch, setHermesAuthOverwriteOnSwitch] = useState(false);
   const [codexLaunchOnSwitch, setCodexLaunchOnSwitch] = useState(true);
   const [codexCliAutoRefreshOnSwitch, setCodexCliAutoRefreshOnSwitch] = useState(false);
@@ -739,6 +735,7 @@ export function useSettingsPageController() {
   const [topRightAdVisible, setTopRightAdVisible] = useState(true);
   const [antigravityDualSwitchNoRestartEnabled, setAntigravityDualSwitchNoRestartEnabled] = useState(false);
   const [autoSwitchEnabled, setAutoSwitchEnabled] = useState(false);
+  const [autoSwitchWeeklyResetFirst, setAutoSwitchWeeklyResetFirst] = useState(false);
   const [autoSwitchThreshold, setAutoSwitchThreshold] = useState('20');
   const [agWindowThresholdsEnabled, setAgWindowThresholdsEnabled] = useState(false);
   const [agFiveHourThreshold, setAgFiveHourThreshold] = useState('5');
@@ -1106,7 +1103,7 @@ export function useSettingsPageController() {
     const kiroAutoRefreshNum = parseInt(kiroAutoRefresh, 10) || -1;
     const codebuddyAutoRefreshNum = parseInt(codebuddyAutoRefresh, 10) || -1;
     const codebuddyCnAutoRefreshNum = parseInt(codebuddyCnAutoRefresh, 10) || -1;
-    const workbuddyAutoRefreshNum = parseInt(workbuddyAutoRefresh, 10) || -1;
+    const workbuddyAutoRefreshNum = Math.min(parseInt(workbuddyAutoRefresh, 10) || -1, refreshLimit('workbuddy'));
     const minimaxCodeAutoRefreshNum = parseInt(minimaxCodeAutoRefresh, 10) || -1;
     const qoderAutoRefreshNum = parseInt(qoderAutoRefresh, 10) || -1;
     const zcodeAutoRefreshNum = parseInt(zcodeAutoRefresh, 10) || -1;
@@ -1196,7 +1193,6 @@ export function useSettingsPageController() {
       floating_card_always_on_top: floatingCardAlwaysOnTop,
       app_auto_launch_enabled: appAutoLaunchEnabled,
       token_keeper_enabled: tokenKeeperEnabled,
-      auto_import_from_local_enabled: autoImportFromLocalEnabled,
       opencode_app_path: opencodeAppPath,
       antigravity_app_path: antigravityAppPath,
       antigravity_legacy_app_path: antigravityLegacyAppPath,
@@ -1236,7 +1232,7 @@ export function useSettingsPageController() {
       zed_app_path: zedAppPath,
       opencode_sync_on_switch: opencodeSyncOnSwitch,
       opencode_auth_overwrite_on_switch: opencodeAuthOverwriteOnSwitch,
-      openclaw_auth_overwrite_on_switch: openclawAuthOverwriteOnSwitch,
+      openclaw_auth_overwrite_on_switch: false,
       hermes_auth_overwrite_on_switch: hermesAuthOverwriteOnSwitch,
       codex_launch_on_switch: codexLaunchOnSwitch,
       codex_cli_auto_refresh_on_switch: isMacOS ? codexCliAutoRefreshOnSwitch : undefined,
@@ -1249,6 +1245,7 @@ export function useSettingsPageController() {
       top_right_ad_visible: topRightAdVisible,
       antigravity_dual_switch_no_restart_enabled: antigravityDualSwitchNoRestartEnabled,
       auto_switch_enabled: autoSwitchEnabled,
+      auto_switch_weekly_reset_first: autoSwitchWeeklyResetFirst,
       auto_switch_threshold: Number.isNaN(parsedAutoSwitchThreshold)
         ? 20
         : parsedAutoSwitchThreshold,
@@ -1446,7 +1443,6 @@ export function useSettingsPageController() {
     floatingCardAlwaysOnTop,
     appAutoLaunchEnabled,
     tokenKeeperEnabled,
-    autoImportFromLocalEnabled,
     generalLoaded,
     generalConfigHydrationRevision,
     language,
@@ -1490,7 +1486,6 @@ export function useSettingsPageController() {
     zedAppPath,
     opencodeSyncOnSwitch,
     opencodeAuthOverwriteOnSwitch,
-    openclawAuthOverwriteOnSwitch,
     hermesAuthOverwriteOnSwitch,
     codexLaunchOnSwitch,
     codexCliAutoRefreshOnSwitch,
@@ -1503,6 +1498,7 @@ export function useSettingsPageController() {
     topRightAdVisible,
     antigravityDualSwitchNoRestartEnabled,
     autoSwitchEnabled,
+    autoSwitchWeeklyResetFirst,
     autoSwitchThreshold,
     agWindowThresholdsEnabled,
     agFiveHourThreshold,
@@ -1780,7 +1776,6 @@ export function useSettingsPageController() {
       setFloatingCardAlwaysOnTop(config.floating_card_always_on_top ?? false);
       setAppAutoLaunchEnabled(config.app_auto_launch_enabled ?? false);
       setTokenKeeperEnabled(config.token_keeper_enabled ?? true);
-      setAutoImportFromLocalEnabled(config.auto_import_from_local_enabled ?? false);
       setOpencodeAppPath(config.opencode_app_path || '');
       setAntigravityAppPath(config.antigravity_app_path || '');
       setAntigravityLegacyAppPath(config.antigravity_legacy_app_path || '');
@@ -1854,7 +1849,6 @@ export function useSettingsPageController() {
       setZedQuotaAlertThreshold(String(config.zed_quota_alert_threshold ?? 20));
       setOpencodeSyncOnSwitch(config.opencode_sync_on_switch ?? false);
       setOpencodeAuthOverwriteOnSwitch(config.opencode_auth_overwrite_on_switch ?? false);
-      setOpenclawAuthOverwriteOnSwitch(config.openclaw_auth_overwrite_on_switch ?? false);
       setHermesAuthOverwriteOnSwitch(config.hermes_auth_overwrite_on_switch ?? false);
       setCodexLaunchOnSwitch(config.codex_launch_on_switch ?? true);
       setCodexCliAutoRefreshOnSwitch(config.codex_cli_auto_refresh_on_switch ?? false);
@@ -1870,6 +1864,7 @@ export function useSettingsPageController() {
       setAntigravityDualSwitchNoRestartEnabled(
         config.antigravity_dual_switch_no_restart_enabled ?? false
       );
+      setAutoSwitchWeeklyResetFirst(config.auto_switch_weekly_reset_first ?? false);
       setAutoSwitchEnabled(config.auto_switch_enabled ?? false);
       setAutoSwitchThreshold(String(config.auto_switch_threshold ?? 20));
       setAgWindowThresholdsEnabled(config.auto_switch_window_thresholds_enabled ?? false);
@@ -2570,7 +2565,7 @@ export function useSettingsPageController() {
                 <input
                   type="number"
                   min={1}
-                  max={999}
+                  max={refreshLimit(platform)}
                   className="settings-select settings-select--input-mode settings-select--with-unit"
                   value={value}
                   placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
@@ -2578,14 +2573,14 @@ export function useSettingsPageController() {
                     setCurrentAccountRefreshValue(platform, sanitizeNumberInput(event.target.value), false)
                   }
                   onBlur={() => {
-                    const normalized = normalizeNumberInput(value, 1, 999);
+                    const normalized = normalizeNumberInput(value, 1, refreshLimit(platform));
                     setCurrentAccountRefreshValue(platform, normalized);
                     setCurrentAccountRefreshCustomModeValue(platform, false);
                   }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault();
-                      const normalized = normalizeNumberInput(value, 1, 999);
+                      const normalized = normalizeNumberInput(value, 1, refreshLimit(platform));
                       setCurrentAccountRefreshValue(platform, normalized);
                       setCurrentAccountRefreshCustomModeValue(platform, false);
                     }
@@ -2796,7 +2791,7 @@ export function useSettingsPageController() {
                         <input
                           type="number"
                           min={1}
-                          max={999}
+                          max={refreshLimit(platform)}
                           className="settings-select settings-select--input-mode settings-select--with-unit"
                           value={overrideValue !== undefined ? String(overrideValue) : '1'}
                           placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
@@ -2809,7 +2804,7 @@ export function useSettingsPageController() {
                           }}
                           onBlur={() => {
                             const currentValue = overrideValue !== undefined ? String(overrideValue) : '1';
-                            const normalized = normalizeNumberInput(currentValue, 1, 999);
+                            const normalized = normalizeNumberInput(currentValue, 1, refreshLimit(platform));
                             setAccountRefreshMinutes(platform, account.email, Number(normalized));
                             setAccountOverrides(loadAccountRefreshOverrides());
                             setAccountLevelRefreshCustomMode((prev) => {
@@ -2823,7 +2818,7 @@ export function useSettingsPageController() {
                             if (event.key === 'Enter') {
                               event.preventDefault();
                               const currentValue = overrideValue !== undefined ? String(overrideValue) : '1';
-                              const normalized = normalizeNumberInput(currentValue, 1, 999);
+                              const normalized = normalizeNumberInput(currentValue, 1, refreshLimit(platform));
                               setAccountRefreshMinutes(platform, account.email, Number(normalized));
                               setAccountOverrides(loadAccountRefreshOverrides());
                               setAccountLevelRefreshCustomMode((prev) => {
@@ -3318,10 +3313,6 @@ export function useSettingsPageController() {
     antigravitySeamlessSwitchUnlocked,
     appAutoLaunchEnabled,
     appVersion,
-    autoImportFromLocalEnabled,
-    autoImportScanBusy,
-    autoImportScanSeqRef,
-    autoImportScanStatus,
     autoInstall,
     autoInstallLoaded,
     autoInstallTouchedRef,
@@ -3334,6 +3325,7 @@ export function useSettingsPageController() {
     autoSwitchCreditsThresholdCustomMode,
     autoSwitchCreditsThresholdIsPreset,
     autoSwitchEnabled,
+    autoSwitchWeeklyResetFirst,
     autoSwitchSelectedAccountIds,
     autoSwitchThreshold,
     agWindowThresholdsEnabled,
@@ -3495,7 +3487,6 @@ export function useSettingsPageController() {
     needsRestart,
     networkSaving,
     normalizeNumberInput,
-    openclawAuthOverwriteOnSwitch,
     opencodeAppPath,
     opencodeAuthOverwriteOnSwitch,
     opencodeSyncOnSwitch,
@@ -3544,13 +3535,11 @@ export function useSettingsPageController() {
     setAntigravityDualSwitchNoRestartEnabled,
     setAntigravityLaunchOnSwitch,
     setAppAutoLaunchEnabled,
-    setAutoImportFromLocalEnabled,
-    setAutoImportScanBusy,
-    setAutoImportScanStatus,
     setAutoInstall,
     setAutoRefresh,
     setAutoRefreshCustomMode,
     setAutoSwitchAccountScopeMode,
+    setAutoSwitchWeeklyResetFirst,
     setAutoSwitchCreditsEnabled,
     setAutoSwitchCreditsThreshold,
     setAutoSwitchCreditsThresholdCustomMode,
@@ -3652,7 +3641,6 @@ export function useSettingsPageController() {
     setMenuBarAntigravityMetricDraft,
     setMenuBarQuotaDraftShowPrefix,
     setMenuBarQuotaEnabled,
-    setOpenclawAuthOverwriteOnSwitch,
     setOpencodeAppPath,
     setOpencodeAuthOverwriteOnSwitch,
     setOpencodeSyncOnSwitch,

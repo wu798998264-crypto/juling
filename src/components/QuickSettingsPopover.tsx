@@ -67,6 +67,7 @@ import {
   CURRENT_ACCOUNT_REFRESH_PREFERENCES_CHANGED_EVENT,
   loadCurrentAccountRefreshMinutesMap,
   saveCurrentAccountRefreshMinutesMap,
+  refreshLimit,
 } from '../utils/currentAccountRefresh';
 import { setClaudeQuotaDisplayRemainingEnabled } from '../utils/claudeQuotaDisplayPreference';
 import type { Account } from '../types/account';
@@ -180,6 +181,7 @@ interface GeneralConfig {
   codex_hide_relay_quota?: boolean;
   antigravity_dual_switch_no_restart_enabled: boolean;
   auto_switch_enabled: boolean;
+  auto_switch_weekly_reset_first?: boolean;
   auto_switch_threshold: number;
   auto_switch_credits_enabled: boolean;
   auto_switch_credits_threshold: number;
@@ -1466,7 +1468,7 @@ export function QuickSettingsPopover({
   const handleCustomRefreshApply = () => {
     const parsed = parseInt(customRefresh, 10);
     if (!isNaN(parsed) && parsed >= 1) {
-      saveConfig({ [getRefreshKey()]: parsed });
+      saveConfig({ [getRefreshKey()]: type === 'workbuddy' ? Math.min(parsed, refreshLimit(type)) : parsed });
       setCustomRefresh('');
       setRefreshEditing(false);
       return;
@@ -1502,7 +1504,7 @@ export function QuickSettingsPopover({
     }
     const parsed = parseInt(value, 10);
     if (!isNaN(parsed) && parsed >= 1) {
-      saveCurrentAccountRefresh(parsed);
+      saveCurrentAccountRefresh(Math.min(parsed, refreshLimit(currentAccountRefreshPlatform)));
     }
     setCurrentAccountCustomRefresh('');
     setCurrentAccountRefreshEditing(false);
@@ -2260,7 +2262,7 @@ export function QuickSettingsPopover({
                     <input
                       type="number"
                       min={1}
-                      max={999}
+                      max={refreshLimit(type)}
                       className="qs-select qs-select--input-mode qs-select--with-unit"
                       value={customRefresh}
                       placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
@@ -2308,7 +2310,7 @@ export function QuickSettingsPopover({
                     <input
                       type="number"
                       min={1}
-                      max={999}
+                      max={refreshLimit(type)}
                       className="qs-select qs-select--input-mode qs-select--with-unit"
                       value={currentAccountCustomRefresh}
                       placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
@@ -2801,30 +2803,6 @@ export function QuickSettingsPopover({
                     <Zap size={15} />
                     <span>
                       {t(
-                        'settings.general.openclawAuthOverwrite',
-                        '切换 Codex 时覆盖 OpenClaw 登录信息'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.openclaw_auth_overwrite_on_switch}
-                        onChange={(e) =>
-                          saveConfig({ openclaw_auth_overwrite_on_switch: e.target.checked })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
                         'settings.general.hermesAuthOverwrite',
                         '切换 Codex 时同步 Hermes'
                       )}
@@ -3263,6 +3241,15 @@ export function QuickSettingsPopover({
 
                 {config.auto_switch_enabled && (
                   <div className="qs-field-group" style={{ animation: 'qsFadeUp 0.2s ease both' }}>
+                    <div className="qs-row">
+                      <div className="qs-row-label"><span>{t('common.weeklyResetSoonFirst')}</span></div>
+                      <div className="qs-row-control"><label className="qs-switch">
+                        <input type="checkbox" aria-label={t('common.weeklyResetSoonFirst')}
+                          checked={config.auto_switch_weekly_reset_first ?? false}
+                          onChange={(e) => saveConfig({ auto_switch_weekly_reset_first: e.target.checked })} />
+                        <span className="qs-switch-slider" />
+                      </label></div>
+                    </div>
                     <div className="qs-row">
                       <div className="qs-row-label">
                         <span>{t('quickSettings.autoSwitch.threshold', '切号阈值')}</span>

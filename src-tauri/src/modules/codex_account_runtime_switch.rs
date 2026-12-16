@@ -20,6 +20,9 @@ async fn perform_managed_token_refresh(
     reason: &str,
     force: bool,
 ) -> Result<CodexAccount, String> {
+    if account_has_refresh_token(&account) && !owns_refresh_grant(&account) {
+        return Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into());
+    }
     crate::modules::codex_auth_diagnostic::log_event(
         "managed_token_refresh_start",
         serde_json::json!({
@@ -194,20 +197,6 @@ async fn refresh_managed_account_locked(
         load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
     if account.is_api_key_auth() || account.is_agent_identity_auth() {
         return finish_managed_runtime_account_refresh(account, validate_for_client);
-    }
-    let official_runtime_has_account = running_codex_oauth_account_ids()
-        .map(|account_ids| account_ids.contains(&account.id))
-        .unwrap_or(false);
-    let sync_result = if official_runtime_has_account {
-        sync_account_from_live_authority_sources(&mut account)
-    } else {
-        sync_account_from_authority_sources(&mut account)
-    };
-    if let Err(err) = sync_result {
-        logger::log_warn(&format!(
-            "Codex 账号刷新前同步官方凭证失败，继续使用账号库: account_id={}, error={}",
-            account.id, err
-        ));
     }
     clear_refresh_token_reused_state(&mut account)?;
     if let Err(err) = clear_stale_missing_refresh_token_reauth(&mut account) {
@@ -399,14 +388,6 @@ pub(crate) enum CodexKeepaliveOutcome {
     DeferredToDefaultProfile,
 }
 
-fn default_profile_uses_keepalive_token(profile: &Path, refresh_token: &str) -> bool {
-    !refresh_token.trim().is_empty()
-        && read_official_oauth_tokens(profile)
-            .and_then(|tokens| tokens.refresh_token)
-            .as_deref()
-            == Some(refresh_token)
-}
-
 pub(crate) async fn keepalive_managed_account(
     account_id: &str,
     reason: &str,
@@ -425,21 +406,10 @@ pub(crate) async fn keepalive_managed_account(
     else {
         return Ok(CodexKeepaliveOutcome::Unchanged);
     };
-    let official_runtime_has_account = running_codex_oauth_account_ids()
-        .map(|account_ids| account_ids.contains(&account.id))
-        .unwrap_or(false);
-    let sync_result = if official_runtime_has_account {
-        sync_account_from_live_authority_sources(&mut account)
-    } else {
-        sync_account_from_authority_sources(&mut account)
-    };
-    let synced = sync_result.unwrap_or_else(|err| {
-        logger::log_warn(&format!(
-            "Codex 保活同步官方凭证失败，继续使用账号库: account_id={}, error={}",
-            account.id, err
-        ));
-        false
-    });
+    account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    if !owns_refresh_grant(&account) {
+        return Ok(CodexKeepaliveOutcome::DeferredToDefaultProfile);
+    }
     clear_refresh_token_reused_state(&mut account)?;
     if let Err(err) = clear_stale_missing_refresh_token_reauth(&mut account) {
         logger::log_warn(&format!(
@@ -454,23 +424,7 @@ pub(crate) async fn keepalive_managed_account(
             .unwrap_or_else(|| "账号需要重新登录".to_string()));
     }
     if !is_managed_auth_refresh_due(&account) {
-        return Ok(if synced {
-            CodexKeepaliveOutcome::Updated(account)
-        } else {
-            CodexKeepaliveOutcome::Unchanged
-        });
-    }
-
-    // The default CLI/app-server may start after this job and reuse the token
-    // still in its auth store. Give that client ownership of the shared chain.
-    let refresh_token = account.tokens.refresh_token.clone().unwrap_or_default();
-    let default_profile_owns_token = tauri::async_runtime::spawn_blocking(move || {
-        default_profile_uses_keepalive_token(&get_codex_home(), &refresh_token)
-    })
-    .await
-    .map_err(|err| format!("读取 Codex 默认配置凭据任务失败: {}", err))?;
-    if default_profile_owns_token {
-        return Ok(CodexKeepaliveOutcome::DeferredToDefaultProfile);
+        return Ok(CodexKeepaliveOutcome::Unchanged);
     }
 
     perform_managed_token_refresh(account, reason, false)
@@ -573,6 +527,7 @@ pub async fn prepare_account_for_instance_launch_preflight(
     account_id: &str,
 ) -> Result<CodexAccount, String> {
     let account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    require_desktop_login_for_refreshable_oauth(&account)?;
     if account.is_agent_identity_auth() {
         return Err("Agent Identity 账号仅支持 API 服务，无法用于客户端或 CLI 启动".to_string());
     }
@@ -858,6 +813,7 @@ async fn prepare_account_switch_locked(
 ) -> Result<PreparedCodexAccountSwitch, String> {
     let account = load_account_after_index_repair(account_id)
         .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    require_desktop_login_for_refreshable_oauth(&account)?;
     if account.is_agent_identity_auth() {
         return Err("Agent Identity 账号仅支持 API 服务，无法作为普通账号切换".to_string());
     }
@@ -900,6 +856,7 @@ fn prepare_freshly_reauthorized_account_switch_local_locked(
     {
         return Err("重新授权后的快速切号仅支持普通 OAuth 账号".to_string());
     }
+    require_desktop_login_for_refreshable_oauth(&account)?;
     if account.token_generation != expected_token_generation {
         return Err("重新授权后的账号凭据已发生变化，已停止自动切号，请重新点击切换。".to_string());
     }
@@ -1119,7 +1076,7 @@ where
     if let Some(account) = load_account(account_id) {
         reject_chatgpt_plan_client_injection(&account)?;
     }
-    sync_active_official_account_before_switch().await?;
+
 
     let switch_lock_account_id = load_account_after_index_repair(account_id)
         .ok_or_else(|| format!("账号不存在: {}", account_id))

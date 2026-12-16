@@ -33,13 +33,6 @@ pub async fn import_zcode_from_file(path: String) -> Result<Vec<ZcodeAccount>, S
 }
 
 #[tauri::command]
-pub async fn import_zcode_from_local(app: AppHandle) -> Result<Vec<ZcodeAccount>, String> {
-    let accounts = zcode_account::import_from_local().await?;
-    let _ = tray::update_tray_menu(&app);
-    Ok(accounts)
-}
-
-#[tauri::command]
 pub fn import_zcode_api_key(
     app: AppHandle,
     api_key: String,

@@ -3,26 +3,6 @@ use crate::modules;
 use tauri::AppHandle;
 
 #[tauri::command]
-pub async fn import_from_old_tools() -> Result<Vec<models::Account>, String> {
-    modules::import::import_from_old_tools_logic().await
-}
-
-#[tauri::command]
-pub async fn import_from_local(
-    app: AppHandle,
-    runtime_target: Option<String>,
-) -> Result<models::Account, String> {
-    use super::account::{normalize_antigravity_runtime_target, AntigravityRuntimeTarget};
-
-    let account = match normalize_antigravity_runtime_target(runtime_target.as_deref()) {
-        AntigravityRuntimeTarget::Legacy => modules::import::import_from_desktop_logic().await?,
-        AntigravityRuntimeTarget::Ide => modules::import::import_from_local_logic().await?,
-    };
-    let _ = crate::modules::tray::update_tray_menu(&app);
-    Ok(account)
-}
-
-#[tauri::command]
 pub async fn import_from_json(json_content: String) -> Result<Vec<models::Account>, String> {
     modules::import::import_from_json_logic(json_content).await
 }

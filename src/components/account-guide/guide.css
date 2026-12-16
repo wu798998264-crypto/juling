@@ -1,0 +1,52 @@
+.juling-guide-settings, .juling-guide-settings label, .juling-guide-bubble header, .juling-guide-bubble footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.juling-guide-settings {
+  justify-content: space-between;
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+.juling-guide-settings select {
+  background: var(--bg-card, Canvas);
+  color: inherit;
+  border: 1px solid var(--border, #94a3b855);
+  border-radius: 8px;
+  padding: 6px 10px;
+  max-width: 100%;
+}
+.juling-guide-highlight {
+  outline: 2px solid #20b796 !important;
+  outline-offset: 3px;
+}
+.juling-guide-bubble {
+  position: fixed;
+  z-index: 100050;
+  width: min(316px, calc(100vw - 24px));
+  padding: 14px 16px;
+  box-sizing: border-box;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid #52dbc65c;
+  background: #102d37;
+  border-radius: 15px;
+  color: #f2fffd;
+  box-shadow: 0 14px 36px #071f3340;
+  font-size: 13px;
+}
+.juling-guide-bubble header span { font-size: 12px; color: #72f2d8; }
+.juling-guide-bubble header button { margin-inline-start: auto; }
+.juling-guide-bubble p { margin: 10px 0; line-height: 1.6; color: #d8e7eb; }
+.juling-guide-bubble footer { justify-content: flex-end; }
+.juling-guide-bubble button {
+  display: inline-flex;
+  background: #ffffff12;
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 8px;
+  color: inherit;
+  cursor: pointer;
+}
+.juling-guide-bubble button:hover, .juling-guide-bubble button:focus-visible { background: #22a087; }

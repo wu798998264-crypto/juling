@@ -38,31 +38,68 @@ function sessionUsageHarness(invoke: (
     './platform/createPlatformInstanceService': { createPlatformInstanceService: () => ({}) },
   });
   const t = (key: string) => key;
-  return (now = new Date(2026, 10, 19, 10)) => loadHookModule(new URL('./CodexSessionUsagePanel.tsx', import.meta.url), {
-    '@tauri-apps/api/event': { listen: async () => () => {} },
-    './CodexAccountPlanBadge': { CodexAccountPlanBadge: 'plan-badge' },
-    './CodexSessionUsageRequests': {
-      CodexSessionUsageRequests: 'usage-requests',
-      usageProjectLabel: (path: string) => path.split('/').pop(),
-    },
-    'react-i18next': { useTranslation: () => ({ t, i18n: { language: 'en' } }) },
-    '@tauri-apps/plugin-dialog': { confirm: async () => true },
-    '../SingleSelectDropdown': { SingleSelectDropdown: 'usage-filter' },
-    '../../services/codexInstanceService': service.exports,
-    '../../services/codexService': {},
-    '../../stores/useCodexAccountStore': {},
-    '../../types/codex': {},
-    '../../utils/codexSessionUsageQuery': {
-      buildCodexSessionUsageQuery: (range: CodexSessionUsageRange, id: string) =>
-        buildCodexSessionUsageQuery(range, id, now),
-    },
-    '../../utils/codexSessionUsageFormat': usageFormat,
-    './CodexUsageTrend': {},
-    '../../utils/codexStatsRangePreference': { normalizeCodexSessionUsageRange: () => 'all' },
-    '../../hooks/useDurableUiSetting': { useDurableUiSetting: () => 'all' },
-    '../../utils/durableUiSettings': {},
-    './useCodexProxyExitEditor': {},
-  });
+  return (now?: Date, range: CodexSessionUsageRange = 'all') => {
+    const calendar = {};
+    const window = Object.assign(new EventTarget(), { setTimeout, clearTimeout });
+    const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const visibilityListeners = new Set<() => void>();
+    let nativeVisible = true;
+    const panel = loadHookModule(new URL('./CodexSessionUsagePanel.tsx', import.meta.url), {
+      '@tauri-apps/api/event': { listen: async () => () => {} },
+      './CodexAccountPlanBadge': { CodexAccountPlanBadge: 'plan-badge' },
+      '../usage/UsageShareBar': { UsageShareBar: 'usage-share-bar', usageGrayscaleTone: () => 'gray' },
+      './CodexSessionUsageRequests': {
+        CodexSessionUsageRequests: 'usage-requests',
+        usageProjectLabel: (path: string) => path.split('/').pop(),
+      },
+      'react-i18next': { useTranslation: () => ({ t, i18n: { language: 'en' } }) },
+      '@tauri-apps/plugin-dialog': { confirm: async () => true },
+      '../SingleSelectDropdown': { SingleSelectDropdown: 'usage-filter' },
+      '../../services/codexInstanceService': service.exports,
+      '../../services/codexService': {},
+      '../../stores/useCodexAccountStore': {},
+      '../../types/codex': {},
+      '../../utils/codexSessionUsageQuery': {
+        buildCodexSessionUsageQuery: (queryRange: CodexSessionUsageRange, id: string) =>
+          buildCodexSessionUsageQuery(queryRange, id, now),
+      },
+      '../../utils/codexSessionUsageFormat': usageFormat,
+      './CodexUsageTrend': {},
+      '../../utils/codexStatsRangePreference': { normalizeCodexSessionUsageRange: () => range },
+      '../../hooks/useDurableUiSetting': { useDurableUiSetting: () => range },
+      '../../hooks/useLocalCalendarRollover': calendar,
+      '../../utils/mainWindowContentVisibility': {
+        isMainWindowContentVisible: () => nativeVisible && document.visibilityState === 'visible',
+        subscribeMainWindowContentVisibility(listener: () => void) {
+          visibilityListeners.add(listener);
+          document.addEventListener('visibilitychange', listener);
+          return () => {
+            visibilityListeners.delete(listener);
+            document.removeEventListener('visibilitychange', listener);
+          };
+        },
+      },
+      '../../utils/durableUiSettings': {},
+      './useCodexProxyExitEditor': {},
+    });
+    Object.assign(calendar, loadHookModule(
+      new URL('../../hooks/useLocalCalendarRollover.ts', import.meta.url),
+      { react: panel.hooks }, { window, document, Date },
+    ).exports);
+    return {
+      ...panel, window,
+      setNativeVisible(visible: boolean) {
+        nativeVisible = visible;
+        visibilityListeners.forEach((listener) => listener());
+      },
+    };
+  };
+}
+
+function summaryTokens(h: ReturnType<ReturnType<typeof sessionUsageHarness>>) {
+  return nodes(h.flush()).find((node) =>
+    node.props?.className === 'codex-session-usage-summary__metric' && node.props['data-total'],
+  )?.props.children[1].props.children;
 }
 
 function detailView(h: ReturnType<ReturnType<typeof sessionUsageHarness>>) {
@@ -77,6 +114,46 @@ function detailView(h: ReturnType<ReturnType<typeof sessionUsageHarness>>) {
     selectInstance: () => find((node) => node.type === 'usage-filter' &&
       node.props.ariaLabel === 'codex.sessionUsage.instance.label')?.props.onChange('fixture'),
   };
+}
+
+const costCases = [
+  { name: 'priced usage', modelCosts: [0.125, 0.25], total: 0.375, expected: '$0.3750', expectedTitle: 'codex.sessionUsage.analysis.costHelp' },
+  { name: 'mixed pricing', modelCosts: [0.125, undefined], total: 0.125, expected: '—', expectedTitle: 'codex.sessionUsage.analysis.unpriced' },
+  { name: 'unpriced usage', modelCosts: [undefined], total: 0, expected: '—', expectedTitle: 'codex.sessionUsage.analysis.noModelPricing' },
+  { name: 'known zero cost', modelCosts: [0], total: 0, expected: '$0.0000', expectedTitle: 'codex.sessionUsage.analysis.costHelp' },
+];
+
+for (const { name, modelCosts, total, expected, expectedTitle } of costCases) {
+  test(`session list and usage detail show the same reference cost for ${name}`, async (t) => {
+    const report = usageReport(modelCosts.length);
+    report.totals.estimatedCostUsd = total;
+    report.byModel = modelCosts.map((estimatedCostUsd, index) => ({
+      key: `model-${index}`, label: `Model ${index}`, estimatedCostUsd,
+      inputTokens: 1, cachedInputTokens: 0, outputTokens: 0, totalTokens: 1, requestCount: 1,
+    }));
+    const createHarness = sessionUsageHarness(async (command) => command === 'codex_query_session_usage'
+      ? report : { report, errors: [] });
+    const summary = createHarness();
+    const detail = createHarness();
+    t.after(summary.unmount);
+    t.after(detail.unmount);
+    summary.render(() => summary.exports.CodexSessionUsageSummary({ onOpenDetail() {} }));
+    detail.render(() => detail.exports.CodexSessionUsagePanel());
+    await settlePromises();
+
+    const metric = nodes(summary.flush()).find((node) =>
+      node.props?.className === 'codex-session-usage-summary__metric' &&
+      node.props.children[0].props.children === 'codex.sessionUsage.summary.cost',
+    );
+    const reference = nodes(detail.flush()).find((node) =>
+      node.type === 'div' &&
+      node.props.children?.[0]?.props?.children === 'codex.sessionUsage.analysis.referenceCost',
+    );
+    assert.equal(reference?.props.children[1].props.children, expected);
+    assert.equal(reference?.props.children[1].props.title, expectedTitle);
+    assert.equal(metric?.props.children[1].props.children, expected);
+    assert.equal(metric?.props.title, expectedTitle);
+  });
 }
 
 test('usage detail shows its cache and shares the list scan when opened during scanning', async () => {
@@ -147,6 +224,119 @@ test('changing the instance during a scan shows the new filter after completion'
   detail.unmount();
 });
 
+const previousMidnight = new Date(2026, 11, 9).getTime();
+const nextMidnight = new Date(2026, 11, 10).getTime();
+
+test('today in the usage summary follows local midnight and ignores the previous scan result', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: nextMidnight - 2_000 });
+  const oldScan = deferred<{ report: CodexSessionUsageReport; errors: string[] }>();
+  const newRead = deferred<CodexSessionUsageReport>();
+  const scans: (number | null | undefined)[] = [];
+  let scanSettled = false;
+  const summary = sessionUsageHarness(async (command, { query }) => {
+    if (command === 'codex_query_session_usage') {
+      if (query.fromTimestamp === previousMidnight / 1000) return usageReport(72);
+      return scanSettled ? usageReport(19) : newRead.promise;
+    }
+    assert.equal(command, 'codex_sync_session_usage');
+    scans.push(query.fromTimestamp);
+    return query.fromTimestamp === previousMidnight / 1000
+      ? oldScan.promise : { report: usageReport(19), errors: [] };
+  })(undefined, 'today');
+  t.after(summary.unmount);
+  summary.render(() => summary.exports.CodexSessionUsageSummary({ onOpenDetail() {} }));
+  await settlePromises();
+  assert.equal(summaryTokens(summary), '72');
+
+  t.mock.timers.tick(2_000);
+  assert.equal(summaryTokens(summary), '—');
+  newRead.resolve(usageReport(4));
+  await settlePromises();
+  assert.equal(summaryTokens(summary), '4');
+
+  scanSettled = true;
+  oldScan.resolve({ report: usageReport(99), errors: [] });
+  await settlePromises();
+  assert.equal(summaryTokens(summary), '19');
+
+  t.mock.timers.tick(60_000);
+  summary.window.dispatchEvent(new Event('focus'));
+  summary.flush();
+  await settlePromises();
+  assert.deepEqual(scans, [previousMidnight / 1000]);
+});
+
+test('usage details wait for the native window to return before refreshing the new day', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: nextMidnight - 2_000 });
+  const oldScan = deferred<{ report: CodexSessionUsageReport; errors: string[] }>();
+  const scans: (number | null | undefined)[] = [];
+  const detail = sessionUsageHarness(async (command, { query }) => {
+    const previousDay = query.fromTimestamp === previousMidnight / 1000;
+    if (command === 'codex_query_session_usage') return usageReport(previousDay ? 72 : 4);
+    assert.equal(command, 'codex_sync_session_usage');
+    scans.push(query.fromTimestamp);
+    return previousDay ? oldScan.promise : { report: usageReport(19), errors: [] };
+  })(undefined, 'today');
+  t.after(detail.unmount);
+  detail.render(() => detail.exports.CodexSessionUsagePanel());
+  const view = detailView(detail);
+  await settlePromises();
+  assert.equal(view.tokens(), 72);
+
+  // Windows can hide the native window while the WebView document still reports visible.
+  detail.setNativeVisible(false);
+  detail.flush();
+  t.mock.timers.tick(2_500);
+  detail.flush();
+  await settlePromises();
+  assert.equal(view.tokens(), 72);
+  assert.deepEqual(scans, [previousMidnight / 1000]);
+
+  detail.setNativeVisible(true);
+  detail.flush();
+  await settlePromises();
+  assert.equal(view.tokens(), 4);
+  assert.deepEqual(scans, [previousMidnight / 1000]);
+
+  oldScan.resolve({ report: usageReport(99), errors: [] });
+  await settlePromises();
+  detail.flush();
+  await settlePromises();
+  assert.equal(view.tokens(), 19);
+  assert.deepEqual(scans, [previousMidnight / 1000, nextMidnight / 1000]);
+
+  t.mock.timers.tick(60_000);
+  detail.window.dispatchEvent(new Event('focus'));
+  detail.flush();
+  await settlePromises();
+  assert.equal(scans.length, 2);
+});
+
+test('the all-time usage detail keeps its query when the local day changes', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: nextMidnight - 2_000 });
+  let reads = 0;
+  let scans = 0;
+  const detail = sessionUsageHarness(async (command, { query }) => {
+    assert.equal(query.fromTimestamp, null);
+    if (command === 'codex_query_session_usage') {
+      reads++;
+      return usageReport(72);
+    }
+    assert.equal(command, 'codex_sync_session_usage');
+    scans++;
+    return { report: usageReport(72), errors: [] };
+  })();
+  t.after(detail.unmount);
+  detail.render(() => detail.exports.CodexSessionUsagePanel());
+  await settlePromises();
+  assert.equal(detailView(detail).tokens(), 72);
+  t.mock.timers.tick(2_000);
+  detail.window.dispatchEvent(new Event('focus'));
+  detail.flush();
+  await settlePromises();
+  assert.deepEqual({ reads, scans }, { reads: 1, scans: 1 });
+});
+
 test('a failed scan releases refresh and keeps cached totals visible', async () => {
   let scans = 0;
   const detail = sessionUsageHarness(async (command) => {
@@ -183,6 +373,7 @@ test('official lifetime usage follows the chosen OAuth account and distinguishes
   const h = loadHookModule(new URL('./CodexSessionUsagePanel.tsx', import.meta.url), {
     '@tauri-apps/api/event': { listen: async () => () => {} },
     './CodexAccountPlanBadge': { CodexAccountPlanBadge: 'plan-badge' },
+    '../usage/UsageShareBar': { UsageShareBar: 'usage-share-bar', usageGrayscaleTone: () => 'gray' },
     './CodexSessionUsageRequests': {
       CodexSessionUsageRequests: 'usage-requests',
       usageProjectLabel: (path: string) => path.split('/').pop(),
@@ -284,6 +475,7 @@ test('request pages keep the cursor and show unknown prices without a zero charg
     instanceName: 'Fixture', sessionId: 'thread', sessionTitle: 'Conversation',
     projectPath: '/work/project', model: 'unpriced', inputTokens: 20,
     cachedInputTokens: 15, outputTokens: 4, estimatedCostUsd: null,
+    firstResponseMs: 520, tokensPerSecond: 64.5,
   };
   const next = { timestamp: row.timestamp, requestId: row.requestId };
   const reads: unknown[] = [];
@@ -310,6 +502,10 @@ test('request pages keep the cursor and show unknown prices without a zero charg
   const click = (label: string) => find((node) => node.type === 'button' && node.props.children === label).props.onClick();
   assert.equal(find((node) => node.type === 'td'
     && node.props.className === 'codex-session-usage__col-cost').props.children, '—');
+  assert.equal(find((node) => node.type === 'td'
+    && node.props.className === 'codex-session-usage__col-firstResponse').props.children, '520 ms');
+  assert.equal(find((node) => node.type === 'td'
+    && node.props.className === 'codex-session-usage__col-tps').props.children, '64.5 tok/s');
   find((node) => node.type === 'button' && node.props['aria-expanded'] === false).props.onClick();
   click('codex.sessionUsage.analysis.viewSession');
   assert.deepEqual(selected, ['thread']);
@@ -321,5 +517,39 @@ test('request pages keep the cursor and show unknown prices without a zero charg
   panel.flush();
   await settlePromises();
   assert.deepEqual(reads, [null, next, null]);
+  panel.unmount();
+});
+
+test('request pages wait while skipped and avoid duplicate fetches when revision is unchanged', async () => {
+  let fetches = 0;
+  let skipped = true;
+  let revision: string | null = null;
+  const panel = loadHookModule(new URL('./CodexSessionUsageRequests.tsx', import.meta.url), {
+    'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
+    '../../utils/codexSessionUsageFormat': usageFormat,
+    '../../services/codexInstanceService': {
+      querySessionUsageRequests: async () => {
+        fetches += 1;
+        return { rows: [], nextCursor: null };
+      },
+    },
+  });
+  const query = { projectKey: '/work/project' };
+  panel.render(() => panel.exports.CodexSessionUsageRequests({
+    query, revision, skip: skipped, lang: 'en', onSelectSession() {},
+  }));
+  await settlePromises();
+  assert.equal(fetches, 0);
+
+  skipped = false;
+  revision = '10:10:100';
+  panel.flush();
+  await settlePromises();
+  assert.equal(fetches, 1);
+
+  // Re-render with identical revision string should not re-fetch.
+  panel.flush();
+  await settlePromises();
+  assert.equal(fetches, 1);
   panel.unmount();
 });

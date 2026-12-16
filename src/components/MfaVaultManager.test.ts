@@ -64,7 +64,19 @@ function setup(options: {
   const writes: Array<{ path: string; contents: string }> = [];
   const qrExports: MfaRecord[][] = [];
   let nextId = 0;
+  const saveDialog = async () => options.savePath ?? null;
+  const exportService = loadHookModule(new URL('../services/mfaExport.ts', import.meta.url), {
+    '@tauri-apps/plugin-dialog': { save: saveDialog },
+    '@tauri-apps/api/core': {
+      isTauri: () => true,
+      invoke: async (command: string, args: { path: string; content: string }) => {
+        assert.equal(command, 'save_text_file');
+        writes.push({ path: args.path, contents: args.content });
+      },
+    },
+  });
   const h = loadHookModule(new URL('./MfaVaultManager.tsx', import.meta.url), {
+    '../services/mfaExport': exportService.exports,
     '@tauri-apps/api/core': { isTauri: () => true },
     'react-i18next': { useTranslation: () => ({
       t: (key: string, defaultOrOptions?: unknown, translateOptions?: { count?: number }) => {
@@ -80,11 +92,9 @@ function setup(options: {
         return options.confirm ? options.confirm() : true;
       },
       open: async () => options.importData === undefined ? null : 'backup.json',
-      save: async () => options.savePath ?? null,
     },
     '@tauri-apps/plugin-fs': {
       readTextFile: async () => options.importData ?? '',
-      writeTextFile: async (path: string, contents: string) => { writes.push({ path, contents }); },
     },
     '../utils/mfaMigrationQr': {
       buildMfaMigrationQrPages: (records: readonly MfaRecord[]) => {

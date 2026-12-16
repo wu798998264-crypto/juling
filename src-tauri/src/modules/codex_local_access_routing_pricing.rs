@@ -162,6 +162,14 @@ fn resolve_subscription_expiry_ms(account: &CodexAccount) -> Option<i64> {
 }
 
 fn resolve_five_hour_reset_at(account: &CodexAccount, now: i64) -> Option<i64> {
+    resolve_quota_reset_at(account, now, 300)
+}
+
+fn resolve_weekly_reset_at(account: &CodexAccount, now: i64) -> Option<i64> {
+    resolve_quota_reset_at(account, now, 7 * 24 * 60)
+}
+
+fn resolve_quota_reset_at(account: &CodexAccount, now: i64, window: i64) -> Option<i64> {
     let quota = account.quota.as_ref()?;
     [
         (
@@ -176,7 +184,7 @@ fn resolve_five_hour_reset_at(account: &CodexAccount, now: i64) -> Option<i64> {
         ),
     ]
     .into_iter()
-    .filter(|(present, minutes, _)| *present != Some(false) && *minutes == Some(300))
+    .filter(|(present, minutes, _)| *present != Some(false) && minutes.is_some_and(|value| i64::from(value) == window))
     .filter_map(|(_, _, reset)| reset.filter(|reset| *reset > now))
     .min()
 }
@@ -193,6 +201,7 @@ fn build_routing_candidates(ordered_account_ids: &[String]) -> Vec<RoutingCandid
                 plan_rank: account.as_ref().and_then(resolve_plan_rank),
                 remaining_quota: account.as_ref().and_then(resolve_remaining_quota),
                 subscription_expiry_ms: account.as_ref().and_then(resolve_subscription_expiry_ms),
+                weekly_reset_at: account.as_ref().and_then(|account| resolve_weekly_reset_at(account, now)),
                 five_hour_reset_at: account
                     .as_ref()
                     .and_then(|account| resolve_five_hour_reset_at(account, now)),
@@ -253,6 +262,11 @@ fn compare_routing_candidates(
         }
         CodexLocalAccessRoutingStrategy::ExpirySoonFirst => {
             compare_option_i64_asc(left.subscription_expiry_ms, right.subscription_expiry_ms)
+                .then_with(|| compare_option_desc(left.plan_rank, right.plan_rank))
+                .then_with(|| compare_option_desc(left.remaining_quota, right.remaining_quota))
+        }
+        CodexLocalAccessRoutingStrategy::WeeklyResetSoonFirst => {
+            compare_option_i64_asc(left.weekly_reset_at, right.weekly_reset_at)
                 .then_with(|| compare_option_desc(left.plan_rank, right.plan_rank))
                 .then_with(|| compare_option_desc(left.remaining_quota, right.remaining_quota))
         }
@@ -1618,10 +1632,38 @@ fn compute_effective_unit_prices_at(
 fn default_model_pricing_presets() -> Vec<CodexLocalAccessModelPricing> {
     let timestamp_ms = now_ms();
     let book = crate::modules::codex_model_catalog::prices();
-    book.models.iter().flat_map(|entry| {
+    let mut official_models = book.models.iter().collect::<Vec<_>>();
+    official_models.sort_by_key(|entry| {
+        crate::modules::codex_model_catalog::recommended_model_rank(&entry.id).unwrap_or(usize::MAX)
+    });
+    official_models.into_iter().flat_map(|entry| {
         std::iter::once(&entry.id).chain(&entry.aliases)
             .map(move |id| openai_model_pricing(entry, id, timestamp_ms))
     }).chain(LOCAL_ONLY_MODEL_PRICES.iter().map(price_book_entry_to_model_pricing)).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn pricing_presets_follow_the_recommended_codex_model_order() {
+    let presets = default_model_pricing_presets();
+    let ids = presets.iter().map(|entry| entry.model_id.as_str()).collect::<Vec<_>>();
+    assert_eq!(&ids[..9], &[
+        "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
+        "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-luna",
+    ]);
+    assert!(ids.windows(2).any(|ids| ids == ["gpt-5.6-sol", "gpt-5.6"]));
+    assert_eq!(&ids[ids.len() - 2..], &["codex-auto-review", "grok-4.7"]);
+    let astra = &presets[0];
+    assert_eq!(astra.long_context_threshold_tokens, Some(272_000));
+    assert_eq!(astra.input_usd_per_million, 8.0);
+    assert_eq!(astra.cached_input_usd_per_million, Some(0.4));
+    assert_eq!(astra.output_usd_per_million, 40.0);
+    assert_eq!(astra.standard_long_input_usd_per_million, Some(16.0));
+    assert_eq!(astra.standard_long_cached_input_usd_per_million, Some(0.8));
+    assert_eq!(astra.standard_long_output_usd_per_million, Some(60.0));
+    assert_eq!(astra.priority_input_usd_per_million, Some(16.0));
+    assert_eq!(astra.priority_cached_input_usd_per_million, Some(0.8));
+    assert_eq!(astra.priority_output_usd_per_million, Some(80.0));
 }
 
 fn openai_model_pricing(price: &crate::modules::codex_model_prices::ModelPrice, id: &str, timestamp_ms: i64) -> CodexLocalAccessModelPricing {

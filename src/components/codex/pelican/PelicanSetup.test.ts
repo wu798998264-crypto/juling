@@ -17,6 +17,7 @@ test('account setup shows and filters workspace credentials sharing one email', 
   const state = { sourceMode: 'accounts', selectedAccountIds: ['two'], starting: false,
     draft: { model: 'selected-model', prompt: PELICAN_BENCHMARKS.simple1, effort: 'high', concurrency: 1 } };
   const h = loadHookModule(new URL('./PelicanSetup.tsx', import.meta.url), {
+    '../../../hooks/useDurableUiSetting': { useDurableUiSetting: () => null },
     'react-i18next': { useTranslation: () => ({ t }) },
     './PelicanProviderSetup': { PelicanProviderSetup: 'provider-setup' },
     './PelicanAccountSummary': { PelicanAccountSummary: 'account-summary' },
@@ -51,7 +52,8 @@ test('both account and provider entries submit built-in prompts without referenc
       };
       const store = Object.assign((select: any) => select(state), { getState: () => state });
       const h = loadHookModule(new URL('./PelicanSetup.tsx', import.meta.url), {
-        'react-i18next': { useTranslation: () => ({ t }) },
+        '../../../hooks/useDurableUiSetting': { useDurableUiSetting: () => null },
+    'react-i18next': { useTranslation: () => ({ t }) },
         './PelicanProviderSetup': { PelicanProviderSetup: 'provider-setup' },
         './PelicanAccountSummary': { PelicanAccountSummary: 'account-summary' },
         '../../../stores/useCodexPelicanStore': { useCodexPelicanStore: store },
@@ -103,6 +105,7 @@ test('a restored retired prompt keeps its exact text and a labeled selection wit
     draft: { prompt, model: 'test', effort: 'high', concurrency: 1 }, updateDraft() {},
   };
   const h = loadHookModule(new URL('./PelicanSetup.tsx', import.meta.url), {
+    '../../../hooks/useDurableUiSetting': { useDurableUiSetting: () => null },
     'react-i18next': { useTranslation: () => ({ t }) },
     './PelicanProviderSetup': { PelicanProviderSetup: 'provider-setup' },
     './PelicanAccountSummary': { PelicanAccountSummary: 'account-summary' },

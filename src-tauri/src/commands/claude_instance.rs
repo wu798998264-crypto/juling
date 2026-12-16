@@ -72,44 +72,16 @@ fn is_profile_initialized(user_data_dir: &str) -> bool {
     modules::claude_instance::is_profile_initialized(Path::new(user_data_dir))
 }
 
-fn inject_bound_account_for_instance_start(
-    user_data_dir: &str,
-    bind_account_id: Option<&str>,
-    backup_existing: bool,
-) -> Result<(), String> {
-    let bind_id = bind_account_id
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-    let Some(bind_id) = bind_id else {
-        return Ok(());
+fn bound_desktop_gateway(bind_account_id: Option<&str>) -> Result<Option<String>, String> {
+    let Some(id) = bind_account_id.map(str::trim).filter(|id| !id.is_empty()) else {
+        return Ok(None);
     };
-
-    let account = modules::claude_account::load_account(bind_id)
-        .ok_or_else(|| format!("绑定账号不存在: {}", bind_id))?;
-
-    match account.auth_mode {
-        ClaudeAuthMode::DesktopOAuth => {
-            modules::claude_account::restore_desktop_account_to_profile(
-                bind_id,
-                Path::new(user_data_dir),
-                backup_existing,
-            )
-        }
-        ClaudeAuthMode::DesktopGateway => {
-            modules::claude_account::restore_desktop_gateway_account_to_profile(
-                bind_id,
-                Path::new(user_data_dir),
-                backup_existing,
-            )
-        }
-        ClaudeAuthMode::ApiKey => Err(
-            "Claude API Key 账号不能写入 Claude 登录态，请选择 Claude 登录账号或取消绑定。"
-                .to_string(),
-        ),
-        _ => {
-            Err("旧 OAuth 账号已不再支持用于 Claude 实例，请重新添加 Claude 登录账号。".to_string())
-        }
+    let account = modules::claude_account::load_account(id)
+        .ok_or_else(|| format!("绑定账号不存在: {id}"))?;
+    if account.auth_mode != ClaudeAuthMode::DesktopGateway {
+        return Err(modules::official_client_login::message("Claude Desktop"));
     }
+    Ok(Some(id.to_string()))
 }
 
 fn inject_bound_account_for_cli_instance_start(
@@ -135,14 +107,6 @@ fn inject_bound_account_for_cli_instance_start(
         );
     }
 
-    let effective_config_dir = match config_dir {
-        Some(path) => path.to_path_buf(),
-        None => modules::claude_account::get_default_claude_code_config_dir()?,
-    };
-    let _ = modules::claude_account::sync_cli_account_from_config_dir_if_same(
-        bind_id,
-        &effective_config_dir,
-    )?;
     modules::claude_account::inject_to_claude_config(bind_id, config_dir)?;
     crate::modules::provider_current_state::set_current_account_id(
         "claude_code_account",
@@ -458,6 +422,7 @@ fn start_claude_instance_impl(instance_id: String) -> Result<ClaudeInstanceProfi
             return Ok(default_instance_view(&default_dir, &updated, false, None));
         }
 
+        let gateway = bound_desktop_gateway(default_settings.bind_account_id.as_deref())?;
         modules::claude_instance::ensure_claude_launch_path_configured()?;
 
         if let Some(pid) =
@@ -468,11 +433,9 @@ fn start_claude_instance_impl(instance_id: String) -> Result<ClaudeInstanceProfi
         }
 
         modules::claude_instance::close_claude(&[default_dir_str.clone()], 20)?;
-        inject_bound_account_for_instance_start(
-            &default_dir_str,
-            default_settings.bind_account_id.as_deref(),
-            true,
-        )?;
+        if let Some(id) = gateway {
+            modules::claude_account::restore_desktop_gateway_account_to_profile(&id, &default_dir, true)?;
+        }
 
         let extra_args = modules::process::parse_extra_args(&default_settings.extra_args);
         let pid = modules::claude_instance::start_claude_default_with_args_with_new_window(
@@ -510,6 +473,7 @@ fn start_claude_instance_impl(instance_id: String) -> Result<ClaudeInstanceProfi
         ));
     }
 
+    let gateway = bound_desktop_gateway(instance.bind_account_id.as_deref())?;
     modules::claude_instance::ensure_claude_multi_instance_launch_path_configured()?;
 
     if let Some(pid) = modules::claude_instance::resolve_claude_pid(
@@ -521,11 +485,9 @@ fn start_claude_instance_impl(instance_id: String) -> Result<ClaudeInstanceProfi
     }
 
     modules::claude_instance::close_claude(&[instance.user_data_dir.clone()], 20)?;
-    inject_bound_account_for_instance_start(
-        &instance.user_data_dir,
-        instance.bind_account_id.as_deref(),
-        false,
-    )?;
+    if let Some(id) = gateway {
+        modules::claude_account::restore_desktop_gateway_account_to_profile(&id, Path::new(&instance.user_data_dir), false)?;
+    }
 
     let extra_args = modules::process::parse_extra_args(&instance.extra_args);
     let pid = modules::claude_instance::start_claude_with_args_with_new_window(

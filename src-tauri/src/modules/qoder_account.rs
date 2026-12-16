@@ -1087,48 +1087,10 @@ pub fn import_from_local() -> Result<Option<QoderAccount>, String> {
 }
 
 pub(crate) fn reconcile_current_account() -> Result<Option<String>, String> {
-    let root = crate::modules::qoder_instance::get_default_qoder_user_data_dir()?;
-    let database = root.join("User/globalStorage/state.vscdb");
-    let stamp = |path: &Path| {
-        std::fs::metadata(path)
-            .ok()
-            .and_then(|meta| Some((meta.len(), meta.modified().ok()?)))
-    };
-    let wal = database.with_extension("vscdb-wal");
-    let before = (stamp(&database), stamp(&wal));
-    let snapshot = before.0.map(|_| read_local_session(&root));
     let index = load_account_index_checked()?;
-    let previous = crate::modules::provider_current_state::resolve_existing_current_account_id(
-        "qoder",
-        index.accounts.iter().map(|account| account.id.as_str()),
-    );
-    let Some(snapshot) = snapshot else {
-        return Ok(previous);
-    };
-    let snapshot = match snapshot {
-        Ok(snapshot) => snapshot,
-        Err(error) => {
-            logger::log_warn(&format!("[Qoder Account] 无法读取当前会话: {error}"));
-            return Ok(previous);
-        }
-    };
-    let current = snapshot
-        .as_ref()
-        .and_then(|snapshot| lookup_snapshot(snapshot, &index))
-        .map(|account| account.id);
-    let Ok(_lifecycle) = crate::modules::qoder_instance::QODER_LIFECYCLE.try_lock() else {
-        return Ok(previous);
-    };
-    if before != (stamp(&database), stamp(&wal)) {
-        return Ok(previous);
-    }
-    if previous != current {
-        crate::modules::provider_current_state::set_current_account_id(
-            "qoder",
-            current.as_deref(),
-        )?;
-    }
-    Ok(current)
+    Ok(crate::modules::provider_current_state::resolve_existing_current_account_id(
+        "qoder", index.accounts.iter().map(|account| account.id.as_str()),
+    ))
 }
 
 pub(crate) fn local_identity_key() -> Option<String> {

@@ -2098,6 +2098,15 @@ fn write_local_access_profile_client_models(
     if !crate::modules::codex_model_catalog_capabilities::uses_dynamic_api_service_catalog(&doc)
         && doc.get("model_catalog_json").and_then(|item| item.as_str()) != Some(catalog_file)
     {
+        // A legacy provider catalog pinned its own route as the top-level model.
+        // Only retire that pin when migrating a file managed by this profile.
+        if doc.get("model_catalog_json").and_then(|v| v.as_str()).is_some_and(|reference| {
+            codex_account::catalog_ref_targets_profile_file(
+                reference, profile_dir, CODEX_LEGACY_PROVIDER_MODEL_CATALOG_FILE,
+            )
+        }) {
+            doc.remove("model");
+        }
         doc["model_catalog_json"] = value(catalog_file);
         let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
         crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)?;
@@ -2243,10 +2252,7 @@ async fn write_local_access_profile_credentials(
         return Err("API Key 账号绑定的 OAuth 账号不匹配".to_string());
     }
     if let Some(bound_id) = bound_oauth_account_id.as_deref() {
-        let _ = validate_local_access_bound_oauth_account(bound_id)?;
-        if prepared_oauth.is_none() {
-            codex_account::ensure_managed_account_fresh(bound_id).await?;
-        }
+        validate_local_access_bound_oauth_account(bound_id)?;
     }
     let runtime_api_key = api_key
         .map(str::trim)
@@ -2257,7 +2263,9 @@ async fn write_local_access_profile_credentials(
     let mut runtime_account = build_runtime_account(
         build_collection_base_url(collection),
         runtime_api_key.clone(),
-        bound_oauth_account_id,
+        // The server owns any bound account. Its OAuth grant is never part
+        // of the desktop provider projection.
+        None,
         supports_websockets,
     );
     if let Some(name) = provider_name.map(str::trim).filter(|name| !name.is_empty()) {
@@ -2278,15 +2286,9 @@ async fn write_local_access_profile_credentials(
                 .map(str::to_owned);
         }
     }
-    if let Some(oauth) = prepared_oauth {
-        codex_account::write_api_key_account_bundle_with_oauth_to_dir(
-            profile_dir,
-            &runtime_account,
-            oauth,
-        )?;
-    } else {
-        codex_account::write_account_bundle_to_dir(profile_dir, &runtime_account)?;
-    }
+    // The loopback provider carries its own bearer in config.toml. Desktop
+    // credentials remain entirely under the client's control.
+    codex_account::refresh_api_key_provider_projection_in_dir(profile_dir, &runtime_account)?;
     write_local_access_profile_transport_config(
         profile_dir,
         collection,

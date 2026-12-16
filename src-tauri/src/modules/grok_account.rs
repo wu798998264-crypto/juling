@@ -2001,14 +2001,6 @@ fn collect_live_credential_candidates(account: &GrokAccount) -> Vec<LiveCredenti
             candidates.push(candidate);
         }
     }
-    if let Ok(official) = default_grok_home() {
-        let path = official.join(AUTH_FILE);
-        if let Some(candidate) =
-            live_candidate_from_auth_path(&path, account, GrokCredSource::OfficialHome)
-        {
-            candidates.push(candidate);
-        }
-    }
     candidates
 }
 

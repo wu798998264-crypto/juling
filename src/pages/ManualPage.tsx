@@ -1,3 +1,4 @@
+import { AccountGuidePreferences } from '../components/account-guide/AccountGuide';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -393,6 +394,7 @@ export function ManualPage({ onNavigate, onOpenPlatformLayout }: ManualPageProps
         </div>
       </div>
 
+      <AccountGuidePreferences onNavigate={onNavigate} />
       <section className="manual-toolbar">
         <div className="manual-search">
           <Search size={16} className="manual-search-icon" />

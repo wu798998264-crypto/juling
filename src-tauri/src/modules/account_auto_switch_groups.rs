@@ -17,11 +17,31 @@ impl AutoSwitchGroups {
     ) -> Self {
         if scope == AUTO_SWITCH_SCOPE_ANY_GROUP {
             if let Some(groups) = account.quota.as_ref().and_then(fresh_quota_summary_groups) {
-                return Self::Summary(groups.to_vec());
+                return Self::Summary(QuotaSummaryGroup::without_retired_argon(groups.to_vec()));
             }
         }
         let reported = collect_group_quotas(account, &legacy_groups);
         Self::Legacy(reported_auto_switch_groups(scope, legacy_groups, &reported))
+    }
+
+    pub(super) fn weekly_reset(&self, account: &Account, now: i64) -> Option<i64> {
+        let quota = account.quota.as_ref().filter(|q| !q.quota_summary_stale)?;
+        let time = |s: &str| chrono::DateTime::parse_from_rfc3339(s).ok()
+            .map(|date| date.timestamp()).filter(|at| *at > now);
+        if let Some(reported) = fresh_quota_summary_groups(quota) {
+            return reported.iter().filter(|group| match self {
+                Self::Summary(groups) => groups.iter().any(|g| g.id == group.id),
+                Self::Legacy(groups) => groups.iter().any(|g| Some(g.summary_family) == group.windows.iter().find_map(|window| summary_bucket_family(&window.id))),
+            }).flat_map(|group| &group.windows).filter(|w| w.period == "weekly")
+                .filter_map(|w| time(&w.reset_time)).min();
+        }
+        quota.models.iter().filter(|m| m.name.ends_with("weekly")).filter(|m| {
+            let family = summary_bucket_family(&m.name);
+            family.is_some() && match self {
+                Self::Legacy(groups) => groups.iter().any(|g| Some(g.summary_family) == family),
+                Self::Summary(groups) => groups.iter().any(|g| g.windows.iter().find_map(|window| summary_bucket_family(&window.id)) == family),
+            }
+        }).filter_map(|m| time(&m.reset_time)).min()
     }
 
     pub(super) fn len(&self) -> usize {
@@ -161,6 +181,23 @@ mod tests {
     }
 
     #[test]
+    fn weekly_preference_ignores_expired_and_other_windows() {
+        let mut acc = account("one", json!([{"displayName":"Gemini Models","buckets":[
+            {"bucketId":"gemini-5h","window":"5h","remainingFraction":0.6},
+            {"bucketId":"gemini-weekly","window":"weekly","remainingFraction":0.7}
+        ]}]));
+        let groups = AutoSwitchGroups::resolve(AUTO_SWITCH_SCOPE_ANY_GROUP, default_auto_switch_groups(), &acc);
+        let summary = &mut acc.quota.as_mut().unwrap().quota_summary_groups.as_mut().unwrap()[0];
+        for w in &mut summary.windows {
+            w.reset_time = if w.period == "weekly" { "2026-01-01T00:00:00Z" } else { "2025-01-01T00:00:00Z" }.into();
+        }
+        assert_eq!(groups.weekly_reset(&acc, 1), Some(1767225600));
+        assert_eq!(groups.weekly_reset(&acc, 1767225600), None);
+        acc.quota.as_mut().unwrap().quota_summary_stale = true;
+        assert_eq!(groups.weekly_reset(&acc, 1), None);
+    }
+
+    #[test]
     fn shared_gemini_window_replaces_local_model_groups_after_refresh() {
         let mut current = account(
             "current",
@@ -195,7 +232,7 @@ mod tests {
 
         let selected = default_auto_switch_groups()
             .into_iter()
-            .filter(|group| group.id == "g4_argon")
+            .filter(|group| group.id == "g4_carbon")
             .collect();
         let selected =
             AutoSwitchGroups::resolve(AUTO_SWITCH_SCOPE_SELECTED_GROUPS, selected, &current);
@@ -234,8 +271,8 @@ mod tests {
                 {"displayName":"Gemini Models","buckets":[
                     {"bucketId":"gemini-weekly","remainingFraction":0.8}
                 ]},
-                {"displayName":"Gemini 4 Argon","buckets":[
-                    {"bucketId":"gemini-argon-wtu-weekly","remainingFraction":0.04}
+                {"displayName":"Gemini 4 Carbon","buckets":[
+                    {"bucketId":"gemini-carbon-wtu-weekly","remainingFraction":0.04}
                 ]},
                 {"displayName":"New group","buckets":[
                     {"bucketId":"new-group-short","window":"5h","remainingFraction":0.09}
@@ -267,7 +304,7 @@ mod tests {
                 .iter()
                 .map(|group| group.group_name.as_str())
                 .collect::<Vec<_>>(),
-            ["Gemini 4 Argon", "New group"]
+            ["Gemini 4 Carbon", "New group"]
         );
         let mut next = current.clone();
         next.id = "next".into();
@@ -296,5 +333,69 @@ mod tests {
         assert!(!can_be_auto_switch_candidate(
             &next, "current", 0, &groups, false, 0, windows
         ));
+    }
+
+    #[test]
+    fn retired_argon_bucket_does_not_resurrect_an_independent_group() {
+        let current = account(
+            "current",
+            json!([
+                {"displayName":"Gemini Models","buckets":[
+                    {"bucketId":"gemini-5h","window":"5h","remainingFraction":0.71},
+                    {"bucketId":"gemini-weekly","window":"weekly","remainingFraction":0.83}
+                ]},
+                {"displayName":"Gemini 4 Argon","buckets":[
+                    {"bucketId":"gemini-argon-wtu-weekly","window":"weekly","remainingFraction":0.0}
+                ]}
+            ]),
+        );
+        let groups = AutoSwitchGroups::resolve(
+            AUTO_SWITCH_SCOPE_ANY_GROUP,
+            default_auto_switch_groups(),
+            &current,
+        );
+        let (ids, _) = groups.labels();
+        assert_eq!(ids, ["gemini"]);
+    }
+
+    #[test]
+    fn persisted_argon_group_is_filtered_from_auto_switch() {
+        let mut account = Account::new(
+            "current".into(),
+            "fixture@example.test".into(),
+            TokenData::new("access".into(), "refresh".into(), 3600, None, None, None),
+        );
+        let mut quota = QuotaData::new();
+        quota.quota_summary_groups = Some(serde_json::from_value(json!([
+            {"id":"argon","name":"Gemini 4 Argon","models":["Gemini 4 Argon"],
+             "windows":[{"id":"gemini-argon-wtu-weekly","period":"weekly","percentage":0}]},
+            {"id":"gemini","name":"Gemini Models","models":["Gemini 4 Neon","Gemini 4 Carbon"],
+             "windows":[{"id":"gemini-5h","period":"5h","percentage":71},
+                        {"id":"gemini-weekly","period":"weekly","percentage":83}]}
+        ])).unwrap());
+        account.quota = Some(quota);
+
+        let groups = AutoSwitchGroups::resolve(
+            AUTO_SWITCH_SCOPE_ANY_GROUP,
+            default_auto_switch_groups(),
+            &account,
+        );
+        let (ids, _) = groups.labels();
+        assert_eq!(ids, ["gemini"]);
+        let quotas = groups.collect_quotas(&account);
+        assert_eq!(quotas.len(), 1);
+        assert_eq!(quotas[0].id, "gemini");
+        assert_eq!(quotas[0].percentage, 71);
+        // The stale zeroed Argon bucket must not trigger a switch.
+        assert!(evaluate_auto_switch_trigger(
+            &account,
+            0,
+            AUTO_SWITCH_SCOPE_ANY_GROUP,
+            &groups,
+            false,
+            0,
+            None,
+        )
+        .is_none());
     }
 }

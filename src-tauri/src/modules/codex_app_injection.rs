@@ -72,7 +72,6 @@ use futures_util::{SinkExt, StreamExt};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::net::{IpAddr, TcpListener};
@@ -719,17 +718,7 @@ fn read_profile_gateway_config(profile_dir: &Path) -> Option<ProfileGatewayConfi
         .or_else(|| provider.get("api_key").and_then(|item| item.as_str()))
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .map(str::to_string)
-        .or_else(|| {
-            let auth = fs::read_to_string(profile_dir.join("auth.json")).ok()?;
-            let value = serde_json::from_str::<Value>(&auth).ok()?;
-            value
-                .get("OPENAI_API_KEY")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .map(str::to_string)
-        })?;
+        .map(str::to_string)?;
     let provider_name = provider
         .get("name")
         .and_then(|item| item.as_str())
@@ -2262,7 +2251,7 @@ fn app_server_socket_endpoints(_pid: u32) -> Vec<String> {
 
 fn app_server_auth_file_snapshot(profile_dir: &Path) -> String {
     let auth_path = profile_dir.join("auth.json");
-    let Ok(bytes) = fs::read(&auth_path) else {
+    let Ok(metadata) = fs::metadata(&auth_path) else {
         return "exists=false".to_string();
     };
     let modified = fs::metadata(&auth_path)
@@ -2271,13 +2260,7 @@ fn app_server_auth_file_snapshot(profile_dir: &Path) -> String {
         .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
         .map(|duration| duration.as_secs())
         .unwrap_or(0);
-    let digest = Sha256::digest(&bytes);
-    format!(
-        "exists=true,size={},mtime={},sha256={:x}",
-        bytes.len(),
-        modified,
-        digest
-    )
+    format!("exists=true,size={},mtime={}", metadata.len(), modified)
 }
 
 fn collect_app_server_diagnostic_observation(profile_dir: &Path) -> AppServerDiagnosticObservation {

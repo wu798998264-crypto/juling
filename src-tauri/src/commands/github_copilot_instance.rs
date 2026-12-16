@@ -16,43 +16,6 @@ fn is_profile_initialized(user_data_dir: &str) -> bool {
     }
 }
 
-pub(super) fn inject_bound_account_for_instance_start(
-    user_data_dir: &str,
-    bind_account_id: Option<&str>,
-) -> Result<(), String> {
-    let bind_id = bind_account_id
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-    let Some(bind_id) = bind_id else {
-        return Ok(());
-    };
-
-    let account = modules::github_copilot_account::load_account(bind_id)
-        .ok_or_else(|| format!("绑定账号不存在: {}", bind_id))?;
-    modules::logger::log_info(&format!(
-        "实例启动检测到绑定账号，准备注入: bind_account_id={}, login={}, user_data_dir={}",
-        bind_id, account.github_login, user_data_dir
-    ));
-
-    modules::logger::log_info("正在向实例目录注入 GitHub Copilot Token...");
-    let github_id = account.github_id.to_string();
-    modules::vscode_inject::inject_copilot_token_for_user_data_dir(
-        user_data_dir,
-        &account.github_login,
-        &account.github_access_token,
-        Some(&github_id),
-    )
-    .map_err(|e| {
-        modules::logger::log_error(&format!("实例绑定账号注入失败: {}", e));
-        format!("按绑定账号注入实例失败（{}）: {}", account.github_login, e)
-    })?;
-
-    modules::logger::log_info(&format!("实例绑定账号注入完成: {}", account.github_login));
-
-    modules::github_copilot_account::touch_last_used(bind_id)?;
-    Ok(())
-}
-
 #[tauri::command]
 pub async fn github_copilot_get_instance_defaults(
 ) -> Result<modules::instance::InstanceDefaults, String> {
@@ -234,14 +197,11 @@ pub async fn github_copilot_start_instance(
         let default_dir = modules::github_copilot_instance::get_default_vscode_user_data_dir()?;
         let default_dir_str = default_dir.to_string_lossy().to_string();
         let default_settings = modules::github_copilot_instance::load_default_settings()?;
+        crate::modules::official_client_login::check_binding("VS Code（GitHub Copilot）", default_settings.bind_account_id.as_deref())?;
         modules::process::close_vscode(std::slice::from_ref(&default_dir_str), 20)?;
         if default_settings.last_pid.is_some() {
             let _ = modules::github_copilot_instance::update_default_pid(None)?;
         }
-        inject_bound_account_for_instance_start(
-            &default_dir_str,
-            default_settings.bind_account_id.as_deref(),
-        )?;
         let extra_args = modules::process::parse_extra_args(&default_settings.extra_args);
         let pid = modules::process::start_vscode_default_with_args(&extra_args)?;
         modules::logger::log_info(&format!("GitHub Copilot 默认实例已启动: pid={}", pid));
@@ -270,16 +230,13 @@ pub async fn github_copilot_start_instance(
         .into_iter()
         .find(|item| item.id == instance_id)
         .ok_or("实例不存在")?;
+    crate::modules::official_client_login::check_binding("VS Code（GitHub Copilot）", instance.bind_account_id.as_deref())?;
 
     modules::process::close_vscode(std::slice::from_ref(&instance.user_data_dir), 20)?;
     if instance.last_pid.is_some() {
         let _ = modules::github_copilot_instance::update_instance_pid(&instance.id, None)?;
     }
 
-    inject_bound_account_for_instance_start(
-        &instance.user_data_dir,
-        instance.bind_account_id.as_deref(),
-    )?;
     let extra_args = modules::process::parse_extra_args(&instance.extra_args);
     let pid = modules::process::start_vscode_with_args(&instance.user_data_dir, &extra_args)?;
     modules::logger::log_info(&format!(

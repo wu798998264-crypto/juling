@@ -206,7 +206,9 @@ fn parse_release_history_markdown(markdown: &str, limit: usize) -> Vec<ReleaseHi
                 fixed: Vec::new(),
                 removed: Vec::new(),
             });
-            current_section = ReleaseHistorySection::Unknown;
+            // Some bundled releases list their highlights directly below
+            // the version. Explicit subsection headings still take precedence.
+            current_section = ReleaseHistorySection::Highlights;
             continue;
         }
 

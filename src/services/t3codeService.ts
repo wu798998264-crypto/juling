@@ -28,9 +28,6 @@ export async function importT3codeFromFile(path: string): Promise<T3CodeAccount[
   return await invoke('import_t3code_from_file', { path });
 }
 
-export async function importT3codeFromLocal(): Promise<T3CodeAccount[]> {
-  return await invoke('import_t3code_from_local');
-}
 
 export async function importT3codeToken(
   token: string,
@@ -180,4 +177,30 @@ export function updateT3codeNativeSettings(
   value: string | null | { instanceId: string; model: string; effort?: string },
 ): Promise<T3CodeNativeSettings> {
   return invoke('update_t3code_native_settings', { field, value });
+}
+
+export interface T3codePrivacyOption {
+  enabled: boolean;
+  selected: boolean;
+  blockedBy: string | null;
+}
+
+export interface T3codePrivacySettings {
+  doNotTrack: boolean;
+  analytics: T3codePrivacyOption;
+  tracing: T3codePrivacyOption;
+  agentActivity: boolean;
+  restartRequired: boolean;
+  privacyModeSaved: boolean;
+  allEnabledSaved: boolean;
+}
+
+export type T3codePrivacyPatch = Partial<Record<'doNotTrack' | 'analytics' | 'tracing' | 'agentActivity', boolean>>;
+
+export function getT3codePrivacySettings(): Promise<T3codePrivacySettings> {
+  return invoke('get_t3code_privacy_settings');
+}
+
+export function updateT3codePrivacySettings(patch: T3codePrivacyPatch): Promise<T3codePrivacySettings> {
+  return invoke('update_t3code_privacy_settings', { patch });
 }

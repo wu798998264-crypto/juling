@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
 import { useState, useMemo, useCallback, Fragment } from 'react';
 import {
@@ -118,7 +119,6 @@ export function GitHubCopilotAccountsPage() {
     },
     dataService: {
       importFromJson: githubCopilotService.importGitHubCopilotFromJson,
-      importFromLocal: githubCopilotService.importGitHubCopilotFromLocal,
       addWithToken: githubCopilotService.addGitHubCopilotAccountWithToken,
       exportAccounts: githubCopilotService.exportGitHubCopilotAccounts,
       injectToVSCode: githubCopilotService.injectGitHubCopilotToVSCode,
@@ -147,7 +147,7 @@ export function GitHubCopilotAccountsPage() {
     canOpenExportSavedDirectory, openExportSavedDirectory, copyExportSavedPath, exportPathCopied,
     showAddModal, addTab, addStatus, addMessage, tokenInput, setTokenInput,
     importing, openAddModal, closeAddModal,
-    handleTokenImport, handleImportJsonFile, handleImportFromLocal, handlePickImportFile, importFileInputRef,
+    handleTokenImport, handleImportJsonFile, handlePickImportFile, importFileInputRef,
     oauthUrl, oauthUrlCopied, oauthUserCode, oauthUserCodeCopied, oauthMeta,
     oauthPrepareError, oauthCompleteError, oauthPolling, oauthTimedOut,
     handleCopyOauthUrl, handleCopyOauthUserCode, handleRetryOauth, handleOpenOauthUrl,
@@ -531,7 +531,7 @@ export function GitHubCopilotAccountsPage() {
             <div className="card-actions">
               <button
                 className="card-action-btn success"
-                onClick={() => handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={t('githubCopilot.injectToVSCode', 'Switch to VS Code')}
               >
@@ -697,7 +697,7 @@ export function GitHubCopilotAccountsPage() {
             <div className="action-buttons">
               <button
                 className="action-btn success"
-                onClick={() => handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={t('githubCopilot.injectToVSCode', 'Switch to VS Code')}
               >
@@ -948,6 +948,7 @@ export function GitHubCopilotAccountsPage() {
           >
             <Plus size={14} />
           </button>
+          <AccountGuide platform="github-copilot" open={Boolean(showAddModal)} />
           <button
             className="btn btn-secondary icon-only"
             onClick={handleRefreshAll}
@@ -999,6 +1000,7 @@ export function GitHubCopilotAccountsPage() {
         <AccountSelectionToolbar
           selectedCount={selected.size}
           allSelected={isAllPaginatedSelected}
+          hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
           onClearSelection={() => toggleSelectAll(Array.from(selected))}
@@ -1305,16 +1307,6 @@ export function GitHubCopilotAccountsPage() {
 
               {addTab === 'import' && (
                 <div className="add-section">
-                  <p className="section-desc">
-                    {t('githubCopilot.import.localDesc', '支持从本机 VS Code 或 JSON 文件导入 GitHub Copilot 账号数据。')}
-                  </p>
-                  <button className="btn btn-secondary btn-full" onClick={() => handleImportFromLocal?.()} disabled={importing}>
-                    {importing ? <RefreshCw size={16} className="loading-spinner" /> : <Database size={16} />}
-                    {t('githubCopilot.import.localClient', '从本机 VS Code 导入')}
-                  </button>
-                  <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>
-                    {t('common.shared.import.orJson', '或从 JSON 文件导入')}
-                  </div>
                   <input
                     ref={importFileInputRef}
                     type="file"

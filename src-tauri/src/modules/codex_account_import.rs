@@ -1,141 +1,21 @@
 // Codex 账号模块：Local import, token candidate parsing and batch import workflow。
 // 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
-/// 从官方 Codex 本机凭据存储导入账号（默认实例的 auth.json / macOS Keychain）
-pub fn import_from_local() -> Result<CodexAccount, String> {
-    import_from_local_at(&get_codex_home())
-}
-
-/// 从指定 profile 目录导入官方 Codex 本机凭据（auth.json / macOS Keychain）。
-///
-/// `codex_home` 既可以是默认实例的 `CODEX_HOME`，也可以是某个多开实例自己的 profile
-/// 目录（官方客户端按 `CODEX_HOME` 落盘凭据），因此多开实例的本地账号同样可以被读取。
-pub fn import_from_local_at(codex_home: &Path) -> Result<CodexAccount, String> {
-    let account = import_from_local_at_inner(codex_home)?;
-    // 重新授权 / 本机导入后立即把新凭据推给运行中的本地网关，并清掉该账号的旧失败状态。
+/// Complete a login initiated from Juling, using its own temporary profile.
+pub(super) fn import_from_login_profile(path: &Path) -> Result<CodexAccount, String> {
+    let profile = crate::modules::codex_temp_login::owned_login_profile(path)?;
+    let snapshot = load_local_oauth_snapshot_from_official_store(&profile)
+        .ok_or_else(|| "CODEX_TEMP_LOGIN_INCOMPLETE".to_string())?;
+    let account = upsert_account_with_hints_and_reauth_target(
+        snapshot.tokens,
+        snapshot.account_id,
+        snapshot.organization_id,
+        snapshot.subscription_active_until,
+        None,
+        None,
+        true,
+    )?;
     crate::modules::codex_local_access::notify_account_credentials_updated(&account);
     Ok(account)
-}
-
-fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String> {
-    let codex_home = codex_home.to_path_buf();
-    let auth_path = codex_home.join("auth.json");
-    let content = read_configured_codex_auth_value(&codex_home)?
-        .map(|value| serde_json::to_string(&value).map_err(|e| e.to_string())).transpose()?;
-    let raw_value = content
-        .as_deref()
-        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok());
-
-    // API Key / Agent Identity / personal access token 仍按 auth.json 的原有格式处理。
-    // OAuth 则必须走官方统一凭据存储，不能因为 auth.json 存在就绕过 Keychain。
-    if let Some(raw_value) = raw_value.as_ref() {
-        if let Some(identity) = parse_agent_identity_from_value(raw_value)? {
-            return upsert_agent_identity_account(identity);
-        }
-    }
-
-    let auth_file = content
-        .as_deref()
-        .and_then(|value| serde_json::from_str::<CodexAuthFile>(value).ok());
-    let Some(auth_file) = auth_file.as_ref() else {
-        let snapshot = load_local_oauth_snapshot_from_official_store(&codex_home)
-            .ok_or_else(|| format!("未找到可导入的官方 Codex 凭据: {}", codex_home.display()))?;
-        let account = upsert_account_with_import_hints(
-            snapshot.tokens,
-            snapshot.account_id,
-            snapshot.organization_id,
-            snapshot.subscription_active_until,
-        )?;
-        logger::log_info(&format!(
-            "Codex 本机导入已采用官方凭据存储: account_id={}, home={}",
-            account.id,
-            codex_home.display()
-        ));
-        return Ok(account);
-    };
-
-    let fallback_api_key = extract_api_key_from_auth_file(&auth_file);
-    let config_provider = read_api_provider_from_config_toml(&codex_home);
-    let fallback_provider = infer_api_provider_config(
-        extract_api_base_url_from_auth_file(&auth_file)
-            .or_else(|| config_provider.base_url.clone())
-            .as_deref(),
-        Some(config_provider.mode.clone()),
-        config_provider.provider_id.as_deref(),
-        config_provider.provider_name.as_deref(),
-    );
-
-    if is_auth_mode_apikey(auth_file.auth_mode.as_deref()) {
-        let api_key = fallback_api_key.ok_or("auth.json 缺少 OPENAI_API_KEY")?;
-        return upsert_api_key_account(
-            api_key,
-            fallback_provider.base_url.clone(),
-            Some(fallback_provider.mode),
-            fallback_provider.provider_id.clone(),
-            fallback_provider.provider_name.clone(),
-            Vec::new(),
-            Some(false),
-            None,
-            false,
-            false,
-            std::collections::HashMap::new(),
-            None,
-            None,
-            None,
-            None,
-        );
-    }
-
-    if let Some(personal_access_token) =
-        normalize_optional_ref(auth_file.personal_access_token.as_deref())
-    {
-        return upsert_account_from_access_token(personal_access_token, None);
-    }
-
-    if !is_auth_mode_apikey(auth_file.auth_mode.as_deref()) {
-        if let Some(snapshot) = load_local_oauth_snapshot_from_official_store(&codex_home) {
-            let account = upsert_account_with_import_hints(
-                snapshot.tokens,
-                snapshot.account_id,
-                snapshot.organization_id,
-                snapshot.subscription_active_until,
-            )?;
-            logger::log_info(&format!(
-                "Codex 本机导入已采用官方凭据存储: account_id={}, home={}",
-                account.id,
-                codex_home.display()
-            ));
-            return Ok(account);
-        }
-    }
-
-    if let Some(tokens) = auth_file.tokens.clone() {
-        return upsert_account_from_auth_tokens(tokens);
-    }
-
-    if let Some(api_key) = fallback_api_key {
-        return upsert_api_key_account(
-            api_key,
-            fallback_provider.base_url.clone(),
-            Some(fallback_provider.mode),
-            fallback_provider.provider_id.clone(),
-            fallback_provider.provider_name.clone(),
-            Vec::new(),
-            Some(false),
-            None,
-            false,
-            false,
-            std::collections::HashMap::new(),
-            None,
-            None,
-            None,
-            None,
-        );
-    }
-
-    Err(format!(
-        "未找到可导入的官方 Codex 凭据: {}",
-        auth_path.display()
-    ))
 }
 
 fn import_account_struct(account: CodexAccount) -> Result<CodexAccount, String> {
@@ -1149,16 +1029,6 @@ fn extract_codex_import_candidate_from_value(
     })
 }
 
-async fn upsert_account_from_refresh_token(
-    refresh_token: String,
-    note_update: CodexAccountNoteUpdate,
-) -> Result<CodexAccount, String> {
-    let tokens = codex_oauth::refresh_access_token(&refresh_token).await?;
-    let mut account = upsert_account(tokens)?;
-    save_account_note_update_if_present(&mut account, note_update)?;
-    Ok(account)
-}
-
 fn upsert_account_from_access_token(
     access_token: String,
     account_note: Option<String>,
@@ -1365,10 +1235,7 @@ async fn import_codex_candidate(
             access_token,
             hints,
         } => upsert_account_from_access_token_with_hints(access_token, hints),
-        CodexJsonImportCandidate::RefreshToken {
-            refresh_token,
-            note_update,
-        } => upsert_account_from_refresh_token(refresh_token, note_update).await,
+        CodexJsonImportCandidate::RefreshToken { .. } => Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into()),
     }
 }
 
@@ -2619,18 +2486,7 @@ async fn codex_batch_import_draft_from_value(
 
     if let Some(candidate) = extract_codex_import_candidate_from_value(&value) {
         return match candidate {
-            CodexJsonImportCandidate::RefreshToken {
-                refresh_token,
-                note_update,
-            } => {
-                let tokens = codex_oauth::refresh_access_token(&refresh_token).await?;
-                Ok(Some(CodexBatchImportDraft::FullToken {
-                    tokens,
-                    account_id_hint: None,
-                    subscription_active_until_hint: None,
-                    note_update,
-                }))
-            }
+            CodexJsonImportCandidate::RefreshToken { .. } => Err(INDEPENDENT_CODEX_LOGIN_REQUIRED.into()),
             other => Ok(Some(codex_batch_import_draft_from_candidate(other))),
         };
     }

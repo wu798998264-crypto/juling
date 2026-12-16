@@ -659,6 +659,7 @@ pub(super) fn outbound_headers(headers: &HeaderMap) -> HeaderMap {
         .filter(|(name, _)| {
             !name.as_str().starts_with("x-juling-")
                 && !name.as_str().starts_with("x-cockpit-")
+                && !name.as_str().starts_with("cf-access-")
                 && !matches!(
                     name.as_str(),
                     "chatgpt-account-id"
@@ -790,6 +791,26 @@ mod shutdown_handoff_tests {
     use super::*;
     use futures_util::future::BoxFuture;
     use serde_json::Value;
+
+    #[test]
+    fn outbound_headers_strip_cloudflare_access_but_keep_provider_headers() {
+        let mut incoming = HeaderMap::new();
+        for name in [
+            "Cf-Access-Jwt-Assertion",
+            "CF-Access-Client-Id",
+            "cf-access-client-secret",
+            "cf-access-authenticated-user-email",
+        ] {
+            let name = name.parse::<header::HeaderName>().unwrap();
+            incoming.insert(name, HeaderValue::from_static("private"));
+        }
+        incoming.insert("cf-aig-authorization", HeaderValue::from_static("provider"));
+        incoming.insert("x-request-id", HeaderValue::from_static("request"));
+        let outgoing = outbound_headers(&incoming);
+        assert_eq!(outgoing.len(), 2);
+        assert_eq!(outgoing["cf-aig-authorization"], "provider");
+        assert_eq!(outgoing["x-request-id"], "request");
+    }
 
     #[test]
     fn outbound_headers_strip_both_distribution_private_namespaces() {

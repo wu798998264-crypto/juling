@@ -124,11 +124,9 @@ pub(crate) fn oauth_client_config(preferred: Option<&str>) -> Result<(String, St
 }
 
 /// 生成 OAuth 授权 URL
-pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> String {
-    let Ok((client_id, _, _)) = oauth_client_config(None) else {
-        return String::new();
-    };
-    build_auth_url(redirect_uri, state, &client_id)
+pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> Result<String, String> {
+    let (client_id, _, _) = oauth_client_config(None)?;
+    Ok(build_auth_url(redirect_uri, state, &client_id))
 }
 
 fn build_auth_url(redirect_uri: &str, state: Option<&str>, client_id: &str) -> String {

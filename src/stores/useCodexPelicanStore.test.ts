@@ -59,7 +59,7 @@ test('opening from selected accounts shows an editable setup even after a comple
   store.getState().open(['a']);
   assert.equal(store.getState().view, 'setup');
   assert.deepEqual(store.getState().selectedAccountIds, ['a']);
-  assert.equal(store.getState().draft.prompt, CODEX_PELICAN_DEFAULT_PROMPT);
+  assert.equal(store.getState().draft.prompt, undefined); // Setup resolves the saved question for a fresh draft.
   store.getState().open();
   assert.equal(store.getState().view, 'results', 'floating entry still reopens the active result');
 });
@@ -137,7 +137,7 @@ test('an explicit start changes activation without losing progress that beats th
     assert.equal(store.getState().active?.id, previous.id, 'only the explicit response changes activation');
     return next;
   }, async () => {
-    await store.getState().start({ ...store.getState().draft, accountIds: ['a'] });
+    await store.getState().start({ ...store.getState().draft, prompt: store.getState().draft.prompt ?? CODEX_PELICAN_DEFAULT_PROMPT, accountIds: ['a'] });
     assert.equal(store.getState().active?.id, next.id);
     assert.equal(store.getState().active?.revision, 8);
     assert.equal(store.getState().batch?.status, 'completed');
@@ -153,7 +153,7 @@ test('an explicit start changes activation without losing progress that beats th
 test('a failed start leaves the previous explicit activation intact', async () => {
   store.getState().resumeBatch(batch());
   await withIPC(() => { throw new Error('start failed'); }, async () => {
-    await assert.rejects(store.getState().start({ ...store.getState().draft, accountIds: ['a'] }), /start failed/);
+    await assert.rejects(store.getState().start({ ...store.getState().draft, prompt: store.getState().draft.prompt ?? CODEX_PELICAN_DEFAULT_PROMPT, accountIds: ['a'] }), /start failed/);
     store.getState().receive({ ...batch(), id: 'later', createdAt: 5 });
     assert.equal(store.getState().active?.id, 'batch');
     assert.equal(store.getState().starting, false);
@@ -177,7 +177,7 @@ test('edited start sends the exact prompt and selected account to IPC', async ()
   const calls: { command: string; args: unknown }[] = [];
   await withIPC((command, args) => { calls.push({ command, args }); return batch('running'); }, async () => {
     store.getState().updateDraft({ prompt: 'User-edited prompt\n保持完整 HTML' });
-    const request = { ...store.getState().draft, accountIds: ['a'] };
+    const request = { ...store.getState().draft, prompt: store.getState().draft.prompt ?? CODEX_PELICAN_DEFAULT_PROMPT, accountIds: ['a'] };
     await store.getState().start(request);
     assert.deepEqual(calls, [
       { command: 'codex_pelican_start', args: { request } },

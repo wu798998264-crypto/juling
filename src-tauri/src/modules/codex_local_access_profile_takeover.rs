@@ -46,6 +46,30 @@ fn profile_config_path(profile_dir: &Path) -> PathBuf {
     profile_dir.join(CODEX_PROFILE_CONFIG_FILE)
 }
 
+// Older gateways projected a credential file and may need to restore it.
+// An unrelated desktop profile (including one without a backup) owns its
+// own login. Never open that file merely to find out what type it is.
+fn read_legacy_takeover_auth(
+    profile_dir: &Path,
+    has_saved_gateway: bool,
+) -> Result<Option<String>, String> {
+    let profile_key = normalize_profile_dir_key(profile_dir);
+    let legacy = load_takeover_backups()?
+        .profiles
+        .iter()
+        .find(|backup| backup.profile_dir == profile_key)
+        .map(|backup| !backup.config_only)
+        .unwrap_or_else(|| {
+            has_saved_gateway || codex_account::read_managed_projection_account_id_from_dir(profile_dir)
+                .as_deref() == Some(CODEX_LOCAL_ACCESS_RUNTIME_ACCOUNT_ID)
+        });
+    if legacy {
+        read_optional_profile_file(&profile_auth_path(profile_dir))
+    } else {
+        Ok(None)
+    }
+}
+
 fn normalize_profile_dir_key(profile_dir: &Path) -> String {
     profile_dir
         .to_string_lossy()
@@ -312,31 +336,25 @@ fn inspect_local_access_profile_attachment(
         error: None,
     };
 
-    let auth_text = match read_optional_profile_file(&profile_auth_path(profile_dir)) {
-        Ok(content) => content,
-        Err(error) => {
-            attachment.error = Some(error);
-            None
-        }
-    };
-    let uses_bound_oauth_auth = auth_text
-        .as_deref()
-        .is_some_and(|text| has_bound_oauth && is_codex_oauth_auth_text(text));
-    attachment.auth_attached = auth_text.as_deref().is_some_and(|text| {
-        uses_bound_oauth_auth || is_codex_local_access_auth_text(text, expected_api_key)
-    });
-
     match crate::modules::codex_config_format::load_codex_config_doc(&profile_config_path(profile_dir))
-        .map(|mut doc| crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc))
+        .map(|mut doc| {
+            let uses_bound_oauth = has_bound_oauth && doc.get("model_providers")
+                .and_then(|providers| providers.get(CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID))
+                .and_then(|provider| provider.get("requires_openai_auth"))
+                .and_then(|item| item.as_bool()) == Some(true);
+            (crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc), uses_bound_oauth)
+        })
     {
-        Ok(config_text) if !config_text.trim().is_empty() => match inspect_local_access_profile_config(
+        Ok((config_text, uses_bound_oauth)) if !config_text.trim().is_empty() => match inspect_local_access_profile_config(
             &config_text,
             &expected_base_url,
             expected_api_key,
-            uses_bound_oauth_auth,
+            uses_bound_oauth,
         ) {
             Ok(inspection) => {
                 attachment.config_attached = inspection.config_attached;
+                attachment.auth_attached = inspection.config_attached && uses_bound_oauth
+                    && profile_auth_path(profile_dir).is_file();
                 attachment.model_provider = inspection.model_provider;
                 attachment.base_url = inspection.base_url;
                 if !inspection.token_matched && attachment.config_attached {
@@ -728,6 +746,13 @@ fn restore_config_toml_from_takeover_backup_with_realtime_ownership(
         {
             current_doc["model_provider"] = model_provider.clone();
         }
+        // The loopback provider writer removes a previous built-in endpoint.
+        // Keep an endpoint the user explicitly set during the takeover.
+        if current_doc.get("openai_base_url").is_none() {
+            if let Some(endpoint) = backup_doc.as_ref().and_then(|doc| doc.get("openai_base_url")) {
+                current_doc["openai_base_url"] = endpoint.clone();
+            }
+        }
     }
 
     if current_uses_local_catalog {
@@ -932,11 +957,11 @@ fn save_profile_takeover_backup(profile_dir: &Path, api_key: &str) -> Result<(),
         return Ok(());
     }
 
-    let auth_json = read_optional_profile_file(&profile_auth_path(profile_dir))?;
     let now = now_ms();
     match existing_backup {
         Some(existing) => {
-            existing.auth_json = auth_json;
+            // Preserve a legacy backup until its restore succeeds. The new
+            // config writer never takes a fresh copy of desktop credentials.
             existing.config_toml = config_toml;
             existing.updated_at = now;
         }
@@ -944,7 +969,8 @@ fn save_profile_takeover_backup(profile_dir: &Path, api_key: &str) -> Result<(),
             .profiles
             .push(CodexLocalAccessProfileTakeoverBackup {
                 profile_dir: profile_key,
-                auth_json,
+                config_only: true,
+                auth_json: None,
                 config_toml,
                 created_at: now,
                 updated_at: now,
@@ -955,7 +981,7 @@ fn save_profile_takeover_backup(profile_dir: &Path, api_key: &str) -> Result<(),
     save_takeover_backups(&backups)
 }
 
-fn cleanup_profile_takeover_artifacts(profile_dir: &Path) -> Result<bool, String> {
+fn cleanup_profile_takeover_artifacts(profile_dir: &Path, remove_auth_projection: bool) -> Result<bool, String> {
     let mut changed = false;
     for (file_name, label) in [
         (TAKEOVER_OWNERSHIP_FILE, "Codex API ownership record"),
@@ -969,6 +995,9 @@ fn cleanup_profile_takeover_artifacts(profile_dir: &Path) -> Result<bool, String
         ),
         (CODEX_MODEL_CACHE_FILE, "Codex 模型缓存"),
     ] {
+        if file_name == CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE && !remove_auth_projection {
+            continue;
+        }
         let path = profile_dir.join(file_name);
         match std::fs::remove_file(&path) {
             Ok(()) => changed = true,
@@ -995,7 +1024,11 @@ fn restore_profile_takeover_backup(
     let config_path = profile_config_path(&profile_dir);
     let auth_path = profile_auth_path(&profile_dir);
     let current_config = read_optional_profile_file(&config_path)?;
-    let current_auth = read_optional_profile_file(&auth_path)?;
+    let current_auth = if backup.config_only {
+        None
+    } else {
+        read_optional_profile_file(&auth_path)?
+    };
     if let Some(config) = current_config.as_deref() {
         let doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(config)?;
         if recorded_takeover_ownership_matches(&profile_dir, &doc)? == Some(false) {
@@ -1057,7 +1090,7 @@ fn restore_profile_takeover_backup(
         write_optional_profile_file(&auth_path, restored_auth.as_deref())?;
     }
     write_optional_profile_file(&config_path, restored_config.as_deref())?;
-    let _ = cleanup_profile_takeover_artifacts(&profile_dir)?;
+    let _ = cleanup_profile_takeover_artifacts(&profile_dir, !backup.config_only)?;
     Ok(true)
 }
 
@@ -1098,7 +1131,7 @@ fn cleanup_profile_takeover_without_backup(
         }
     }
 
-    if let Some(auth_text) = read_optional_profile_file(&auth_path)? {
+    if let Some(auth_text) = read_legacy_takeover_auth(profile_dir, false)? {
         if is_exact_codex_local_access_auth_text(&auth_text, api_key)
             || (allow_rotated_managed_key && is_codex_local_access_auth_text(&auth_text, api_key))
         {
@@ -1108,7 +1141,9 @@ fn cleanup_profile_takeover_without_backup(
         }
     }
 
-    if managed && cleanup_profile_takeover_artifacts(profile_dir)? {
+    let projected = codex_account::read_managed_projection_account_id_from_dir(profile_dir)
+        .as_deref() == Some(CODEX_LOCAL_ACCESS_RUNTIME_ACCOUNT_ID);
+    if managed && cleanup_profile_takeover_artifacts(profile_dir, projected)? {
         changed = true;
     }
 
@@ -1149,7 +1184,7 @@ fn restore_takeover_profiles_after_disable_with_projects(
                 .is_some_and(|content| {
                     is_codex_local_access_config_for_api_key(content, &collection.api_key)
                 })
-                || read_optional_profile_file(&profile_auth_path(&default_profile))?
+                || read_legacy_takeover_auth(&default_profile, false)?
                     .as_deref()
                     .is_some_and(|content| {
                         is_exact_codex_local_access_auth_text(content, &collection.api_key)

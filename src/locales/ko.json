@@ -29,6 +29,11 @@
     "shared": "Google 로그인을 공유하는 클라이언트: {{clients}}.",
     "sharedHint": "Google 로그인을 공유하는 클라이언트는 함께 전환될 수 있습니다.",
     "clientOnly": "이 클라이언트는 별도의 로그인을 사용합니다.",
+    "isolateCli": "CLI에 별도로 로그인",
+    "isolatedHint": "계정별로 CLI 설정과 기록이 따로 저장됩니다. 처음 실행할 때 공식 agy 터미널에서 선택한 계정으로 로그인하세요.",
+    "launchIsolated": "별도로 실행",
+    "isolatedVersion": "별도로 로그인하려면 공식 agy를 확인하거나 업데이트하세요.",
+    "isolatedFailed": "별도 CLI 프로필을 준비하지 못했습니다. 폴더 권한을 확인하고 다시 시도하세요.",
     "cliAuth": "agy는 자체 인증 설정을 따릅니다. API 키나 Google Cloud 사용자 인증 정보가 설정되어 있으면 우선 사용됩니다.",
     "cliMissing": "agy를 찾을 수 없습니다. 공식 Antigravity CLI를 설치한 후 다시 시도하세요.",
     "terminalFailed": "터미널을 준비하지 못했습니다. {{error}}",
@@ -190,9 +195,14 @@
     "providerModelMismatch": "모델 불일치: 요청 {{requested}}, 응답 {{responded}}.",
     "providerSearch": "공급자 또는 키 이름 검색",
     "providerEmpty": "일치하는 공급자가 없습니다",
-    "providerClear": "선택 해제"
+    "providerClear": "선택 해제",
+    "savePromptFailed": "사용자 지정 문제를 저장하지 못했습니다. 다시 시도하세요.",
+    "unpinPrompt": "문제 고정 해제",
+    "replacePinnedPrompt": "고정된 문제 교체",
+    "pinPrompt": "사용자 지정 문제 고정"
   },
   "common": {
+    "weeklyResetSoonFirst": "주간 한도 초기화 임박순",
     "collapseAll": "전체 접기",
     "expandAll": "전체 펼치기",
     "syncing": "동기화 중…",
@@ -379,7 +389,9 @@
       "count": "계정 {{count}}개",
       "exportHint": "다시 가져올 수 있는 JSON 파일로 내보냅니다. 계정 인증 정보가 포함되므로 안전하게 보관하세요. 저장을 취소하거나 내보내기에 실패하면 계정은 삭제되지 않습니다.",
       "exported": "계정을 내보냈습니다.",
-      "confirmTitle": "계정을 영구 삭제할까요?"
+      "confirmTitle": "계정을 영구 삭제할까요?",
+      "allPlans": "모든 요금제",
+      "matchCount": "{{total}}개 중 {{visible}}개 표시"
     },
     "requestProxy": {
       "value": "프록시: {{name}}",
@@ -830,7 +842,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "스킬"
+    },
+    "mcpManager": "MCP 관리",
+    "skillsManager": "스킬 관리"
   },
   "sponsors": {
     "pageTitle": "스폰서",
@@ -1103,7 +1121,9 @@
         "noCatalog": "아직 모델을 가져오지 않았습니다. 목록을 가져오거나 모델을 직접 추가하세요.",
         "modalDescription": "타사 API 계정과 모델 접두사를 설정합니다. 접두사가 없는 모델은 현재 구독을 계속 사용합니다."
       },
-      "copyTimeout": "복사 제한 시간"
+      "copyTimeout": "복사 제한 시간",
+      "wslCommand": "WSL 독립 실행 명령",
+      "wslCommandHint": "WSL 터미널에서 실행하고 처음에 별도로 로그인하세요. 이 인스턴스의 Codex CLI는 별도 폴더를 사용하며 데스크톱 WSL 연결은 바뀌지 않습니다."
     },
     "quota": {
       "unbound": "연결된 계정 없음",
@@ -1559,14 +1579,6 @@
       "traeSoloCnAppPath": "TraeWork CN 실행 경로",
       "reducedMotion": "모션 줄이기",
       "reducedMotionDesc": "페이드·모달 전환·그림자·블러·부드러운 스크롤을 줄이고 필수 로딩 피드백만 유지합니다",
-      "autoImportFromLocal": "로컬 계정 자동 가져오기",
-      "autoImportFromLocalDesc": "켜면 로컬 클라이언트 로그인을 즉시 가져오고, 이후 공식 클라이언트 로그인 변경 시 자동 가져옵니다. 처음에는 키체인 권한이 필요할 수 있습니다.",
-      "autoImportFromLocalScanning": "로컬 계정 스캔 중… 언제든 끌 수 있습니다",
-      "autoImportFromLocalScanDone": "완료: {{scanned}}개 발견, {{imported}}개 가져옴",
-      "autoImportFromLocalScanEmpty": "완료: 가져올 로컬 로그인 없음",
-      "autoImportFromLocalScanPartial": "완료: 일부 실패. 계정 페이지에서 수동 가져오기 가능",
-      "autoImportFromLocalScanFailed": "스캔 실패: {{error}}",
-      "autoImportFromLocalScanCancelled": "꺼짐. 진행 중 스캔 결과는 무시됩니다",
       "startupPage": "시작 페이지",
       "startupPageDesc": "콜드 스타트 시 열 페이지. “마지막 기억”을 선택하면 이전 페이지를 복원합니다.",
       "startupPageLast": "마지막 기억",
@@ -1750,7 +1762,7 @@
         "usageDesc": "예약 백업과 플랫폼 동작 스냅샷의 로컬 사용량을 표시합니다.",
         "usageEmpty": "로컬 백업 파일이 없습니다.",
         "cleanupBehavior": "오래된 동작 백업 정리",
-        "behaviorCleanupConfirm": "오래된 동작 백업을 정리할까요? 플랫폼과 인스턴스별 최신 백업만 유지하며 예약 JSON/ZIP은 삭제하지 않습니다.",
+        "behaviorCleanupConfirm": "오래된 동작 백업을 정리할까요? 플랫폼과 인스턴스별 최신 백업만 유지하며 예약 JSON/ZIP은 삭제하지 않습니다. 이전 버전 및 수동 복구 백업도 포함됩니다. 새 Codex 자동 빠른 복구 백업은 별도로 관리됩니다.",
         "sources": {
           "scheduled": "예약 JSON/ZIP",
           "behavior": "동작 스냅샷",
@@ -1759,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "기타"
+          "other": "기타",
+          "codexRepair": "Codex 세션 복구"
         },
         "migrationConfirmTitle": "백업 폴더 변경",
         "migrationConfirmDesc": "기존 백업을 확인했습니다. 이전 폴더의 공간을 확보하도록 이전하거나 앞으로의 백업 위치만 변경할 수 있습니다.",
@@ -1839,7 +1852,10 @@
         "platformsTitle": "플랫폼 계정",
         "platformDownloadAction": "플랫폼 JSON 다운로드",
         "downloadJsonAction": "JSON 파일",
-        "downloadZipAction": "ZIP 압축본"
+        "downloadZipAction": "ZIP 압축본",
+        "repairUsage": "예약 백업 보관 일수와 관계없이 인스턴스별로 자동 빠른 복구 백업을 최근 3개까지 보관합니다. {{size}} 정리 가능.",
+        "cleanupRepair": "이전 자동 복구 정리",
+        "repairConfirm": "약 {{size}} 정리할까요? 각 인스턴스의 최근 자동 복구 백업 3개와 수동 백업 및 출처가 불분명한 백업은 유지합니다."
       },
       "exportTitle": "데이터 내보내기",
       "exportDesc": "필요에 따라 계정 데이터, 설정 데이터 또는 전체 마이그레이션 묶음을 내보낼 수 있습니다.",
@@ -2798,6 +2814,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "현재 주기의 할당량 추정",
+        "insufficient": "30분 이상에 걸쳐 연속으로 측정한 값이 3개 이상 필요합니다.",
+        "stale": "초기화 시간이 지났거나 마지막 측정 후 5시간 이상 경과했습니다. 계정 할당량을 새로 고치세요.",
+        "unknownReset": "마지막 측정값에 초기화 시간이 없어 추정할 수 없습니다.",
+        "empty": "마지막 측정 시 잔량은 0%였습니다. 초기화 예정 시간은 {{reset}}입니다.",
+        "flat": "측정 기간 동안 잔량이 일정했습니다. 초기화 예정 시간은 {{reset}}입니다.",
+        "resetFirst": "시간당 평균 {{rate}}%p를 사용했습니다. 이 속도라면 {{reset}} 초기화 시점까지 사용할 수 있습니다.",
+        "needsReading": "예상 소진 시간이 지났습니다. 할당량을 새로 고쳐 잔량을 확인하세요.",
+        "depletion": "시간당 {{rate}}%p를 사용하면 {{reset}} 초기화 전인 {{time}}에 소진될 것으로 예상됩니다.",
+        "coverage": "이 계정과 모델의 {{from}}부터 {{to}}까지 측정한 값 {{samples}}개를 기준으로 합니다."
+      },
       "storage": {
         "title": "기록 저장소",
         "recordCount": "기록 수",
@@ -4376,7 +4404,8 @@
       },
       "errors": {
         "loadFailed": "세션 사용량 읽기 실패: {{error}}",
-        "syncFailed": "세션 사용량 스캔 실패: {{error}}"
+        "syncFailed": "세션 사용량 스캔 실패: {{error}}",
+        "rebuildIncomplete": "다시 스캔하지 못해 기존 통계를 유지했습니다. 세션 폴더를 확인하고 다시 시도하세요."
       },
       "summary": {
         "title": "최근 30일",
@@ -5298,7 +5327,12 @@
         "maxConcurrentImageRequests": "계정당 이미지 요청",
         "maxAccountConcurrency": "계정 동시 실행 수",
         "accountConcurrencyWait": "대기 시간(초)",
-        "optionsSaved": "라우팅 옵션 저장됨"
+        "optionsSaved": "라우팅 옵션 저장됨",
+        "accountConcurrencyLimit": "동시 실행 한도",
+        "accountConcurrencyUnlimited": "제한 없음",
+        "accountConcurrencyHint": "이 계정의 동시 실행 한도를 재정의합니다(0은 제한 없음, 최대 64). 비워 두면 전역 설정을 따릅니다.",
+        "accountConcurrencyInvalid": "0에서 64 사이의 정수를 입력하세요.",
+        "accountConcurrencySaveFailed": "계정 동시 실행 한도를 저장하지 못했습니다."
       },
       "validation": {
         "numberRange": "{{min}}에서 {{max}} 사이 숫자를 입력하세요"
@@ -6373,7 +6407,9 @@
         "missing": "프록시 엔진이 준비되지 않았습니다. 프록시 설정은 유지됩니다. 사용하려면 엔진을 설치하거나 복구하세요.",
         "assignHint": "엔진이 준비되었습니다. 프록시 목록에서 “지정”을 눌러 계정을 선택하세요. 연결 상태는 별도로 확인해야 합니다.",
         "manage": "엔진 상세",
-        "collapse": "상세 접기"
+        "collapse": "상세 접기",
+        "readyHint": "프록시 엔진이 준비되었습니다. 프록시 연결은 별도로 테스트하세요.",
+        "addReadyHint": "프록시 노드를 추가하거나 구독을 가져온 후 계정에 프록시를 할당하세요."
       },
       "runtime_entry_failed": "진입점 실패",
       "measureCurrentLatency": "지연 측정",
@@ -6621,7 +6657,9 @@
         "officialPreflight": "공식 사전 확인에 실패했습니다. 공식 서버로 요청을 보내지 않았습니다.",
         "officialSkipped": "이번 요청에서는 공식 경로를 건너뛰었습니다. 아래는 경로가 일시 중지된 원래 이유입니다.",
         "localPreflight": "로컬 사전 확인 실패(미전송)"
-      }
+      },
+      "clientOutcome": "클라이언트 최종 응답",
+      "localOutcome": "클라이언트 최종 응답(로컬 거부)"
     },
     "experimentalModels": {
       "defaultReasoning": "기본 추론 강도",
@@ -7545,7 +7583,7 @@
         "4": "설정"
       },
       "outcomes": {
-        "0": "다중 인스턴스 (핵심)가 어떤 문제를 해결하는지 이해합니다.",
+        "0": "프로젝트별로 작업 폴더와 계정을 선택합니다.",
         "1": "다중 인스턴스 (핵심)의 권장 흐름으로 실수를 줄입니다.",
         "2": "다중 인스턴스 (핵심)에서 1회 성공을 확인한 뒤 확장합니다."
       },
@@ -7554,7 +7592,7 @@
         "1": "다중 인스턴스 (핵심)의 기본 설정과 필요한 바인딩을 완료합니다.",
         "2": "다중 인스턴스 (핵심)에서 수동 작업을 1회 실행해 결과를 확인합니다."
       },
-      "summary": "이 섹션은 일상 워크플로우에서 다중 인스턴스 (핵심) 사용 방법을 설명합니다.",
+      "summary": "여러 앱을 동시에 실행합니다. 로그인 분리 여부는 앱과 버전에 따라 다르므로 연결 전에 플랫폼 안내를 확인하세요.",
       "title": "다중 인스턴스 (핵심)"
     },
     "navTitle": "기능 사용 매뉴얼",
@@ -7638,7 +7676,7 @@
       "summary": "이 섹션은 일상 워크플로우에서 설정 및 시스템 기능 사용 방법을 설명합니다.",
       "title": "설정 및 시스템 기능"
     },
-    "subtitle": "작업 시나리오별 가이드입니다. 목표를 먼저 파악하고 권장 흐름을 따라주세요.",
+    "subtitle": "플랫폼 가이드를 시작하거나 계정 추가, 전환, 다중 실행 등을 검색하세요.",
     "title": "기능 사용 매뉴얼",
     "wakeup": {
       "cautions": {
@@ -8675,6 +8713,7 @@
     "exportFailed": "내보내기에 실패했습니다. 저장 위치를 확인한 후 다시 시도하세요."
   },
   "logViewer": {
+    "previewTruncated": "로그의 마지막 1 MiB만 표시합니다. 원본 파일은 그대로 유지됩니다.",
     "fileLabel": "로그 파일",
     "levelLabel": "레벨",
     "noMatches": "현재 필터와 일치하는 로그가 없습니다",
@@ -8862,7 +8901,10 @@
       "deploySuccess": "Codex에 배포됨: 모델 {{count}}개",
       "deployFailed": "배포 실패: {{error}}",
       "useKey": "키 사용",
-      "deleteConfirm": "저장된 키 \"{{name}}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+      "deleteConfirm": "저장된 키 \"{{name}}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "addToGeminiCliFailed": "Gemini CLI 추가 실패: {{error}}",
+      "geminiCliAdded": "Gemini CLI 추가됨",
+      "addToGeminiCli": "Gemini CLI에 추가"
     },
     "prefill": {
       "claudeDesktopReady": "선택한 서비스의 설정을 불러왔습니다. 확인한 후 Claude에 추가하세요.",
@@ -8884,7 +8926,7 @@
       "title": "API 키 사용",
       "family": "그룹",
       "platform": "현재 시스템",
-      "unsupportedGroup": "聚灵에는 아직 APIKEY.FUN의 {{family}} 엔드포인트에 맞는 클라이언트 설정 템플릿이 없습니다. 이 엔드포인트를 지원하는 클라이언트에서 직접 설정할 수 있습니다."
+      "unsupportedGroup": "聚灵에는 아직 JIULING.FUN의 {{family}} 엔드포인트에 맞는 클라이언트 설정 템플릿이 없습니다. 이 엔드포인트를 지원하는 클라이언트에서 직접 설정할 수 있습니다."
     }
   },
   "grok": {
@@ -9599,6 +9641,97 @@
     "saved": "저장되었습니다. 다음 요청부터 적용됩니다."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "세션 사용량",
+      "calibration": "할당량 용량 보정"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "등급 범위",
+        "accountLabel": "계정",
+        "auto": "자동 (가장 활성화된 등급)",
+        "all": "전체 등급",
+        "allAccounts": "등급 내 모든 계정",
+        "resolved": "적용 범위: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "사용자 지정 시작"
+      },
+      "actions": {
+        "toggleMask": "계정 이메일 가리기/표시",
+        "mask": "이메일 가리기",
+        "unmask": "이메일 표시"
+      },
+      "empty": {
+        "title": "아직 기록된 할당량 관측 내역이 없습니다",
+        "desc": "IDE를 사용하는 동안 Juling에서 Antigravity 계정 할당량을 새로고침하면 소모율과 로컬 토큰 사용량을 연결해 추정할 수 있습니다."
+      },
+      "attribution": {
+        "attributed": "데스크톱 세션 소유 구간을 기준으로 계정별 토큰 비용을 정확히 귀속했습니다.",
+        "localPool": "이 기기의 전체 Antigravity 세션 로그를 합산합니다. 최고 정확도를 위해 실제로 할당량을 소모하는 등급으로 필터링하세요."
+      },
+      "confidence": {
+        "high": "높은 신뢰도",
+        "medium": "보통 신뢰도",
+        "low": "표본 부족",
+        "lowHint": "이 구간의 소모량이 적습니다(주간 {{weeklyDrop}}% / 5시간 {{h5Drop}}%). 주간 할당량을 15% 이상 소모할 때까지 정수 반올림 편차가 클 수 있습니다."
+      },
+      "era": {
+        "custom": "사용자 지정 구간",
+        "current": "주기 {{index}} (현재)",
+        "historical": "주기 {{index}}",
+        "now": "현재"
+      },
+      "kpi": {
+        "weeklyPool": "계정당 100% 주간 풀 추정 가치",
+        "projectedFrom5h": "5h×4 추정: {{usd}}",
+        "h5Pool": "계정당 100% 5시간 풀 추정 가치",
+        "ratio5hWeekly": "5시간 / 주간 소모 비율: {{ratio}}×",
+        "no5hRatio": "5시간 소모 표본 없음",
+        "windowSpend": "구간 사용액 및 할당량 감소",
+        "dropSummary": "주간 -{{weekly}}% · 5h -{{h5}}% · {{turns}}턴",
+        "cacheMix": "프롬프트 캐시 적중률 및 구성",
+        "mixObserved": "실측 비율 ({{tokens}})",
+        "mixFallback": "기준 비율 (캐시 90% / 입력 9% / 출력 1%)"
+      },
+      "sections": {
+        "modelCapacity": "모델별 등가 토큰 용량",
+        "modelCapacityHint": "시점별 공식 단가와 실제 캐시 구성을 반영한 가중 추정치",
+        "cycleHistory": "초기화 주기별 보정 기록",
+        "cycleCount": "{{count}}개 주기 감지됨",
+        "accounts": "계정 및 할당량 관측 내역",
+        "accountCount": "범위 내 {{count}}개 / 전체 {{total}}개"
+      },
+      "columns": {
+        "model": "모델",
+        "blendedRate": "가중 단가 $/1M",
+        "weeklyCapacity": "계정당 100% 주간",
+        "h5Capacity": "계정당 100% 5시간",
+        "remainingWeekly": "예상 잔여량 (범위 합계)",
+        "cycle": "주기",
+        "window": "시간 구간",
+        "drops": "주간 / 5시간 감소",
+        "geminiSpend": "Gemini API 환산액",
+        "weeklyUsd": "100% 주간 USD",
+        "h5Usd": "100% 5시간 USD",
+        "confidence": "신뢰도",
+        "account": "계정",
+        "tier": "등급",
+        "h5Remaining": "5시간 잔여",
+        "weeklyRemaining": "주간 잔여",
+        "resetAt": "주간 초기화",
+        "windowDrop": "구간 감소"
+      }
+    },
+    "context": {
+      "requestContext": "요청 컨텍스트",
+      "coverage": "기록 {{reported}}건 · 추정 {{estimated}}건 · 데이터 없음 {{missing}}건",
+      "largestGrowth": "최대 증가량 {{total}} · 단계 #{{step}}",
+      "growthParts": "입력 {{input}} · 캐시 읽기 {{read}} · 캐시 쓰기 {{write}}",
+      "method": "요청 컨텍스트는 입력 토큰과 캐시 토큰의 합계입니다. 변화량은 연속된 실측 요청을 비교한 값입니다. 메시지, 도구, 첨부 파일별 사용량은 확인할 수 없습니다.",
+      "unplacedCompactions": "단계 번호가 없는 압축 {{count}}건",
+      "compactionStep": "컨텍스트 압축"
+    },
     "tab": "세션 사용량",
     "subtitle": "Antigravity 로컬 세션 토큰 사용량",
     "title": "Antigravity 세션 토큰 사용량",
@@ -9677,7 +9810,9 @@
       "conversations": "대화 수",
       "turns": "응답 턴",
       "coverage": "정확도 범위",
-      "avgPerDay": "활성일 평균"
+      "avgPerDay": "활성일 평균",
+      "refCost": "API 환산 참고 비용",
+      "cacheSavingsHint": "프롬프트 캐시로 약 {{savings}} 절감"
     },
     "estimated": {
       "notice": "원본 API 사용량이 없는 {{turns}}턴은 별도로 추정되었습니다(정확한 합계에 합산되지 않음):"
@@ -9716,6 +9851,32 @@
     "errors": {
       "loadFailed": "토큰 사용량을 불러오지 못했습니다: {{error}}",
       "syncFailed": "토큰 사용량 스캔에 실패했습니다: {{error}}"
+    },
+    "heatmap": {
+      "title": "365일 활동 히트맵",
+      "activeDays": "활동 {{count}}일",
+      "peak": "최고 {{date}} ({{tokens}})",
+      "less": "적음",
+      "more": "많음"
+    },
+    "rehydrate": {
+      "title": "압축 후 기억 복원 훅 (Rehydrate)",
+      "enabledBadge": "사용 중",
+      "disabledBadge": "비활성",
+      "desc": "컨텍스트 압축(CHECKPOINT) 직후 다음 호출 전에 사용자 요청 타임라인, 수정된 파일 및 핵심 결정을 자동 주입하여 AI 기억 손실을 방지합니다.",
+      "noPython": "python3 미감지",
+      "enableBtn": "훅 활성화",
+      "disableBtn": "훅 비활성화"
+    },
+    "audit": {
+      "title": "컨텍스트 및 실행 감사",
+      "peakContext": "최대 단계 컨텍스트",
+      "compactions": "압축 {{count}}회",
+      "userPrompts": "사용자 질문",
+      "toolCalls": "도구 호출",
+      "fileOps": "파일 읽기/쓰기",
+      "commands": "명령 실행",
+      "subagents": "서브에이전트"
     }
   },
   "t3code": {
@@ -9906,6 +10067,181 @@
       "searchAccountsPlaceholder": "{{platform}} 계정 검색...",
       "goAddSourceAccount": "{{platform}}에서 추가",
       "emptyPoolDesc": "먼저 {{platform}} 페이지에서 계정을 추가한 뒤 T3 Code로 전환하세요."
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code 개인정보 설정",
+      "enableAll": "모두 켜기",
+      "disableAll": "개인정보 보호 모드 켜기",
+      "statusOn": "켜짐",
+      "statusOff": "꺼짐",
+      "connection": "원격 분석을 꺼도 휴대폰을 페어링하고 컴퓨터와 실시간으로 통신할 수 있습니다.",
+      "launchScope": "원격 측정 설정은 聚灵에서 시작한 기본 인스턴스에 적용됩니다.",
+      "restartPending": "설정을 저장했습니다. T3 Code를 다시 시작하면 적용됩니다.",
+      "environmentBlocked": "환경 변수 {{variable}}로 꺼져 있습니다.",
+      "policyBlocked": "시스템 정책으로 꺼져 있습니다.",
+      "linked": "사용 분석을 끄면 연결 추적도 꺼집니다.",
+      "statusPending": "미적용",
+      "doNotTrack": {
+        "label": "추적 금지",
+        "description": "DO_NOT_TRACK은 사용 분석과 연결 추적을 일시 중지합니다. 설정은 그대로 저장됩니다."
+      },
+      "analytics": {
+        "label": "사용 분석",
+        "description": "앱 버전, 플랫폼, 사용 통계를 T3 Code로 보냅니다."
+      },
+      "tracing": {
+        "label": "데스크톱 연결 추적",
+        "description": "연결 시간과 오류 유형을 보냅니다. OpenTelemetry 내보내기도 함께 제어합니다."
+      },
+      "agentActivity": {
+        "label": "에이전트 활동 알림",
+        "description": "프로젝트 이름, 대화 제목, 모델 이름, 작업 상태를 T3 Connect로 보냅니다. 끄면 휴대폰의 실시간 현황과 오프라인 알림이 중지됩니다."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "비캐시 입력",
+    "other": "기타",
+    "tokensByType": "유형별 토큰"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 라이브러리",
+      "clientOnly": "클라이언트에만 있음",
+      "import": "라이브러리로 가져오기",
+      "importZip": "ZIP 가져오기",
+      "pending": "동기화 대기",
+      "remove": "라이브러리에서 삭제",
+      "removeDescription": "聚灵 라이브러리에서 {{name}} 항목을 삭제합니다. 클라이언트의 사본은 유지됩니다.",
+      "removeFromClients": "클라이언트에서 제거",
+      "save": "라이브러리에 저장",
+      "saveOnly": "저장한 후 동기화할 클라이언트를 선택하세요."
+    },
+    "common": {
+      "builtin": "내장",
+      "confirmRemove": "제거",
+      "defaultInstance": "기본",
+      "notDetected": "감지되지 않음",
+      "remove": "제거",
+      "searchPlaceholder": "서버 또는 스킬 검색",
+      "selectAllDetected": "감지된 항목 선택",
+      "sync": "동기화",
+      "warningsTitle": "경고",
+      "resetFilters": "필터 초기화",
+      "noMatchingTitle": "일치하는 항목 없음"
+    },
+    "mcp": {
+      "addServer": "서버 추가",
+      "conflictHint": "대상마다 설정이 다릅니다. 동기화 원본을 하나 선택하세요.",
+      "errorCommandRequired": "STDIO 전송에는 명령이 필요합니다.",
+      "errorKeyValueFormat": "각 줄은 KEY=VALUE 형식이어야 합니다.",
+      "errorServerIdRequired": "서버 ID를 입력하세요.",
+      "errorUrlRequired": "HTTP 전송에는 URL이 필요합니다.",
+      "fieldArgs": "인수",
+      "fieldArgsPlaceholder": "줄마다 인수 하나",
+      "fieldCommand": "명령",
+      "fieldCommandPlaceholder": "예: npx",
+      "fieldEnv": "환경 변수",
+      "fieldEnvPlaceholder": "KEY=VALUE, 줄마다 하나",
+      "fieldHeaders": "HTTP 헤더",
+      "fieldHeadersPlaceholder": "Header=Value, 줄마다 하나",
+      "fieldServerId": "서버 ID",
+      "fieldServerIdPlaceholder": "예: context7",
+      "fieldTransport": "전송 방식",
+      "fieldUrl": "URL 주소",
+      "fieldUrlPlaceholder": "https://example.kr/mcp",
+      "pageTitle": "MCP 서버",
+      "removeModalDesc": "다음 대상에서 이 MCP 서버를 제거합니다.",
+      "removeModalTitle": "MCP 서버 제거",
+      "runtimeBoundaryNote": "변경 사항은 각 클라이언트의 MCP 설정에 기록됩니다. 실행 중인 클라이언트는 재시작이 필요할 수 있습니다.",
+      "syncTargets": "동기화 대상",
+      "serversTab": "서버",
+      "configSectionTitle": "연결 설정",
+      "builtinUnavailableHint": "이 버전에서는 사용자 지정 MCP 서버만 지원합니다."
+    },
+    "skills": {
+      "detailFilesLabel": "파일",
+      "pageTitle": "스킬",
+      "removeModalDesc": "다음 대상에서 이 스킬을 제거합니다.",
+      "removeModalTitle": "스킬 제거",
+      "sharedBoundaryNote": "일부 클라이언트는 같은 스킬 디렉터리를 공유하므로 하나를 동기화하면 다른 클라이언트에 영향을 줄 수 있습니다.",
+      "sharedGroupBadge": "공유 ({{count}})",
+      "sharedImpactHint": "함께 영향: {{targets}}",
+      "sourceTargetLabel": "원본",
+      "viewDetail": "보기",
+      "skillsTab": "스킬"
+    },
+    "status": {
+      "disabled": "비활성",
+      "notInstalled": "설치되지 않음",
+      "variantConflict": "차이 있음"
+    },
+    "reload": {
+      "desktop": "데스크톱 앱",
+      "pending": "다시 불러오는 중…",
+      "mcpAccepted": "MCP 새로고침 요청이 접수되었습니다",
+      "skillsRefreshed": "스킬 목록을 새로 고쳤습니다",
+      "automatic": "클라이언트 설정에 따라 변경 사항을 감지합니다. 필요하면 새로 고치거나 새 채팅을 시작하세요.",
+      "nextStart": "연결되지 않았습니다. 다음 실행 또는 새 채팅에서 변경 사항을 불러옵니다.",
+      "manual": "클라이언트에서 새로 고치거나 새 채팅을 시작하세요. 필요하면 클라이언트를 다시 시작하세요.",
+      "failed": "새로고침을 확인할 수 없습니다. 다시 시도하거나 클라이언트를 재시작하세요.",
+      "retry": "다시 시도"
+    },
+    "matrix": {
+      "pluginCache": "플러그인 캐시(읽기 전용)",
+      "services": "서비스 이름",
+      "platforms": "모든 플랫폼",
+      "columns": "플랫폼 열 설정",
+      "pin": "열 고정",
+      "unpin": "고정 해제",
+      "sidebarOrder": "열은 사이드바 순서를 따릅니다. 페이지 이동 시 고정된 열을 우선 표시합니다.",
+      "different": "차이",
+      "unconfigured": "미설정",
+      "installed": "설치됨",
+      "install": "설치",
+      "addSkill": "스킬 추가",
+      "addEnable": "추가 및 활성화",
+      "enableTo": "활성화 대상…",
+      "installTo": "설치 대상…",
+      "saveEnable": "저장 및 활성화",
+      "selected": "{{count}}개 선택",
+      "platformCount": "플랫폼 {{count}}개",
+      "ratio": "인스턴스 · {{state}} / 전체",
+      "pickSource": "원본 선택",
+      "replace": "{{count}}곳의 기존 설정 또는 스킬을 교체합니다.",
+      "applied": "선택한 모든 위치에서 이미 활성화되었거나 설치되었습니다.",
+      "cwd": "작업 디렉터리",
+      "hideValues": "값 숨기기",
+      "showValues": "값 표시",
+      "paste": "JSON 붙여넣기",
+      "badJson": "명령 또는 URL이 있는 서버 하나의 JSON을 붙여넣으세요.",
+      "local": "로컬 파일",
+      "market": "스킬 찾기",
+      "repos": "저장소",
+      "folder": "폴더 선택",
+      "repoHint": "GitHub 저장소를 owner/repo 형식으로 입력하세요.",
+      "localHint": "SKILL.md가 있는 폴더나 스킬 하나가 들어 있는 ZIP을 선택하세요. 원본을 유지하고 로컬 라이브러리에 복사합니다.",
+      "onlineHint": "검색어는 skills.sh로 전송됩니다. 공개 저장소를 탐색하거나 가져올 때 GitHub에 접속합니다.",
+      "pauseNote": "비활성화하면 聚灵이 로컬에 사본을 저장하고 클라이언트에서 항목을 제거합니다. 활성화하면 복원합니다.",
+      "libraryNote": "설정과 자격 증명은 로컬에 저장됩니다. 선택한 플랫폼에서 기존 설정을 유지하며 추가하거나 활성화합니다.",
+      "syncNote": "동기화하면 명령, 인수, 환경 변수와 헤더의 자격 증명이 기록됩니다. 클라이언트를 다시 시작해야 할 수 있습니다."
+    }
+  },
+  "accountGuide": {
+    "title": "시작 가이드",
+    "auto": "각 플랫폼을 처음 사용할 때 가이드 표시",
+    "repeat": "다시 보기",
+    "skip": "건너뛰기",
+    "finish": "가이드 종료",
+    "addHint": "더하기 버튼을 누르면 계정 추가 창이 열립니다.",
+    "showAction": "버튼 보기",
+    "disabled": "버튼 도움말과 계정 상태에서 사용 가능 여부를 확인하세요.",
+    "method": "추가 방법 선택",
+    "add": "계정 추가",
+    "use": "이 계정 사용",
+    "later": "나중에",
+    "login": "안내에 따라 로그인한 후 여기로 돌아오세요.",
+    "hidden": "계정이 보이지 않으면 검색, 필터 및 그룹을 확인하거나 목록을 새로 고치세요.",
+    "action": "강조된 버튼을 눌러 대상과 실행 방법을 확인하세요. 실행 시 앱이 다시 시작될 수 있습니다."
   }
 }

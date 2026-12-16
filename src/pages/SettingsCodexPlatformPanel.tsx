@@ -58,7 +58,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     isAppPathResetDetecting,
     isWindows,
     normalizeNumberInput,
-    openclawAuthOverwriteOnSwitch,
     opencodeAppPath,
     opencodeAuthOverwriteOnSwitch,
     opencodeSyncOnSwitch,
@@ -87,7 +86,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     setCodexSyncWsl,
     setCodexWslConfigDir,
     setHermesAuthOverwriteOnSwitch,
-    setOpenclawAuthOverwriteOnSwitch,
     setOpencodeAppPath,
     setOpencodeAuthOverwriteOnSwitch,
     setOpencodeSyncOnSwitch,
@@ -528,23 +526,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                           setOpencodeSyncOnSwitch(false);
                         }
                       }}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.general.openclawAuthOverwrite')}</div>
-                  <div className="row-desc">{t('settings.general.openclawAuthOverwriteDesc')}</div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={openclawAuthOverwriteOnSwitch}
-                      onChange={(e) => setOpenclawAuthOverwriteOnSwitch(e.target.checked)}
                     />
                     <span className="slider"></span>
                   </label>

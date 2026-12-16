@@ -15,7 +15,8 @@ fn snapshot(path: &Path, root: &Path) -> ThreadSnapshot {
     ThreadSnapshot {
         id: "s1".into(),
         rollout_path: path.into(),
-        rollout_actual_modified_at: None,
+        indexed_activity_ms: None,
+        has_index_entry: false,
         rollout_modified_at: None,
         merged_rollout_content: None,
         session_index_entry: json!({"id":"s1","thread_name":"Synthetic"}),
@@ -68,8 +69,7 @@ fn compressed_standalone_sync_materializes_plain_extension_without_changing_sour
     let snapshot = snapshot(&source, &source_root);
     let plan = [ThreadSyncPlanItem {
         snapshot: snapshot.clone(),
-        existing_rollout_path: None,
-        is_update: false,
+        action: ThreadSyncAction::Create,
     }];
     let result =
         sync_thread_plan_to_instance_with_rebuild(&instance(&target_root), &plan, &[], |_| true)
@@ -109,7 +109,8 @@ fn mixed_compressed_and_plain_prefix_merge_retains_verbatim_decoded_bytes() {
             .unwrap(),
         "jsonl"
     );
-    assert!(snapshot_rollout_matches(&snapshots[1], &merged));
+    assert_eq!(read_rollout_content(&snapshots[1].rollout_path).unwrap().as_bytes(), full);
+    assert!(plan_thread_sync(Some(&snapshots[1]), &merged).unwrap().is_none());
     fs::write(&second, b"different history").unwrap();
     assert!(merge_thread_snapshots(&snapshots).is_err());
 }

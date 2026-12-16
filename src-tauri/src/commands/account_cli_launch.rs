@@ -147,37 +147,85 @@ pub(crate) fn detect_cli() -> Option<PathBuf> {
         })
 }
 
-#[cfg(not(target_os = "windows"))]
 fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> String {
+    build_terminal_command(binary, dir, custom_command, None, &[])
+}
+
+#[cfg(not(target_os = "windows"))]
+fn build_terminal_command(
+    binary: &Path,
+    dir: &Path,
+    custom_command: Option<&str>,
+    env_pairs: Option<Vec<(String, String)>>,
+    unset: &[&str],
+) -> String {
     fn quote(path: &Path) -> String {
         format!("'{}'", path.to_string_lossy().replace('\'', "'\"'\"'"))
     }
+    fn quote_value(value: &str) -> String {
+        format!("'{}'", value.replace('\'', "'\"'\"'"))
+    }
+    let env_prefix = match env_pairs {
+        Some(pairs) if !pairs.is_empty() => {
+            pairs
+                .iter()
+                .map(|(key, value)| format!("{key}={}", quote_value(value)))
+                .collect::<Vec<_>>()
+                .join(" ")
+                + " "
+        }
+        _ => String::new(),
+    };
     let launch = match custom_command.filter(|value| !value.trim().is_empty()) {
         Some(value) => format!(
-            "PATH={}:\"$PATH\" /bin/sh -c {}",
+            "{}PATH={}:\"$PATH\" /bin/sh -c {}",
+            env_prefix,
             quote(binary.parent().unwrap_or_else(|| Path::new("/"))),
             quote(Path::new(value))
         ),
-        None => quote(binary),
+        None => format!("{}{}", env_prefix, quote(binary)),
     };
-    format!("cd -- {} && {}", quote(dir), launch)
+    let env = if unset.is_empty() {
+        String::new()
+    } else {
+        format!("/usr/bin/env -u {} ", unset.join(" -u "))
+    };
+    format!("cd -- {} && {env}{launch}", quote(dir))
 }
 
 #[cfg(target_os = "windows")]
-fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> String {
+fn build_terminal_command(
+    binary: &Path,
+    dir: &Path,
+    custom_command: Option<&str>,
+    env_pairs: Option<Vec<(String, String)>>,
+    unset: &[&str],
+) -> String {
     use super::super::claude::powershell_quote;
     use base64::{engine::general_purpose::STANDARD, Engine};
 
+    let clear = unset
+        .iter()
+        .map(|key| format!("$env:{key} = $null\n"))
+        .collect::<String>();
+    let env_lines = match env_pairs {
+        Some(pairs) if !pairs.is_empty() => pairs
+            .iter()
+            .map(|(key, value)| format!("$env:{} = {}\n", key, powershell_quote(value)))
+            .collect::<String>(),
+        _ => String::new(),
+    };
     let launch = match custom_command.filter(|value| !value.trim().is_empty()) {
         Some(value) => format!(
-            "$env:Path = {} + ';' + $env:Path\n{}",
+            "{}$env:Path = {} + ';' + $env:Path\n{}",
+            env_lines,
             powershell_quote(&binary.parent().unwrap_or(binary).to_string_lossy()),
             value
         ),
-        None => format!("& {}", powershell_quote(&binary.to_string_lossy())),
+        None => format!("{}& {}", env_lines, powershell_quote(&binary.to_string_lossy())),
     };
     let script = format!(
-        "Set-Location -LiteralPath {} -ErrorAction Stop\n{}",
+        "Set-Location -LiteralPath {} -ErrorAction Stop\n{clear}{}",
         powershell_quote(&dir.to_string_lossy()),
         launch,
     );
@@ -188,6 +236,75 @@ fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> Str
             .collect::<Vec<_>>(),
     );
     format!("powershell -NoProfile -EncodedCommand {encoded}")
+}
+
+const ISOLATED_UNSET: &[&str] = &[
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "GOOGLE_CLOUD_PROJECT",
+    "GOOGLE_CLOUD_LOCATION",
+    "GOOGLE_CLOUD_QUOTA_PROJECT",
+    "GOOGLE_GENAI_USE_VERTEXAI",
+    "GCLOUD_PROJECT",
+    "CLOUDSDK_CORE_PROJECT",
+    "AGY_ADC_AUTH",
+    "JETSKI_OAUTH_TOKEN",
+    "ANTIGRAVITY_GEMINI_DIR",
+    "ANTIGRAVITY_APP_DATA_DIR",
+    "GOOGLE_GEMINI_BASE_URL",
+    "CLOUD_CODE_URL",
+];
+
+// Keep the profile separate. Only the official CLI signs in to this directory.
+#[path = "antigravity_cli_home.rs"]
+mod cli_home;
+
+#[tauri::command]
+pub(crate) async fn launch_isolated_antigravity_cli(
+    account_id: String,
+    working_dir: Option<PathBuf>,
+    terminal: Option<String>,
+) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || {
+        let dir = working_dir.or_else(dirs::home_dir)
+            .filter(|dir| dir.is_absolute() && dir.is_dir())
+            .ok_or("ANTIGRAVITY_CLI_INVALID_DIRECTORY")?;
+        let binary = find_cli().filter(|p| p.is_absolute()).ok_or("ANTIGRAVITY_CLI_NOT_FOUND")?;
+        if account_id.trim().is_empty()
+            || !modules::account::load_account_index()?.accounts.iter().any(|a| a.id == account_id)
+        {
+            return Err("ANTIGRAVITY_CLI_PROFILE_FAILED".into());
+        }
+        let home = cli_home::profile(&modules::account::get_data_dir()?, &account_id)
+            .map_err(|_| "ANTIGRAVITY_CLI_PROFILE_FAILED")?;
+        let env = isolated_environment(&home)?;
+        let mut check = Command::new(&binary);
+        check.arg("--version").current_dir(&home).envs(env.iter().map(|(k, v)| (k, v)));
+        for key in ISOLATED_UNSET { check.env_remove(*key); }
+        let version = modules::process_timeout::output_with_timeout(&mut check, Duration::from_secs(6))
+            .map_err(|_| "ANTIGRAVITY_CLI_INCOMPATIBLE")?;
+        if !version.status.success() || !cli_home::compatible(&version.stdout) {
+            return Err("ANTIGRAVITY_CLI_INCOMPATIBLE".into());
+        }
+        let command = build_terminal_command(&binary, &dir, None, Some(env), ISOLATED_UNSET);
+        let terminal = terminal.unwrap_or_else(|| modules::config::get_user_config().default_terminal);
+        let plan = build_codex_terminal_launch_plan(&command, &terminal)
+            .map_err(|e| format!("ANTIGRAVITY_CLI_TERMINAL_FAILED: {e}"))?;
+        open_terminal(plan, &terminal).map_err(|e| format!("ANTIGRAVITY_CLI_TERMINAL_FAILED: {e}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn isolated_environment(home: &Path) -> Result<Vec<(String, String)>, String> {
+    let path = home.to_str().ok_or("ANTIGRAVITY_CLI_PROFILE_FAILED")?;
+    Ok(vec![
+        ("HOME".into(), path.to_owned()),
+        ("USERPROFILE".into(), path.to_owned()),
+        ("GEMINI_HOME".into(), home.join(".gemini").to_string_lossy().into_owned()),
+        ("AGY_CLI_FORCE_FILE_TOKEN_STORAGE".into(), "1".into()),
+    ])
 }
 
 fn open_terminal(plan: CodexTerminalLaunchPlan, terminal: &str) -> Result<(), String> {

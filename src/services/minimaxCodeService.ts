@@ -82,9 +82,6 @@ export async function importMinimaxCodeFromJson(jsonContent: string): Promise<Mi
   return await invoke('import_minimax_code_from_json', { jsonContent });
 }
 
-export async function importMinimaxCodeFromLocal(): Promise<MinimaxCodeAccount[]> {
-  return await invoke('import_minimax_code_from_local');
-}
 
 export async function exportMinimaxCodeAccounts(accountIds: string[]): Promise<string> {
   return await invoke('export_minimax_code_accounts', { accountIds });

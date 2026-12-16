@@ -6,16 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { useEscCloseTopmost } from '../hooks/useEscClose';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
+import { useLocalCalendarRollover } from '../hooks/useLocalCalendarRollover';
+import { estimateAccountQuotaPace, type AccountQuotaPoint as Point } from '../utils/accountQuotaPace';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
 import { QUOTA_PLOT, quotaHistoryDateRange, quotaHistoryTicks, type QuotaHistoryPreset } from './codex/codexQuotaHistoryChart';
 import './PlatformQuotaHistory.css';
-
-interface Point {
-  observedAt: number;
-  remaining: number;
-  resetAt: number | null;
-  change: number | null;
-}
 
 interface History {
   series: { key: string; label: string }[];
@@ -58,6 +53,38 @@ function QuotaTrend({ points, period, label, lang }: {
   );
 }
 
+function AccountQuotaPace({ points, time }: { points: Point[]; time: Intl.DateTimeFormat }) {
+  const { t, i18n } = useTranslation();
+  const [, tick] = useState(0);
+  const now = Date.now();
+  const pace = estimateAccountQuotaPace(points, now);
+  const deadline = pace.status === 'depletion' ? Math.min(pace.depletionAt, pace.expiresAt) : pace.expiresAt;
+  useEffect(() => {
+    if (deadline === undefined) return;
+    const update = () => tick(n => n + 1);
+    const timer = window.setTimeout(update, Math.max(1, deadline - Date.now()));
+    window.addEventListener('focus', update);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', update);
+    };
+  }, [deadline]);
+  const rate = 'rate' in pace
+    ? new Intl.NumberFormat(i18n.resolvedLanguage || i18n.language, { maximumSignificantDigits: 3 }).format(pace.rate)
+    : undefined;
+  const reset = points[points.length - 1]?.resetAt;
+  return <section className="platform-quota-history__pace">
+    <strong>{t('codex.quotaHistory.pace.title')}</strong>
+    <span>{t(`codex.quotaHistory.pace.${pace.status}`, {
+      rate, time: pace.status === 'depletion' ? time.format(pace.depletionAt) : undefined,
+      reset: reset == null ? undefined : time.format(reset),
+    })}</span>
+    {'samples' in pace && <small>{t('codex.quotaHistory.pace.coverage', {
+      samples: pace.samples, from: time.format(pace.from), to: time.format(pace.to),
+    })}</small>}
+  </section>;
+}
+
 function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
@@ -65,13 +92,14 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
   const [accountChoice, setAccountChoice] = useState(accounts[0]?.value ?? '');
   const [metric, setMetric] = useState<string | null>(null);
   const [period, setPeriod] = useState<QuotaHistoryPreset>('thisMonth');
-  const [offset, setOffset] = useState(0);
+  const [historicalStart, setHistoricalStart] = useState<number>();
   const [refresh, setRefresh] = useState(0);
   const [shown, setShown] = useState(50);
   const [result, setResult] = useState<{ query: string; history?: History }>();
   const account = accounts.find(({ value }) => value === accountChoice) ?? accounts[0];
   const accountId = account?.value;
-  const { from, to } = quotaHistoryDateRange(period, offset);
+  useLocalCalendarRollover(!!accountId && historicalStart === undefined);
+  const { from, to } = quotaHistoryDateRange(period, 0, new Date(historicalStart ?? Date.now()));
   const query = JSON.stringify([platform, accountId, account?.createdAt, from, to, metric, refresh]);
   const current = result?.query === query ? result : undefined;
   const history = current?.history;
@@ -126,12 +154,12 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
               { value: 'thisWeek', label: t('codex.apiService.statsRange.thisWeek') },
               { value: 'thisMonth', label: t('codex.apiService.statsRange.thisMonth') },
             ]} value={period} ariaLabel={t('codex.sessionUsage.range.label')}
-              onChange={(value) => { setPeriod(value as QuotaHistoryPreset); setOffset(0); }} />
-            <button type="button" className="btn btn-secondary icon-only" onClick={() => setOffset(offset - 1)}
+              onChange={(value) => { setPeriod(value as QuotaHistoryPreset); setHistoricalStart(undefined); }} />
+            <button type="button" className="btn btn-secondary icon-only" onClick={() => setHistoricalStart(quotaHistoryDateRange(period, -1, new Date(from)).from)}
               aria-label={t('pagination.prev')}><ChevronLeft size={15} /></button>
             <span>{date.format(from)}{period === 'today' ? '' : ` – ${date.format(to - 1)}`}</span>
-            <button type="button" className="btn btn-secondary icon-only" onClick={() => setOffset(offset + 1)}
-              aria-label={t('pagination.next')} disabled={offset === 0}><ChevronRight size={15} /></button>
+            <button type="button" className="btn btn-secondary icon-only" onClick={() => setHistoricalStart(to < quotaHistoryDateRange(period, 0).from ? to : undefined)}
+              aria-label={t('pagination.next')} disabled={historicalStart === undefined}><ChevronRight size={15} /></button>
             <button type="button" className="btn btn-secondary icon-only" onClick={() => setRefresh(refresh + 1)}
               aria-label={t('common.refresh')}><RefreshCw size={15} /></button>
           </div>
@@ -143,6 +171,7 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
             <SingleSelectDropdown value={history.selected ?? ''} ariaLabel={t('common.codexUsage.model')}
               options={history.series.map(({ key, label }) => ({ value: key, label: platform === 'cursor' ? cursorLabels[key] ?? label : label }))}
               onChange={setMetric} />
+            {platform === 'antigravity' && historicalStart === undefined && <AccountQuotaPace points={points} time={time} />}
             <QuotaTrend points={points} period={period} label={t('codex.quotaHistory.chart')} lang={lang} />
             <div className="platform-quota-history__table">
               <table className="account-table">

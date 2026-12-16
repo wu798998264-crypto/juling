@@ -74,6 +74,7 @@ export function CodexRequestDetailModal({ event, accountDisplayNames = new Map()
   const firstResponseMs = detail?.firstResponseMs ?? event.firstResponseMs;
   const requestSize = detail?.attempts.find((attempt) => attempt.requestSize)?.requestSize;
   const upstreamSize = detail?.attempts.find((attempt) => attempt.upstreamRequestBytes != null);
+  const clientOutcome = detail?.attempts.find(attempt => attempt.clientOutcome)?.clientOutcome;
   const overloadRetry = detail?.attempts.filter((attempt) => attempt.overloadRetry).pop()?.overloadRetry;
   const tierLabel = (tier: string) => {
     const key = requestedServiceTierLabelKey(tier);
@@ -139,6 +140,12 @@ export function CodexRequestDetailModal({ event, accountDisplayNames = new Map()
           <CodexRequestIdentityHeaders detail={detail} t={t} accountDisplayNames={accountDisplayNames} maskAccountText={maskAccountText} onCopy={copy} />
           <section className="codex-request-detail-section" aria-labelledby="codex-request-attempts-title">
             <h4 id="codex-request-attempts-title"><Route size={16} aria-hidden="true" />{t('codex.requestDiagnostics.attempts')}<span className="codex-request-section-count">{detail.attempts.length}</span></h4>
+            {clientOutcome && (
+              <p className="codex-request-diagnostics-hint">
+                {t(clientOutcome.localRejection ? 'codex.requestDiagnostics.localOutcome' : 'codex.requestDiagnostics.clientOutcome')}
+                {' '}HTTP {clientOutcome.status} · <code>{clientOutcome.code}</code>
+              </p>
+            )}
             {detail.attempts.length === 0 ? <p className="codex-request-diagnostics-hint">{t('codex.requestDiagnostics.noAttempts')}</p> : <ol className="codex-request-attempts">
               {detail.attempts.map((attempt) => <li key={attempt.sequence}>
                 <span className="codex-request-attempt-number">{attempt.sequence}</span>

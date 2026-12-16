@@ -8,6 +8,8 @@ export function formatAntigravitySwitchError(t: TFunction, error: unknown): stri
   if (raw === 'ANTIGRAVITY_WINDOWS_CREDENTIAL_TOO_LARGE') return t('messages.antigravityWindowsCredentialTooLarge');
   if (raw === 'ANTIGRAVITY_IDE_INITIALIZATION_REQUIRED') return t('antigravityLaunch.initializeHint');
   if (raw === 'ANTIGRAVITY_CLI_NOT_FOUND') return t('antigravityLaunch.cliMissing');
+  if (raw === 'ANTIGRAVITY_CLI_INCOMPATIBLE') return t('antigravityLaunch.isolatedVersion');
+  if (raw === 'ANTIGRAVITY_CLI_PROFILE_FAILED') return t('antigravityLaunch.isolatedFailed');
   const terminal = /^ANTIGRAVITY_CLI_(SWITCHED_)?TERMINAL_FAILED:\s*([\s\S]*)$/.exec(raw);
   if (terminal) return t(terminal[1] ? 'antigravityLaunch.switchedTerminalFailed' : 'antigravityLaunch.terminalFailed', { error: terminal[2] });
   const partial = /^ANTIGRAVITY_SWITCH_STATE_SAVE_FAILED:\s*([\s\S]*)$/.exec(raw);

@@ -29,6 +29,11 @@
     "shared": "以下客户端共用 Google 登录：{{clients}}。",
     "sharedHint": "共用 Google 登录的客户端可能会一起切号。",
     "clientOnly": "此客户端使用独立登录。",
+    "isolateCli": "为 CLI 使用独立登录",
+    "isolatedHint": "每个账号单独保存 CLI 配置和历史。首次启动时，请在官方 agy 终端登录所选账号。",
+    "launchIsolated": "独立启动",
+    "isolatedVersion": "独立登录需要官方 agy 1.5.22 或更高版本，请检查路径和版本。",
+    "isolatedFailed": "无法准备独立的 CLI 配置，请检查目录权限后重试。",
     "cliAuth": "agy 按自身认证设置启动。若已配置 API Key 或 Google Cloud 凭据，会优先使用该认证方式。",
     "cliMissing": "未找到 agy，请安装官方 Antigravity CLI 后重试。",
     "terminalFailed": "无法准备终端。{{error}}",
@@ -190,9 +195,14 @@
     "providerModelMismatch": "模型不一致：请求 {{requested}}，返回 {{responded}}。",
     "providerSearch": "搜索供应商或 Key 名称",
     "providerEmpty": "没有匹配的供应商",
-    "providerClear": "清空选择"
+    "providerClear": "清空选择",
+    "savePromptFailed": "自定义题目保存失败，请重试。",
+    "unpinPrompt": "取消固定题目",
+    "replacePinnedPrompt": "替换已固定题目",
+    "pinPrompt": "固定自定义题目"
   },
   "common": {
+    "weeklyResetSoonFirst": "周额度最先重置优先",
     "automation": {
       "invalidPlatform": "未知账号平台。运行 juling-cli account platforms 查看支持的平台 ID。",
       "hostUnavailable": "请启动使用此数据目录的 聚灵 桌面端后重试。",
@@ -395,7 +405,9 @@
       "count": "{{count}} 个账号",
       "exportHint": "导出为可重新导入的 JSON 文件，包含账号凭据，请妥善保管。取消保存或导出失败时不会删除账号。",
       "exported": "账号已导出。",
-      "confirmTitle": "永久移除账号？"
+      "confirmTitle": "永久移除账号？",
+      "allPlans": "全部套餐",
+      "matchCount": "显示 {{visible}} / 共 {{total}} 个账号"
     },
     "requestProxy": {
       "value": "代理：{{name}}",
@@ -877,7 +889,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "技能"
+    },
+    "mcpManager": "MCP 管理",
+    "skillsManager": "技能管理"
   },
   "sponsors": {
     "pageTitle": "赞助商",
@@ -1050,7 +1068,10 @@
       "deploySuccess": "已部署到 Codex：{{count}} 个模型",
       "deployFailed": "部署失败：{{error}}",
       "useKey": "使用密钥",
-      "deleteConfirm": "确定删除已保存密钥“{{name}}”吗？此操作无法撤销。"
+      "deleteConfirm": "确定删除已保存密钥“{{name}}”吗？此操作无法撤销。",
+      "addToGeminiCliFailed": "添加到 Gemini CLI 失败：{{error}}",
+      "geminiCliAdded": "Gemini CLI 已添加",
+      "addToGeminiCli": "添加到 Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "已带入你选择的服务配置，请确认后添加到 Claude。",
@@ -1070,7 +1091,7 @@
       "title": "使用 API 密钥",
       "family": "分组",
       "platform": "当前系统",
-      "unsupportedGroup": "聚灵 暂无适用于 APIKEY.FUN {{family}} 接口的客户端配置模板。可以在支持该接口的客户端里手动配置。"
+      "unsupportedGroup": "{{family}} 暂无配置模板，可在客户端手动填写服务地址和模型。"
     }
   },
   "platformLayout": {
@@ -1346,7 +1367,9 @@
       "appSpeedDesc": "启动官方 Codex 前写入对应速度",
       "autoSyncThreads": "自动同步会话",
       "autoSyncThreadsDesc": "关闭时保持各实例的会话记录隔离。开启后，关闭实例且所有 Codex 实例均已停止时，自动补齐缺失会话并追加匹配历史，不覆盖已有内容。同步可能复制大型会话文件。",
-      "copyTimeout": "复制超时时间"
+      "copyTimeout": "复制超时时间",
+      "wslCommand": "WSL 独立启动命令",
+      "wslCommandHint": "在 WSL 终端中运行，首次使用需单独登录。此实例的 Codex CLI 使用独立目录，不会改变桌面端的 WSL 连接。"
     },
     "quota": {
       "unbound": "未绑定账号",
@@ -1784,16 +1807,8 @@
       "antigravityLaunchOnSwitchDesc": "关闭后切号只写入 Antigravity 默认账号数据，不会关闭、启动或重启应用。",
       "tokenKeeper": "后台授权保活",
       "tokenKeeperDesc": "仅在授权快过期时分批刷新账号 Token，降低大量账号场景下的后台请求压力。",
-      "autoImportFromLocal": "本机账号自动导入",
-      "autoImportFromLocalDesc": "开启后会立即扫描本机客户端登录状态并导入当前账号；之后当官方客户端更换登录时自动导入。首次可能弹出系统钥匙串授权，请选择「始终允许」。",
       "reducedMotion": "减少动画",
       "reducedMotionDesc": "降低页面淡入、弹层过渡、阴影、模糊和平滑滚动，仅保留必要加载反馈",
-      "autoImportFromLocalScanning": "正在扫描本机账号，可随时关闭…",
-      "autoImportFromLocalScanDone": "扫描完成：发现 {{scanned}} 个本机登录，已导入 {{imported}} 个",
-      "autoImportFromLocalScanEmpty": "扫描完成：未发现可导入的本机登录",
-      "autoImportFromLocalScanPartial": "扫描完成：未成功导入，部分平台失败，可到账号页手动导入",
-      "autoImportFromLocalScanFailed": "扫描失败：{{error}}",
-      "autoImportFromLocalScanCancelled": "已关闭，后台扫描将忽略结果",
       "startupPage": "启动默认页",
       "startupPageDesc": "应用冷启动时打开的页面；选“记住上次”则恢复上次离开时的页面",
       "startupPageLast": "记住上次",
@@ -1932,7 +1947,7 @@
         "usageDesc": "统计定时备份和各平台行为快照的本地占用。",
         "usageEmpty": "暂未发现本地备份文件。",
         "cleanupBehavior": "清理历史行为备份",
-        "behaviorCleanupConfirm": "确认清理历史行为备份？每个平台和实例只保留最新一份，定时 JSON/ZIP 不会被删除。",
+        "behaviorCleanupConfirm": "确认清理历史行为备份？每个平台和实例只保留最新一份，定时 JSON/ZIP 不会被删除。此操作会清理旧版和手动修复备份，新版 Codex 自动快速修复备份单独管理。",
         "sources": {
           "scheduled": "定时 JSON/ZIP",
           "behavior": "行为快照",
@@ -1941,7 +1956,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "其他"
+          "other": "其他",
+          "codexRepair": "Codex 会话修复"
         },
         "openFolder": "打开目录",
         "listTitle": "备份列表",
@@ -1991,7 +2007,10 @@
         },
         "errors": {
           "invalidRetention": "保留天数需在 1 到 365 天之间"
-        }
+        },
+        "repairUsage": "每个实例保留最近 3 份自动快速修复备份，不受定时备份天数影响。可清理 {{size}}。",
+        "cleanupRepair": "清理旧自动修复备份",
+        "repairConfirm": "清理约 {{size}} 的旧自动修复备份？每个实例保留最近 3 份，手动备份和来源不明的备份不变。"
       },
       "exportTitle": "数据导出",
       "exportDesc": "按需导出账号数据、配置数据，或一次导出完整迁移包。",
@@ -3084,6 +3103,18 @@
       "intervalInvalid": "请输入 1 至 1440 的整数。",
       "empty": "此时段暂无额度采样。",
       "readFailed": "无法读取额度历史。",
+      "pace": {
+        "title": "本周期额度估算",
+        "insufficient": "所选时段内需要至少 3 次连续读数，且首尾相隔至少 30 分钟。",
+        "stale": "额度已到重置时间，或最近一次读数已满 5 小时。请刷新账号额度后再查看。",
+        "unknownReset": "最近一次读数没有重置时间，暂时无法估算本周期余量。",
+        "empty": "最近一次读数的余量为 0%。预计重置时间为 {{reset}}。",
+        "flat": "这段时间内余量持平，暂无可估算的耗尽时间。预计重置时间为 {{reset}}。",
+        "resetFirst": "平均每小时消耗 {{rate}} 个百分点。按此速度，预计到 {{reset}} 重置时仍有余量或刚好用完。",
+        "needsReading": "按上次读数估算的耗尽时间已到。请刷新账号额度确认实际余量。",
+        "depletion": "平均每小时消耗 {{rate}} 个百分点。按此速度，预计 {{time}} 用完，早于 {{reset}} 重置。",
+        "coverage": "依据所选账号与模型在 {{from}} 至 {{to}} 的 {{samples}} 次读数。"
+      },
       "noAccount": "添加 Codex 订阅账号后可查看额度历史。"
     },
     "quotaRecovery": {
@@ -5311,7 +5342,8 @@
       },
       "errors": {
         "loadFailed": "读取会话用量失败：{{error}}",
-        "syncFailed": "扫描会话用量失败：{{error}}"
+        "syncFailed": "扫描会话用量失败：{{error}}",
+        "rebuildIncomplete": "重扫未完成，已保留原有统计。请检查会话目录后重试。"
       },
       "summary": {
         "title": "近 30 天",
@@ -5578,7 +5610,12 @@
         "maxConcurrentImageRequests": "每个账户的图片请求数",
         "maxAccountConcurrency": "账号并发数",
         "accountConcurrencyWait": "并发等待（秒）",
-        "optionsSaved": "调度选项已保存"
+        "optionsSaved": "调度选项已保存",
+        "accountConcurrencyLimit": "账号并发上限",
+        "accountConcurrencyUnlimited": "不限",
+        "accountConcurrencyHint": "覆盖此账号的并发上限（0 表示不限，1–64 为上限）。留空则沿用全局并发数。",
+        "accountConcurrencyInvalid": "请输入 0 到 64 的整数。",
+        "accountConcurrencySaveFailed": "无法保存账号并发上限。"
       },
       "timeouts": {
         "retryTitle": "发送与账号重试",
@@ -6604,7 +6641,9 @@
         "missing": "代理内核未就绪。已有代理配置已保留，请安装或修复内核后再使用。",
         "assignHint": "内核已就绪，可点击代理列表中的「分配」选择账号；连通性需单独检测。",
         "manage": "内核详情",
-        "collapse": "收起详情"
+        "collapse": "收起详情",
+        "readyHint": "代理内核已就绪。代理连通性需单独检测。",
+        "addReadyHint": "添加代理节点或导入订阅后，即可将代理分配给账号。"
       },
       "runtime_entry_failed": "入口失败",
       "measureCurrentLatency": "检测延迟",
@@ -6852,7 +6891,9 @@
         "officialPreflight": "官方预检未通过；本次未向官方发送请求。",
         "officialSkipped": "本次跳过官方；下方为通道暂停的原始原因。",
         "localPreflight": "本地预检未通过（未发送请求）"
-      }
+      },
+      "clientOutcome": "客户端最终响应",
+      "localOutcome": "客户端最终响应（本地拒绝）"
     },
     "experimentalModels": {
       "defaultReasoning": "默认档位",
@@ -7901,7 +7942,7 @@
         "4": "初始化"
       },
       "outcomes": {
-        "0": "工作号/个人号环境隔离。",
+        "0": "为不同项目选择工作目录和账号。",
         "1": "多账号并行运行，减少反复登录切换。",
         "2": "新配置先在测试实例验证，再回主实例。"
       },
@@ -7910,7 +7951,7 @@
         "1": "若选“空白实例”，先启动一次初始化，再绑定账号。",
         "2": "绑定账号后，通过“启动/定位窗口/停止”管理生命周期。"
       },
-      "summary": "用于账号隔离和并行运行。每个实例有独立目录、独立状态，可避免互相污染。",
+      "summary": "可同时运行多个客户端。登录状态是否独立取决于客户端及版本，绑定前请查看平台说明。",
       "title": "应用多开（重点）"
     },
     "navTitle": "使用说明",
@@ -7994,7 +8035,7 @@
       "summary": "集中维护界面偏好、刷新策略、提醒阈值、客户端路径与本地服务参数。",
       "title": "运行环境设置"
     },
-    "subtitle": "按工作目标找到对应模块，沿建议路径完成配置；所有账号与配置操作均由你主动触发。",
+    "subtitle": "选择平台开始新手引导，或搜索添加、切换、应用多开等操作。",
     "title": "使用说明",
     "wakeup": {
       "cautions": {
@@ -8828,6 +8869,7 @@
     "refreshIn": "{{time}}s"
   },
   "logViewer": {
+    "previewTruncated": "日志过长，仅显示末尾 1 MiB。原文件完整保留。",
     "fileLabel": "日志文件",
     "levelLabel": "级别",
     "noMatches": "当前筛选下无匹配日志",
@@ -9599,6 +9641,97 @@
     "saved": "已保存，后续请求使用新设置。"
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "会话用量",
+      "calibration": "配额容量测算"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "套餐范围",
+        "accountLabel": "账号筛选",
+        "auto": "自动（最活跃套餐）",
+        "all": "全部套餐",
+        "allAccounts": "当前套餐全部账号",
+        "resolved": "当前范围：{{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "自定义起始时间"
+      },
+      "actions": {
+        "toggleMask": "隐藏或显示账号邮箱",
+        "mask": "脱敏邮箱",
+        "unmask": "显示邮箱"
+      },
+      "empty": {
+        "title": "暂无配额观测历史",
+        "desc": "在使用 Antigravity 期间于 聚灵 中刷新账号配额，即可将配额扣减与本地 Token 消耗关联测算。"
+      },
+      "attribution": {
+        "attributed": "当前窗口的 Token 消耗已按桌面实例归属时段精确拆分至对应账号。",
+        "localPool": "当前窗口按本机全部 Antigravity 会话汇总计算；建议将套餐范围筛选为实际消耗配额的层级以获得最准确结果。"
+      },
+      "confidence": {
+        "high": "高置信度",
+        "medium": "中等置信度",
+        "low": "样本偏少",
+        "lowHint": "当前窗口累计扣减较少（周 {{weeklyDrop}}% / 5h {{h5Drop}}%），百分比整数取整误差会放大波动；消耗达 ≥15% 周额度后结果更稳定。"
+      },
+      "era": {
+        "custom": "自定义窗口",
+        "current": "周期 {{index}}（当前）",
+        "historical": "周期 {{index}}",
+        "now": "当前"
+      },
+      "kpi": {
+        "weeklyPool": "单号 100% 周池等效价值",
+        "projectedFrom5h": "5h×4 推算：{{usd}}",
+        "h5Pool": "单号 100% 5h 池等效价值",
+        "ratio5hWeekly": "5h / 周扣减比：{{ratio}}×",
+        "no5hRatio": "暂无 5h 扣减样本",
+        "windowSpend": "窗口等效消耗与扣减",
+        "dropSummary": "周 -{{weekly}}% · 5h -{{h5}}% · {{turns}} 轮",
+        "cacheMix": "缓存命中率与计费结构",
+        "mixObserved": "实测结构（{{tokens}}）",
+        "mixFallback": "参考结构（90% 缓存 / 9% 输入 / 1% 输出）"
+      },
+      "sections": {
+        "modelCapacity": "等效模型 Token 容量估算",
+        "modelCapacityHint": "按时序官网定价与当前缓存结构加权折算",
+        "cycleHistory": "重置周期校准对比",
+        "cycleCount": "共识别 {{count}} 个周期",
+        "accounts": "账号配额观测明细",
+        "accountCount": "范围内 {{count}} 个 / 共 {{total}} 个"
+      },
+      "columns": {
+        "model": "模型",
+        "blendedRate": "加权单价 $/1M",
+        "weeklyCapacity": "单号 100% 周容量",
+        "h5Capacity": "单号 100% 5h 容量",
+        "remainingWeekly": "当前范围预计剩余",
+        "cycle": "周期",
+        "window": "统计时间窗",
+        "drops": "周 / 5h 扣减",
+        "geminiSpend": "Gemini 等效支出",
+        "weeklyUsd": "100% 周池美元",
+        "h5Usd": "100% 5h 池美元",
+        "confidence": "置信度",
+        "account": "账号",
+        "tier": "套餐",
+        "h5Remaining": "5h 剩余",
+        "weeklyRemaining": "周剩余",
+        "resetAt": "周重置时间",
+        "windowDrop": "窗口内扣减"
+      }
+    },
+    "context": {
+      "requestContext": "请求上下文",
+      "coverage": "{{reported}} 轮有记录 · {{estimated}} 轮估算 · {{missing}} 轮缺失",
+      "largestGrowth": "第 #{{step}} 步增幅最大 {{total}}",
+      "growthParts": "输入 {{input}} · 缓存读取 {{read}} · 缓存写入 {{write}}",
+      "method": "请求上下文由输入和缓存 Token 相加。变化量比较相邻两轮有实测数据的请求。日志未提供消息、工具输出和附件各自的占用。",
+      "unplacedCompactions": "有 {{count}} 次压缩缺少步骤编号",
+      "compactionStep": "上下文压缩"
+    },
     "tab": "会话用量",
     "subtitle": "Antigravity 本地会话 Token 用量统计",
     "title": "Antigravity 会话 Token 用量",
@@ -9677,7 +9810,9 @@
       "conversations": "会话数",
       "turns": "响应轮次",
       "coverage": "精确覆盖率",
-      "avgPerDay": "活跃日均"
+      "avgPerDay": "活跃日均",
+      "refCost": "API 等价参考",
+      "cacheSavingsHint": "Prompt 缓存约节省 {{savings}}"
     },
     "estimated": {
       "notice": "另有 {{turns}} 轮缺少原始 API 用量，已单独估算（不计入精确合计）："
@@ -9716,6 +9851,32 @@
     "errors": {
       "loadFailed": "读取 Token 用量失败：{{error}}",
       "syncFailed": "扫描 Token 用量失败：{{error}}"
+    },
+    "heatmap": {
+      "title": "365 天活跃热力图",
+      "activeDays": "{{count}} 活跃天",
+      "peak": "峰值 {{date}} ({{tokens}})",
+      "less": "少",
+      "more": "多"
+    },
+    "rehydrate": {
+      "title": "压缩后记忆回灌 (Rehydrate Hook)",
+      "enabledBadge": "已启用",
+      "disabledBadge": "未启用",
+      "desc": "当会话触发上下文压缩 (CHECKPOINT) 后，自动在下一次调用前注入用户请求时间线、最近编辑文件与关键结论，防止 AI 失忆或重做已完成工作。",
+      "noPython": "未检测到 python3",
+      "enableBtn": "一键启用",
+      "disableBtn": "停用钩子"
+    },
+    "audit": {
+      "title": "上下文与工具执行审计",
+      "peakContext": "单步峰值上下文",
+      "compactions": "压缩 {{count}} 次",
+      "userPrompts": "用户提问",
+      "toolCalls": "工具调用",
+      "fileOps": "文件读 / 写",
+      "commands": "命令执行",
+      "subagents": "子代理调用"
     }
   },
   "t3code": {
@@ -9906,6 +10067,181 @@
       "searchAccountsPlaceholder": "搜索 {{platform}} 账号...",
       "goAddSourceAccount": "去 {{platform}} 添加账号",
       "emptyPoolDesc": "请先在 {{platform}} 页面添加可用账号，随后即可一键切入 T3 Code。"
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code 隐私设置",
+      "enableAll": "一键开启遥测",
+      "disableAll": "一键关闭遥测",
+      "statusOn": "已开启",
+      "statusOff": "已关闭",
+      "connection": "关闭遥测后，手机仍可配对并与电脑实时通信。",
+      "launchScope": "遥测设置适用于由 聚灵 启动的 T3 Code 默认实例。",
+      "restartPending": "设置已保存。重启 T3 Code 后，遥测设置生效。",
+      "environmentBlocked": "已由环境变量 {{variable}} 关闭。",
+      "policyBlocked": "已由系统策略关闭。",
+      "linked": "产品使用分析关闭时，连接追踪也会关闭。",
+      "statusPending": "暂未生效",
+      "doNotTrack": {
+        "label": "禁止追踪",
+        "description": "DO_NOT_TRACK 开启时暂停产品使用分析和桌面连接追踪。各项开关的选择会保留。"
+      },
+      "analytics": {
+        "label": "产品使用分析",
+        "description": "向 T3 Code 发送应用版本、平台和使用统计。"
+      },
+      "tracing": {
+        "label": "桌面连接追踪",
+        "description": "发送连接耗时和错误类型。此开关也控制 OpenTelemetry 导出。"
+      },
+      "agentActivity": {
+        "label": "Agent 活动推送",
+        "description": "向 T3 Connect 中继发送项目名、对话标题、模型名和任务状态。关闭后，手机锁屏动态和离线通知会停用。"
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "未缓存输入",
+    "other": "其他",
+    "tokensByType": "按类型分布"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 库",
+      "clientOnly": "仅客户端",
+      "import": "导入到库",
+      "importZip": "导入 ZIP",
+      "pending": "待同步",
+      "remove": "从库删除",
+      "removeDescription": "从 聚灵 库删除 {{name}}。客户端里的副本会保留。",
+      "removeFromClients": "从客户端移除",
+      "save": "保存到库",
+      "saveOnly": "保存后，可另行选择要同步的客户端。"
+    },
+    "common": {
+      "builtin": "内置",
+      "confirmRemove": "移除",
+      "defaultInstance": "默认",
+      "notDetected": "未检测到",
+      "remove": "移除",
+      "searchPlaceholder": "搜索服务或技能",
+      "selectAllDetected": "选择已检测",
+      "sync": "同步",
+      "warningsTitle": "警告",
+      "resetFilters": "重置筛选",
+      "noMatchingTitle": "没有匹配项"
+    },
+    "mcp": {
+      "addServer": "添加服务",
+      "conflictHint": "各目标配置不同，请先选择一个作为同步来源。",
+      "errorCommandRequired": "STDIO 传输需要填写命令。",
+      "errorKeyValueFormat": "每行必须是 KEY=VALUE 格式。",
+      "errorServerIdRequired": "请填写服务 ID。",
+      "errorUrlRequired": "HTTP 传输需要填写地址。",
+      "fieldArgs": "参数",
+      "fieldArgsPlaceholder": "每行一个参数",
+      "fieldCommand": "命令",
+      "fieldCommandPlaceholder": "例如 npx",
+      "fieldEnv": "环境变量",
+      "fieldEnvPlaceholder": "KEY=VALUE，每行一个",
+      "fieldHeaders": "HTTP 头",
+      "fieldHeadersPlaceholder": "Header=Value，每行一个",
+      "fieldServerId": "服务 ID",
+      "fieldServerIdPlaceholder": "例如 context7",
+      "fieldTransport": "传输方式",
+      "fieldUrl": "地址",
+      "fieldUrlPlaceholder": "https://example.cn/mcp",
+      "pageTitle": "MCP 服务",
+      "removeModalDesc": "以下目标将移除该 MCP 服务。",
+      "removeModalTitle": "移除 MCP 服务",
+      "runtimeBoundaryNote": "改动写入各客户端自己的 MCP 配置；运行中的客户端可能需要重启。",
+      "syncTargets": "同步目标",
+      "serversTab": "服务列表",
+      "configSectionTitle": "连接配置",
+      "builtinUnavailableHint": "本版聚灵暂未提供内置 MCP 服务，可添加其他 MCP 服务。"
+    },
+    "skills": {
+      "detailFilesLabel": "文件",
+      "pageTitle": "技能",
+      "removeModalDesc": "以下目标将移除该技能。",
+      "removeModalTitle": "移除技能",
+      "sharedBoundaryNote": "部分客户端共用同一个技能目录，同步其中一个可能影响其他客户端。",
+      "sharedGroupBadge": "共用 ({{count}})",
+      "sharedImpactHint": "同时影响：{{targets}}",
+      "sourceTargetLabel": "来源",
+      "viewDetail": "查看",
+      "skillsTab": "技能列表"
+    },
+    "status": {
+      "disabled": "已停用",
+      "notInstalled": "未安装",
+      "variantConflict": "存在差异"
+    },
+    "reload": {
+      "desktop": "桌面端",
+      "pending": "正在重载…",
+      "mcpAccepted": "已接受 MCP 重载请求",
+      "skillsRefreshed": "已刷新技能列表",
+      "automatic": "由客户端按自身设置自动检测。若未生效，请在客户端刷新或新建会话。",
+      "nextStart": "未连接，将在下次启动或新建会话时读取。",
+      "manual": "请在客户端刷新，或新建会话。仍未更新时请重启客户端。",
+      "failed": "未确认重载。请重试或重启客户端。",
+      "retry": "重试重载"
+    },
+    "matrix": {
+      "pluginCache": "插件缓存（只读）",
+      "services": "服务名称",
+      "platforms": "全部平台",
+      "columns": "平台列设置",
+      "pin": "固定列",
+      "unpin": "取消固定",
+      "sidebarOrder": "列顺序跟随侧边栏。翻页时优先显示固定列。",
+      "different": "差异",
+      "unconfigured": "未配置",
+      "installed": "已安装",
+      "install": "安装",
+      "addSkill": "添加技能",
+      "addEnable": "添加并启用",
+      "enableTo": "启用到…",
+      "installTo": "安装到…",
+      "saveEnable": "保存并启用",
+      "selected": "已选 {{count}} 项",
+      "platformCount": "{{count}} 个平台",
+      "ratio": "{{state}}实例 / 总数",
+      "pickSource": "选择来源",
+      "replace": "将替换 {{count}} 处已有配置或技能。",
+      "applied": "所选位置均已启用或安装。",
+      "cwd": "工作目录",
+      "hideValues": "隐藏值",
+      "showValues": "显示值",
+      "paste": "粘贴 JSON",
+      "badJson": "请粘贴单个服务的 JSON，包含命令或地址。",
+      "local": "本地导入",
+      "market": "技能市场",
+      "repos": "仓库",
+      "folder": "选择文件夹",
+      "repoHint": "请输入 GitHub 仓库，格式为 owner/repo。",
+      "localHint": "选择含 SKILL.md 的技能目录或单个技能的 ZIP。将复制文件到本机库，保留原件。",
+      "onlineHint": "搜索词会发送到 skills.sh。浏览和导入公开仓库会访问 GitHub。",
+      "pauseNote": "停用时，聚灵 在本机保留配置并从客户端移出，启用时恢复。",
+      "libraryNote": "配置和凭据保存在本机库。勾选平台时只新增或启用，不替换已有配置。",
+      "syncNote": "同步会写入命令、参数、环境变量或请求头中的凭据。客户端可能需要重启。"
+    }
+  },
+  "accountGuide": {
+    "title": "新手引导",
+    "auto": "各平台首次使用时自动引导",
+    "repeat": "重看",
+    "skip": "跳过",
+    "finish": "完成引导",
+    "addHint": "点击加号，打开添加账号窗口。",
+    "showAction": "查看操作位置",
+    "disabled": "请先查看按钮提示和账号状态，确认此账号支持该操作。",
+    "method": "选择添加方式",
+    "add": "添加账号",
+    "use": "使用这个账号",
+    "later": "稍后再说",
+    "login": "按页面提示完成官方登录，或选择自己导出的文件。聚灵不会自动读取其他客户端的登录信息。",
+    "hidden": "添加账号后，在账号卡片或列表中选择启动或切换。若找不到目标账号，请检查搜索和分组。",
+    "action": "从账号卡片或列表进入启动或切换操作。需要重新登录时，请在官方客户端完成。"
   }
 }

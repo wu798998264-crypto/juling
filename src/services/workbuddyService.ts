@@ -66,9 +66,6 @@ export async function importWorkbuddyFromJson(jsonContent: string): Promise<Work
   return await invoke('import_workbuddy_from_json', { jsonContent });
 }
 
-export async function importWorkbuddyFromLocal(): Promise<WorkbuddyAccount[]> {
-  return await invoke('import_workbuddy_from_local');
-}
 
 export async function exportWorkbuddyAccounts(accountIds: string[]): Promise<string> {
   return await invoke('export_workbuddy_accounts', { accountIds });

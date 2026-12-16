@@ -70,8 +70,8 @@ test("quota details page newest first and compare to the original preceding samp
 
   elements(h.flush()).find((element) => element.props.role === "switch")!.props.onClick();
   assert.equal(pagination().currentPage, 1);
-  // 4 changed rows (21, 20, 2, 1) + 1 baseline row (0)
-  assert.equal(timeCount(), 5);
+  // Include the first reading after the short-window gap, along with the baseline.
+  assert.equal(timeCount(), 6);
   assert.deepEqual(totals(), ["-3%", "-40%"]);
   assert.deepEqual(deltas(2), [
     { text: "--", direction: undefined },
@@ -82,7 +82,8 @@ test("quota details page newest first and compare to the original preceding samp
     { text: "--", direction: undefined },
   ]);
   assert.ok(rowAt(0));
-  assert.equal(rowAt(3), undefined);
+  assert.ok(rowAt(3));
+  assert.equal(rowAt(4), undefined);
   h.unmount();
 });
 

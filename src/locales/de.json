@@ -29,6 +29,11 @@
     "shared": "Diese Clients teilen die Google-Anmeldung: {{clients}}.",
     "sharedHint": "Clients mit gemeinsamer Google-Anmeldung können zusammen wechseln.",
     "clientOnly": "Dieser Client verwendet eine eigene Anmeldung.",
+    "isolateCli": "Separate CLI-Anmeldung verwenden",
+    "isolatedHint": "Jedes Konto hat einen eigenen CLI-Ordner und Verlauf. Melde dich beim ersten Start im offiziellen agy-Terminal mit dem gewählten Konto an.",
+    "launchIsolated": "Separat starten",
+    "isolatedVersion": "Prüfe oder aktualisiere die offizielle agy-CLI für die separate Anmeldung.",
+    "isolatedFailed": "Das separate CLI-Profil konnte nicht vorbereitet werden. Prüfe die Ordnerrechte und versuche es erneut.",
     "cliAuth": "agy verwendet seine eigenen Anmeldeeinstellungen. Ein konfigurierter API-Schlüssel oder Google-Cloud-Zugang hat Vorrang.",
     "cliMissing": "agy wurde nicht gefunden. Installiere die offizielle Antigravity CLI und versuche es erneut.",
     "terminalFailed": "Das Terminal konnte nicht vorbereitet werden. {{error}}",
@@ -190,9 +195,14 @@
     "providerModelMismatch": "Modellabweichung: angefordert {{requested}}, erhalten {{responded}}.",
     "providerSearch": "Anbieter oder Schlüsselnamen suchen",
     "providerEmpty": "Keine passenden Anbieter",
-    "providerClear": "Auswahl leeren"
+    "providerClear": "Auswahl leeren",
+    "savePromptFailed": "Die eigene Frage konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "unpinPrompt": "Anheftung aufheben",
+    "replacePinnedPrompt": "Angeheftete Frage ersetzen",
+    "pinPrompt": "Eigene Frage anheften"
   },
   "common": {
+    "weeklyResetSoonFirst": "Nächste wöchentliche Rücksetzung",
     "collapseAll": "Alle einklappen",
     "expandAll": "Alle ausklappen",
     "syncing": "Synchronisierung…",
@@ -379,7 +389,9 @@
       "count": "{{count}} Konten",
       "exportHint": "Exportiert eine erneut importierbare JSON-Datei mit Zugangsdaten der Konten. Bewahren Sie sie sicher auf. Bei Abbruch des Speicherns oder fehlgeschlagenem Export werden keine Konten gelöscht.",
       "exported": "Konten exportiert.",
-      "confirmTitle": "Konten endgültig entfernen?"
+      "confirmTitle": "Konten endgültig entfernen?",
+      "allPlans": "Alle Tarife",
+      "matchCount": "{{visible}} von {{total}} angezeigt"
     },
     "requestProxy": {
       "value": "Proxyserver: {{name}}",
@@ -830,7 +842,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "Skills"
+    },
+    "mcpManager": "MCP-Dienste",
+    "skillsManager": "Skills-Verwaltung"
   },
   "sponsors": {
     "pageTitle": "Sponsoren",
@@ -1103,7 +1121,9 @@
         "noCatalog": "Noch keine Modelle abgerufen. Liste abrufen oder Modelle manuell hinzufügen.",
         "modalDescription": "Externe API-Konten und Modellpräfixe einrichten. Modelle ohne Präfix nutzen weiterhin das aktuelle Abo."
       },
-      "copyTimeout": "Zeitlimit für das Kopieren"
+      "copyTimeout": "Zeitlimit für das Kopieren",
+      "wslCommand": "Separater WSL-Start",
+      "wslCommandHint": "Im WSL-Terminal ausführen und beim ersten Mal separat anmelden. Codex CLI nutzt ein eigenes Verzeichnis für diese Instanz. Die WSL-Verbindung der Desktop-App bleibt unverändert."
     },
     "quota": {
       "unbound": "Nicht gekoppelt",
@@ -1559,14 +1579,6 @@
       "traeSoloCnAppPath": "TraeWork CN-Startpfad",
       "reducedMotion": "Bewegung reduzieren",
       "reducedMotionDesc": "Fades, Modal-Übergänge, Schatten, Weichzeichnung und Smooth-Scroll verringern; nur nötiges Lade-Feedback behalten",
-      "autoImportFromLocal": "Lokale Konten auto-importieren",
-      "autoImportFromLocalDesc": "Beim Aktivieren werden lokale Client-Anmeldungen sofort importiert; danach bei Kontowechsel im offiziellen Client. Keychain ggf. einmal freigeben.",
-      "autoImportFromLocalScanning": "Lokale Konten werden gescannt… jederzeit abschaltbar",
-      "autoImportFromLocalScanDone": "Scan fertig: {{scanned}} gefunden, {{imported}} importiert",
-      "autoImportFromLocalScanEmpty": "Scan fertig: keine importierbaren Anmeldungen",
-      "autoImportFromLocalScanPartial": "Scan fertig: teilweise fehlgeschlagen",
-      "autoImportFromLocalScanFailed": "Scan fehlgeschlagen: {{error}}",
-      "autoImportFromLocalScanCancelled": "Aus; laufender Scan wird verworfen",
       "startupPage": "Startseite",
       "startupPageDesc": "Seite beim Kaltstart. „Zuletzt merken“ stellt die vorherige Seite wieder her.",
       "startupPageLast": "Zuletzt merken",
@@ -1750,7 +1762,7 @@
         "usageDesc": "Lokaler Speicher für geplante Backups und Plattform-Snapshots.",
         "usageEmpty": "Keine lokalen Backups gefunden.",
         "cleanupBehavior": "Alte Verhaltens-Backups löschen",
-        "behaviorCleanupConfirm": "Alte Verhaltens-Backups löschen? Pro Plattform und Instanz bleibt nur das neueste erhalten. Geplante JSON/ZIP-Dateien bleiben erhalten.",
+        "behaviorCleanupConfirm": "Alte Verhaltens-Backups löschen? Pro Plattform und Instanz bleibt nur das neueste erhalten. Geplante JSON/ZIP-Dateien bleiben erhalten. Dies betrifft auch ältere und manuelle Reparatursicherungen. Neue automatische Codex-Schnellreparatursicherungen werden separat verwaltet.",
         "sources": {
           "scheduled": "Geplante JSON/ZIP",
           "behavior": "Verhaltens-Snapshots",
@@ -1759,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Andere"
+          "other": "Andere",
+          "codexRepair": "Codex-Sitzungsreparatur"
         },
         "migrationConfirmTitle": "Backup-Ordner ändern",
         "migrationConfirmDesc": "Vorhandene Backups wurden geprüft. Verschieben Sie sie und geben Sie den alten Speicher frei, oder ändern Sie nur den Speicherort für neue Backups.",
@@ -1839,7 +1852,10 @@
         "platformsTitle": "Plattformkonten",
         "platformDownloadAction": "Plattform-JSON laden",
         "downloadJsonAction": "JSON-Datei",
-        "downloadZipAction": "ZIP-Archiv"
+        "downloadZipAction": "ZIP-Archiv",
+        "repairUsage": "Pro Instanz bleiben die letzten 3 automatischen Schnellreparatursicherungen unabhängig vom Sicherungszeitplan erhalten. {{size}} sind freigebbar.",
+        "cleanupRepair": "Alte Autosicherungen löschen",
+        "repairConfirm": "Etwa {{size}} freigeben? Die letzten 3 automatischen Reparatursicherungen je Instanz sowie manuelle und nicht zugeordnete Sicherungen bleiben erhalten."
       },
       "exportTitle": "Datenexport",
       "exportDesc": "Exportieren Sie bei Bedarf Kontodaten, Konfigurationsdaten oder ein komplettes Migrationspaket.",
@@ -2798,6 +2814,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "Schätzung für den aktuellen Kontingentzeitraum",
+        "insufficient": "Mindestens 3 aufeinanderfolgende Messungen über mindestens 30 Minuten erforderlich.",
+        "stale": "Der Rücksetzzeitpunkt ist erreicht oder die letzte Messung ist mindestens 5 Stunden alt. Bitte das Kontingent aktualisieren.",
+        "unknownReset": "Ohne Rücksetzzeitpunkt ist keine Schätzung möglich.",
+        "empty": "Bei der letzten Messung waren 0 % übrig. Rücksetzung voraussichtlich am {{reset}}.",
+        "flat": "Der Restwert blieb konstant. Rücksetzung voraussichtlich am {{reset}}.",
+        "resetFirst": "Verbrauch von durchschnittlich {{rate}} Prozentpunkten pro Stunde. Das Kontingent reicht voraussichtlich bis zur Rücksetzung am {{reset}}.",
+        "needsReading": "Der geschätzte Endzeitpunkt ist überschritten. Bitte das Kontingent aktualisieren.",
+        "depletion": "Bei {{rate}} Prozentpunkten pro Stunde ist das Kontingent voraussichtlich am {{time}} erschöpft. Rücksetzung am {{reset}}.",
+        "coverage": "{{samples}} Messungen für dieses Konto und Modell von {{from}} bis {{to}}."
+      },
       "storage": {
         "title": "Verlaufsspeicher",
         "recordCount": "Einträge",
@@ -4376,7 +4404,8 @@
       },
       "errors": {
         "loadFailed": "Sitzungsverbrauch konnte nicht geladen werden: {{error}}",
-        "syncFailed": "Sitzungsverbrauch konnte nicht gescannt werden: {{error}}"
+        "syncFailed": "Sitzungsverbrauch konnte nicht gescannt werden: {{error}}",
+        "rebuildIncomplete": "Scan unvollständig. Die bisherige Statistik bleibt erhalten. Prüfe die Sitzungsordner und versuche es erneut."
       },
       "summary": {
         "title": "30 Tage",
@@ -5298,7 +5327,12 @@
         "maxConcurrentImageRequests": "Bildanfragen pro Konto",
         "maxAccountConcurrency": "Konten-Parallelität",
         "accountConcurrencyWait": "Wartezeit (s)",
-        "optionsSaved": "Routingoptionen gespeichert"
+        "optionsSaved": "Routingoptionen gespeichert",
+        "accountConcurrencyLimit": "Parallelitätslimit",
+        "accountConcurrencyUnlimited": "Unbegrenzt",
+        "accountConcurrencyHint": "Überschreibt das Parallelitätslimit für dieses Konto (0 = unbegrenzt, max. 64). Leer lassen, um den globalen Wert zu übernehmen.",
+        "accountConcurrencyInvalid": "Gib eine ganze Zahl von 0 bis 64 ein.",
+        "accountConcurrencySaveFailed": "Das Parallelitätslimit des Kontos konnte nicht gespeichert werden."
       },
       "validation": {
         "numberRange": "Zahl von {{min}} bis {{max}} eingeben"
@@ -6373,7 +6407,9 @@
         "missing": "Der Proxy-Kern ist nicht bereit. Deine Proxy-Einstellungen bleiben erhalten. Installiere oder repariere den Kern, um sie zu nutzen.",
         "assignHint": "Der Proxy-Kern ist bereit. Wähle „Zuweisen“ in der Proxy-Liste, um Konten auszuwählen. Die Verbindung muss separat geprüft werden.",
         "manage": "Kern-Details",
-        "collapse": "Details ausblenden"
+        "collapse": "Details ausblenden",
+        "readyHint": "Die Proxy-Engine ist bereit. Testen Sie die Proxy-Verbindung separat.",
+        "addReadyHint": "Fügen Sie einen Proxy-Knoten hinzu oder importieren Sie ein Abonnement. Weisen Sie dann einem Konto einen Proxy zu."
       },
       "runtime_entry_failed": "Eingangsfehler",
       "measureCurrentLatency": "Latenz prüfen",
@@ -6621,7 +6657,9 @@
         "officialPreflight": "Die offizielle Vorprüfung ist fehlgeschlagen; es wurde keine Anfrage an den offiziellen Dienst gesendet.",
         "officialSkipped": "Die offizielle Route wurde für diese Anfrage übersprungen. Unten steht der ursprüngliche Grund der Pause.",
         "localPreflight": "Lokale Vorprüfung fehlgeschlagen (nicht gesendet)"
-      }
+      },
+      "clientOutcome": "Antwort an den Client",
+      "localOutcome": "Antwort an den Client (lokal abgelehnt)"
     },
     "experimentalModels": {
       "defaultReasoning": "Standardstufe",
@@ -7545,7 +7583,7 @@
         "4": "Einstellungen"
       },
       "outcomes": {
-        "0": "Verstehe, was dir Mehrfachinstanzen (wichtig) bringt.",
+        "0": "Für jedes Projekt Arbeitsordner und Konto auswählen.",
         "1": "Nutze den empfohlenen Ablauf in Mehrfachinstanzen (wichtig), um Fehler zu vermeiden.",
         "2": "Bestätige erst einen erfolgreichen Lauf in Mehrfachinstanzen (wichtig), bevor du skalierst."
       },
@@ -7554,7 +7592,7 @@
         "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Mehrfachinstanzen (wichtig) ab.",
         "2": "Führe eine manuelle Aktion in Mehrfachinstanzen (wichtig) aus und prüfe das Ergebnis."
       },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Mehrfachinstanzen (wichtig) im täglichen Workflow.",
+      "summary": "Mehrere Apps gleichzeitig ausführen. Ob Anmeldungen getrennt sind, hängt von App und Version ab. Prüfen Sie vor der Verknüpfung die Plattformhinweise.",
       "title": "Mehrfachinstanzen (wichtig)"
     },
     "navTitle": "Benutzerhandbuch",
@@ -7638,7 +7676,7 @@
       "summary": "Dieser Abschnitt erklärt die Nutzung von Einstellungen und Systemfunktionen im täglichen Workflow.",
       "title": "Einstellungen und Systemfunktionen"
     },
-    "subtitle": "Leitfaden nach Arbeitsszenarien. Erst Ziel verstehen, dann dem empfohlenen Ablauf folgen.",
+    "subtitle": "Tour starten oder nach Konten, Wechseln und mehreren Instanzen suchen.",
     "title": "Benutzerhandbuch",
     "wakeup": {
       "cautions": {
@@ -8675,6 +8713,7 @@
     "exportFailed": "Export fehlgeschlagen. Prüfen Sie den Speicherort und versuchen Sie es erneut."
   },
   "logViewer": {
+    "previewTruncated": "Nur das letzte 1 MiB des Protokolls wird angezeigt. Die Originaldatei bleibt unverändert.",
     "fileLabel": "Logdatei",
     "levelLabel": "Stufe",
     "noMatches": "Keine Protokolle entsprechen dem aktuellen Filter",
@@ -8862,7 +8901,10 @@
       "deploySuccess": "In Codex bereitgestellt: {{count}} Modelle",
       "deployFailed": "Bereitstellung fehlgeschlagen: {{error}}",
       "useKey": "Schlüssel verwenden",
-      "deleteConfirm": "Gespeicherten Schlüssel \"{{name}}\" löschen? Dieser Vorgang kann nicht rückgängig gemacht werden."
+      "deleteConfirm": "Gespeicherten Schlüssel \"{{name}}\" löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+      "addToGeminiCliFailed": "Gemini-CLI-Import fehlgeschlagen: {{error}}",
+      "geminiCliAdded": "Gemini CLI hinzugefügt",
+      "addToGeminiCli": "Zu Gemini CLI"
     },
     "prefill": {
       "claudeDesktopReady": "Die Einstellungen Ihres gewählten Dienstes sind geladen. Bestätigen Sie sie vor dem Hinzufügen zu Claude.",
@@ -8884,7 +8926,7 @@
       "title": "API-Schlüssel verwenden",
       "family": "Gruppe",
       "platform": "Aktuelles System",
-      "unsupportedGroup": "聚灵 bietet derzeit keine Client-Konfigurationsvorlage für die {{family}}-Schnittstelle von APIKEY.FUN. Sie können einen Client, der diese Schnittstelle unterstützt, manuell konfigurieren."
+      "unsupportedGroup": "聚灵 bietet derzeit keine Client-Konfigurationsvorlage für die {{family}}-Schnittstelle von JIULING.FUN. Sie können einen Client, der diese Schnittstelle unterstützt, manuell konfigurieren."
     }
   },
   "grok": {
@@ -9599,6 +9641,97 @@
     "saved": "Gespeichert. Gilt für neue Anfragen."
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "Sitzungsnutzung",
+      "calibration": "Kontingentkapazität"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "Tarifbereich",
+        "accountLabel": "Konto",
+        "auto": "Auto (Aktivster Tarif)",
+        "all": "Alle Tarife",
+        "allAccounts": "Alle Konten im Tarif",
+        "resolved": "Bereich: {{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "Benutzerdefinierter Start"
+      },
+      "actions": {
+        "toggleMask": "Konto-E-Mails maskieren",
+        "mask": "E-Mails maskieren",
+        "unmask": "E-Mails zeigen"
+      },
+      "empty": {
+        "title": "Noch keine Kontingent-Beobachtungen erfasst",
+        "desc": "Aktualisieren Sie Ihre Antigravity-Konten während der IDE-Nutzung in Juling, um Kontingentrückgänge mit dem lokalen Token-Verbrauch abzugleichen."
+      },
+      "attribution": {
+        "attributed": "Token-Ausgaben werden anhand von Desktop-Sitzungszeiträumen je Konto zugeordnet.",
+        "localPool": "Lokale Token-Protokolle werden über alle Antigravity-Sitzungen auf diesem Gerät zusammengefasst; wählen Sie für höchste Genauigkeit den aktiv genutzten Tarif."
+      },
+      "confidence": {
+        "high": "Hohe Konfidenz",
+        "medium": "Mittlere Konfidenz",
+        "low": "Kleine Stichprobe",
+        "lowHint": "Der Kontingentrückgang in diesem Fenster ist gering ({{weeklyDrop}}% wöchentlich / {{h5Drop}}% 5h). Ganzzahlige Rundung kann Schwankungen verstärken, bis ≥15% verbraucht sind."
+      },
+      "era": {
+        "custom": "Benutzerdefiniertes Fenster",
+        "current": "Zyklus {{index}} (Aktuell)",
+        "historical": "Zyklus {{index}}",
+        "now": "Jetzt"
+      },
+      "kpi": {
+        "weeklyPool": "Gesch. 100%-Wochenpool / Konto",
+        "projectedFrom5h": "5h×4 Ref.: {{usd}}",
+        "h5Pool": "Gesch. 100%-5h-Pool / Konto",
+        "ratio5hWeekly": "5h- / Wochen-Verhältnis: {{ratio}}×",
+        "no5hRatio": "Keine 5h-Stichprobe verfügbar",
+        "windowSpend": "Fensterausgaben & Kontingentabnahme",
+        "dropSummary": "-{{weekly}}% Woche · -{{h5}}% 5h · {{turns}} Züge",
+        "cacheMix": "Cache-Trefferquote & Mix",
+        "mixObserved": "Beobachteter Mix ({{tokens}})",
+        "mixFallback": "Referenzmix (90% Cache / 9% Eingabe / 1% Ausgabe)"
+      },
+      "sections": {
+        "modelCapacity": "Äquivalente Modell-Token-Kapazität",
+        "modelCapacityHint": "Zeitabhängige offizielle Preise, gewichtet nach aktiver Cache-Struktur",
+        "cycleHistory": "Kalibrierungsverlauf der Reset-Zyklen",
+        "cycleCount": "{{count}} erkannte Zyklen",
+        "accounts": "Konten & Kontingent-Beobachtungen",
+        "accountCount": "{{count}} im Bereich / {{total}} gesamt"
+      },
+      "columns": {
+        "model": "Modell",
+        "blendedRate": "Mischpreis $/1M",
+        "weeklyCapacity": "100% Woche / Konto",
+        "h5Capacity": "100% 5h / Konto",
+        "remainingWeekly": "Gesch. Verbleibend (Bereich)",
+        "cycle": "Zyklus",
+        "window": "Zeitfenster",
+        "drops": "Wochen- / 5h-Abnahme",
+        "geminiSpend": "Gemini-API-Wert",
+        "weeklyUsd": "100% Woche USD",
+        "h5Usd": "100% 5h (USD)",
+        "confidence": "Konfidenz",
+        "account": "Konto",
+        "tier": "Tarif",
+        "h5Remaining": "5h verbleibend",
+        "weeklyRemaining": "Woche verbleibend",
+        "resetAt": "Wöchentlicher Reset",
+        "windowDrop": "Fensterabnahme"
+      }
+    },
+    "context": {
+      "requestContext": "Anfragekontext",
+      "coverage": "{{reported}} erfasst · {{estimated}} geschätzt · {{missing}} fehlen",
+      "largestGrowth": "Größter Anstieg {{total}} bei Schritt #{{step}}",
+      "growthParts": "Eingabe {{input}} · Cache-Lesen {{read}} · Cache-Schreiben {{write}}",
+      "method": "Der Anfragekontext summiert Eingabe- und Cache-Tokens. Änderungen vergleichen aufeinanderfolgende Anfragen mit Messwerten. Anteile für Nachrichten, Werkzeuge und Anhänge fehlen.",
+      "unplacedCompactions": "Komprimierungen ohne Schrittnummer {{count}}",
+      "compactionStep": "Kontextkomprimierung"
+    },
     "tab": "Sitzungsnutzung",
     "subtitle": "Lokaler Token-Verbrauch aus Antigravity-Sitzungen",
     "title": "Antigravity-Sitzungs-Token-Nutzung",
@@ -9677,7 +9810,9 @@
       "conversations": "Unterhaltungen",
       "turns": "Antwortrunden",
       "coverage": "Exakte Abdeckung",
-      "avgPerDay": "Ø / aktiver Tag"
+      "avgPerDay": "Ø / aktiver Tag",
+      "refCost": "API-Referenzkosten",
+      "cacheSavingsHint": "Cache sparte ~{{savings}}"
     },
     "estimated": {
       "notice": "{{turns}} Runden ohne direkte API-Messwerte wurden separat geschätzt (nicht zur exakten Summe addiert):"
@@ -9716,6 +9851,32 @@
     "errors": {
       "loadFailed": "Token-Nutzung konnte nicht geladen werden: {{error}}",
       "syncFailed": "Scan der Token-Nutzung fehlgeschlagen: {{error}}"
+    },
+    "heatmap": {
+      "title": "365-Tage-Aktivitätskarte",
+      "activeDays": "{{count}} aktive Tage",
+      "peak": "Spitze {{date}} ({{tokens}})",
+      "less": "Weniger",
+      "more": "Mehr"
+    },
+    "rehydrate": {
+      "title": "Gedächtnis-Hook nach Komprimierung",
+      "enabledBadge": "Aktiv",
+      "disabledBadge": "Inaktiv",
+      "desc": "Fügt nach einer Kontextkomprimierung (CHECKPOINT) automatisch Anfrageverlauf, bearbeitete Dateien und Entscheidungen wieder ein.",
+      "noPython": "python3 fehlt",
+      "enableBtn": "Hook aktivieren",
+      "disableBtn": "Hook deaktivieren"
+    },
+    "audit": {
+      "title": "Kontext- & Ausführungsaudit",
+      "peakContext": "Spitzenkontext pro Schritt",
+      "compactions": "{{count}} Komprimierungen",
+      "userPrompts": "Anfragen",
+      "toolCalls": "Werkzeuge",
+      "fileOps": "Dateien L/S",
+      "commands": "Befehle",
+      "subagents": "Subagenten"
     }
   },
   "t3code": {
@@ -9906,6 +10067,181 @@
       "searchAccountsPlaceholder": "{{platform}}-Konten suchen...",
       "goAddSourceAccount": "In {{platform}} hinzufügen",
       "emptyPoolDesc": "Fügen Sie zuerst auf der Seite {{platform}} ein Konto hinzu, um es in T3 Code zu nutzen."
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code Datenschutz",
+      "enableAll": "Alles einschalten",
+      "disableAll": "Telemetrie deaktivieren",
+      "statusOn": "Ein",
+      "statusOff": "Aus",
+      "connection": "Auch bei ausgeschalteter Telemetrie kann das Telefon gekoppelt werden und in Echtzeit mit dem Computer kommunizieren.",
+      "launchScope": "Die Telemetrie-Einstellungen gelten für die aus 聚灵 gestartete Standardinstanz.",
+      "restartPending": "Gespeichert. Telemetrie-Änderungen werden nach einem Neustart von T3 Code wirksam.",
+      "environmentBlocked": "Durch die Umgebungsvariable {{variable}} deaktiviert.",
+      "policyBlocked": "Durch die Systemrichtlinie deaktiviert.",
+      "linked": "Das Abschalten der Nutzungsanalyse schaltet auch die Verbindungsdiagnose ab.",
+      "statusPending": "Noch nicht aktiv",
+      "doNotTrack": {
+        "label": "Nicht verfolgen",
+        "description": "DO_NOT_TRACK pausiert Nutzungsanalyse und Verbindungsverfolgung. Ihre Einstellungen bleiben gespeichert."
+      },
+      "analytics": {
+        "label": "Nutzungsanalyse",
+        "description": "Sendet App-Version, Plattform und Nutzungsstatistiken an T3 Code."
+      },
+      "tracing": {
+        "label": "Verbindungsdiagnose",
+        "description": "Sendet Verbindungszeiten und Fehlertypen. Der Schalter steuert auch OpenTelemetry-Exporte."
+      },
+      "agentActivity": {
+        "label": "Agentenaktivität melden",
+        "description": "Sendet Projekt- und Modellnamen, Unterhaltungstitel und Aufgabenstatus an T3 Connect. Beim Abschalten entfallen Live-Aktivitäten und Offline-Mitteilungen am Smartphone."
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "Ungecachete Eingabe",
+    "other": "Sonstige",
+    "tokensByType": "Token nach Typ"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵-Bibliothek",
+      "clientOnly": "Nur in Clients",
+      "import": "In Bibliothek importieren",
+      "importZip": "ZIP importieren",
+      "pending": "Update ausstehend",
+      "remove": "Aus Bibliothek löschen",
+      "removeDescription": "{{name}} aus der 聚灵-Bibliothek löschen. Kopien in den Clients bleiben erhalten.",
+      "removeFromClients": "Aus Clients entfernen",
+      "save": "In Bibliothek speichern",
+      "saveOnly": "Wähle nach dem Speichern die Clients für die Synchronisierung aus."
+    },
+    "common": {
+      "builtin": "Integriert",
+      "confirmRemove": "Entfernen",
+      "defaultInstance": "Standard",
+      "notDetected": "Nicht erkannt",
+      "remove": "Entfernen",
+      "searchPlaceholder": "Server oder Skills suchen",
+      "selectAllDetected": "Erkannte auswählen",
+      "sync": "Synchronisieren",
+      "warningsTitle": "Warnungen",
+      "resetFilters": "Filter zurücksetzen",
+      "noMatchingTitle": "Keine Treffer"
+    },
+    "mcp": {
+      "addServer": "Server hinzufügen",
+      "conflictHint": "Ziele unterscheiden sich; wähle zuerst eine Quelle zum Synchronisieren.",
+      "errorCommandRequired": "Für den STDIO-Transport ist ein Befehl erforderlich.",
+      "errorKeyValueFormat": "Jede Zeile muss die Form KEY=VALUE haben.",
+      "errorServerIdRequired": "Gib eine Server-ID ein.",
+      "errorUrlRequired": "Für den HTTP-Transport ist eine URL erforderlich.",
+      "fieldArgs": "Argumente",
+      "fieldArgsPlaceholder": "Ein Argument pro Zeile",
+      "fieldCommand": "Befehl",
+      "fieldCommandPlaceholder": "z. B. npx",
+      "fieldEnv": "Umgebungsvariablen",
+      "fieldEnvPlaceholder": "KEY=VALUE, eine pro Zeile",
+      "fieldHeaders": "HTTP-Header",
+      "fieldHeadersPlaceholder": "Header=Value, eine pro Zeile",
+      "fieldServerId": "Server-ID",
+      "fieldServerIdPlaceholder": "z. B. context7",
+      "fieldTransport": "Transportart",
+      "fieldUrl": "URL-Adresse",
+      "fieldUrlPlaceholder": "https://beispiel.de/mcp",
+      "pageTitle": "MCP-Server",
+      "removeModalDesc": "Dieser MCP-Server wird aus den folgenden Zielen entfernt.",
+      "removeModalTitle": "MCP-Server entfernen",
+      "runtimeBoundaryNote": "Änderungen werden in die MCP-Konfiguration jedes Clients geschrieben; laufende Clients müssen eventuell neu gestartet werden.",
+      "syncTargets": "Ziele synchronisieren",
+      "serversTab": "Server",
+      "configSectionTitle": "Verbindung",
+      "builtinUnavailableHint": "Diese Version unterstützt nur benutzerdefinierte MCP-Server."
+    },
+    "skills": {
+      "detailFilesLabel": "Dateien",
+      "pageTitle": "Skills",
+      "removeModalDesc": "Dieser Skill wird aus den folgenden Zielen entfernt.",
+      "removeModalTitle": "Skill entfernen",
+      "sharedBoundaryNote": "Manche Clients teilen dasselbe Skill-Verzeichnis; das Synchronisieren eines Ziels kann andere beeinflussen.",
+      "sharedGroupBadge": "Geteilt ({{count}})",
+      "sharedImpactHint": "Betrifft auch: {{targets}}",
+      "sourceTargetLabel": "Quelle",
+      "viewDetail": "Ansehen",
+      "skillsTab": "Skills"
+    },
+    "status": {
+      "disabled": "Deaktiviert",
+      "notInstalled": "Nicht installiert",
+      "variantConflict": "Abweichend"
+    },
+    "reload": {
+      "desktop": "Desktop-App",
+      "pending": "Wird neu geladen…",
+      "mcpAccepted": "Anfrage zum Neuladen von MCP angenommen",
+      "skillsRefreshed": "Skill-Liste aktualisiert",
+      "automatic": "Der Client erkennt Änderungen je nach Einstellung automatisch. Bei Bedarf aktualisieren oder einen neuen Chat starten.",
+      "nextStart": "Nicht verbunden. Änderungen werden beim nächsten Start oder in einem neuen Chat geladen.",
+      "manual": "Im Client aktualisieren oder einen neuen Chat starten. Falls nötig den Client neu starten.",
+      "failed": "Neuladen nicht bestätigt. Erneut versuchen oder Client neu starten.",
+      "retry": "Erneut laden"
+    },
+    "matrix": {
+      "pluginCache": "Plugin-Cache (schreibgeschützt)",
+      "services": "Dienstname",
+      "platforms": "Alle Plattformen",
+      "columns": "Plattformspalten",
+      "pin": "Spalte anheften",
+      "unpin": "Spalte lösen",
+      "sidebarOrder": "Die Spalten folgen der Seitenleiste. Beim Blättern haben angeheftete Spalten Vorrang.",
+      "different": "Unterschiede",
+      "unconfigured": "Nicht konfiguriert",
+      "installed": "Installiert",
+      "install": "Installieren",
+      "addSkill": "Skill hinzufügen",
+      "addEnable": "Hinzufügen und aktivieren",
+      "enableTo": "Aktivieren in…",
+      "installTo": "Installieren in…",
+      "saveEnable": "Speichern und aktivieren",
+      "selected": "{{count}} ausgewählt",
+      "platformCount": "{{count}} Plattformen",
+      "ratio": "Instanzen · {{state}} / gesamt",
+      "pickSource": "Quelle wählen",
+      "replace": "Vorhandene Einstellungen oder Skills werden an {{count}} Stellen ersetzt.",
+      "applied": "An allen gewählten Orten bereits aktiviert oder installiert.",
+      "cwd": "Arbeitsverzeichnis",
+      "hideValues": "Werte ausblenden",
+      "showValues": "Werte anzeigen",
+      "paste": "JSON einfügen",
+      "badJson": "JSON für einen Server mit Befehl oder URL einfügen.",
+      "local": "Lokale Dateien",
+      "market": "Skills suchen",
+      "repos": "Repositories",
+      "folder": "Ordner wählen",
+      "repoHint": "GitHub-Repository im Format owner/repo angeben.",
+      "localHint": "Ordner mit SKILL.md oder ZIP mit einem Skill auswählen. Die Dateien werden in die lokale Bibliothek kopiert. Die Originale bleiben erhalten.",
+      "onlineHint": "Suchanfragen gehen an skills.sh. Für öffentliche Repositories und Importe wird GitHub aufgerufen.",
+      "pauseNote": "Beim Deaktivieren speichert 聚灵 eine lokale Kopie und entfernt den Eintrag aus dem Client. Aktivieren stellt ihn wieder her.",
+      "libraryNote": "Konfiguration und Zugangsdaten bleiben lokal. Auf gewählten Plattformen werden Dienste hinzugefügt oder aktiviert, bestehende Konfigurationen bleiben erhalten.",
+      "syncNote": "Die Übertragung schreibt Befehle, Argumente und Zugangsdaten aus Umgebungsvariablen oder Headern. Ein Neustart des Clients kann nötig sein."
+    }
+  },
+  "accountGuide": {
+    "title": "Erste Schritte",
+    "auto": "Tour bei neuen Plattformen automatisch starten",
+    "repeat": "Wiederholen",
+    "skip": "Überspringen",
+    "finish": "Tour beenden",
+    "addHint": "Das Plus öffnet den Dialog zum Hinzufügen.",
+    "showAction": "Aktionen zeigen",
+    "disabled": "Prüfen Sie den Hinweis der Schaltfläche und den Kontostatus.",
+    "method": "Anmeldung wählen",
+    "add": "Konto hinzufügen",
+    "use": "Dieses Konto nutzen",
+    "later": "Später",
+    "login": "Folgen Sie den Anweisungen zur Anmeldung und kehren Sie dann zurück.",
+    "hidden": "Konto nicht sichtbar. Prüfen Sie Suche, Filter und Gruppen oder aktualisieren Sie die Liste.",
+    "action": "Ziel und Startoptionen über die markierte Schaltfläche bestätigen. Ein Neustart ist möglich."
   }
 }

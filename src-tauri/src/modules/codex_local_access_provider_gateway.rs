@@ -220,8 +220,6 @@ fn mixed_model_profile_activation_paths(profile_dir: &Path) -> Vec<PathBuf> {
     let mut seen = HashSet::new();
     for path in [
         profile_config_path(profile_dir),
-        profile_auth_path(profile_dir),
-        profile_dir.join(CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE),
         profile_dir.join(CODEX_LOCAL_ACCESS_MODEL_CATALOG_FILE),
         profile_dir.join(CODEX_LEGACY_LOCAL_ACCESS_MODEL_CATALOG_FILE),
         profile_dir.join(CODEX_LEGACY_PROVIDER_MODEL_CATALOG_FILE),
@@ -262,13 +260,9 @@ fn capture_mixed_model_profile_activation_snapshot(
         .into_iter()
         .find(|backup| backup.profile_dir == profile_key);
     let current_config = read_optional_profile_file(&profile_config_path(profile_dir))?;
-    let current_auth = read_optional_profile_file(&profile_auth_path(profile_dir))?;
     let started_from_mixed_takeover = current_config
         .as_deref()
-        .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key))
-        || current_auth
-            .as_deref()
-            .is_some_and(|content| is_exact_codex_local_access_auth_text(content, api_key));
+        .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key));
 
     Ok(MixedModelProfileActivationSnapshot {
         files,
@@ -375,7 +369,7 @@ pub fn restore_mixed_model_gateway_profile(profile_dir: &Path) -> Result<bool, S
     let config_path = profile_config_path(profile_dir);
     let auth_path = profile_auth_path(profile_dir);
     let current_config = read_optional_profile_file(&config_path)?;
-    let current_auth = read_optional_profile_file(&auth_path)?;
+    let current_auth = read_legacy_takeover_auth(profile_dir, true)?;
     let config_is_mixed = current_config
         .as_deref()
         .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key));
@@ -405,7 +399,7 @@ pub fn restore_mixed_model_gateway_profile(profile_dir: &Path) -> Result<bool, S
         if auth_is_mixed {
             write_optional_profile_file(&auth_path, backup.auth_json.as_deref())?;
         }
-        let _ = cleanup_profile_takeover_artifacts(profile_dir)?;
+        let _ = cleanup_profile_takeover_artifacts(profile_dir, !backup.config_only)?;
         backups.profiles.remove(index);
         save_takeover_backups(&backups)?;
         return Ok(true);
@@ -425,11 +419,10 @@ pub fn profile_uses_mixed_model_gateway(profile_dir: &Path) -> Result<bool, Stri
         return Ok(false);
     }
     let config = read_optional_profile_file(&profile_config_path(profile_dir))?;
-    let auth = read_optional_profile_file(&profile_auth_path(profile_dir))?;
     Ok(config
         .as_deref()
         .is_some_and(|content| is_codex_local_access_config_for_api_key(content, api_key))
-        || auth
+        || read_legacy_takeover_auth(profile_dir, true)?
             .as_deref()
             .is_some_and(|content| is_exact_codex_local_access_auth_text(content, api_key)))
 }
@@ -830,7 +823,7 @@ pub(crate) fn build_provider_model_catalog_json(
             let Some(object) = model.as_object_mut() else {
                 continue;
             };
-            if let Some(template) = codex_protocol::deepseek_model_template(&slot.upstream_model) {
+            if let Some(template) = codex_protocol::known_codex_model_template(&slot.upstream_model) {
                 for field in ["supported_reasoning_levels", "default_reasoning_level"] {
                     object.insert(field.to_string(), template[field].clone());
                 }
@@ -908,6 +901,49 @@ fn should_keep_official_catalog_window(slot: &ProviderGatewayModelSlot) -> bool 
         && is_provider_model_shell_slug(&slot.client_model)
 }
 
+// Match the full ID in the active catalog, never a guessed template or a suffix.
+fn official_catalog_model<'a>(catalog: &'a Value, upstream: &str) -> Option<&'a Value> {
+    catalog["models"].as_array()?.iter().find(|entry| {
+        entry["slug"]
+            .as_str()
+            .is_some_and(|id| id.eq_ignore_ascii_case(upstream.trim()))
+    })
+}
+
+// Shell allocation controls the client ID, not the upstream's context budget.
+fn apply_provider_upstream_context(model: &mut Value, upstream: &str) -> bool {
+    let catalog = crate::modules::codex_model_catalog::snapshot();
+    let Some(template) = official_catalog_model(&catalog, upstream) else {
+        return false;
+    };
+    // An unmapped entry already carries its own metadata, possibly supplied
+    // by a remote 聚灵 service with a key-specific context limit.
+    if model["slug"]
+        .as_str()
+        .is_some_and(|id| id.eq_ignore_ascii_case(upstream.trim()))
+        && model["context_window"].as_i64().is_some_and(|n| n > 0)
+    {
+        return true;
+    }
+    let Some(fields) = model.as_object_mut() else {
+        return false;
+    };
+    for field in [
+        "context_window",
+        "max_context_window",
+        "auto_compact_token_limit",
+    ] {
+        fields.insert(field.into(), template[field].clone());
+    }
+    if let Some(percent) = template.get("effective_context_window_percent") {
+        fields.insert("effective_context_window_percent".into(), percent.clone());
+    } else {
+        fields.remove("effective_context_window_percent");
+    }
+    codex_protocol::ensure_model_auto_compact_limit(fields);
+    true
+}
+
 pub(crate) fn decorate_catalog_context_windows(
     catalog_json: &str,
     slots: &[ProviderGatewayModelSlot],
@@ -919,9 +955,7 @@ pub(crate) fn decorate_catalog_context_windows(
     let Some(models) = catalog.get_mut("models").and_then(Value::as_array_mut) else {
         return Ok(catalog_json.to_string());
     };
-    let fallback = default_window
-        .filter(|value| *value > 0)
-        .unwrap_or(FALLBACK_CATALOG_CONTEXT_WINDOW);
+    let default_window = default_window.filter(|value| *value > 0);
     for model in models.iter_mut() {
         let slug = model
             .get("slug")
@@ -939,8 +973,12 @@ pub(crate) fn decorate_catalog_context_windows(
             lookup_explicit_catalog_context_window(slot, explicit).or_else(|| {
                 if should_keep_official_catalog_window(slot) {
                     None
+                } else if let Some(window) = default_window {
+                    Some(window)
+                } else if apply_provider_upstream_context(model, &slot.upstream_model) {
+                    None
                 } else {
-                    Some(fallback)
+                    Some(FALLBACK_CATALOG_CONTEXT_WINDOW)
                 }
             })
         } else {
@@ -1545,6 +1583,8 @@ fn apply_provider_gateway_template_settings(
     collection.max_retry_credentials = template.max_retry_credentials;
     collection.max_retry_interval_ms = template.max_retry_interval_ms;
     collection.max_account_concurrency = template.max_account_concurrency;
+    collection.account_concurrency_limits = template.account_concurrency_limits.clone();
+    prune_account_concurrency_limits(collection);
     collection.account_concurrency_default_migrated = template.account_concurrency_default_migrated;
     collection.account_concurrency_wait_ms = template.account_concurrency_wait_ms;
     collection.timeouts = template.timeouts.clone();
@@ -2420,11 +2460,18 @@ fn write_provider_gateway_model_catalog_with_templates(
     let content =
         render_provider_gateway_model_catalog(profile_dir, slots, official_catalog_json, account)?;
     let content = codex_account::decorate_managed_model_catalog_for_profile(profile_dir, &content)?;
-    write_string_atomic(
-        &profile_dir.join(CODEX_PROVIDER_MODEL_CATALOG_FILE),
-        &content,
-    )
-    .map_err(|e| format!("写入 Codex 模型目录失败: {}", e))?;
+    let catalog_path = profile_dir.join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
+    write_string_atomic(&catalog_path, &content)
+        .map_err(|e| format!("写入 Codex 模型目录失败: {}", e))?;
+    if let Err(error) =
+        crate::modules::codex_managed_model_catalog_version::write_managed_catalog_meta(
+            &catalog_path,
+        )
+    {
+        logger::log_codex_api_warn(&format!(
+            "[Codex模型目录] 写入供应商模型目录版本戳失败: {error}"
+        ));
+    }
     invalidate_codex_model_cache(profile_dir)?;
 
     let mut doc = crate::modules::codex_config_format::load_codex_config_doc(&config_path)?;
@@ -2454,16 +2501,25 @@ fn render_provider_gateway_model_catalog(
         return decorate_catalog_context_windows(&raw, slots, &HashMap::new(), default_window);
     };
     let catalog = decorate_account_catalog_context_windows(&raw, slots, account, default_window)?;
-    if native_wire_api(account).ok() != Some(native_contract::WireApi::Chat) {
+    if !account.is_api_key_auth() || native_is_chatgpt_plan_account(account)
+        || codex_account::is_grok_upstream_provider(account)
+        || crate::modules::codex_remote_service::is_known_account(account)
+    {
         return Ok(catalog);
     }
-    // The instance reads its catalog from disk. Match the search capability
-    // advertised for this transport by the native gateway's /models endpoint.
+    crate::modules::codex_provider_tool_search::warm(account);
     let mut catalog: Value =
         serde_json::from_str(&catalog).map_err(|error| format!("解析模型目录失败: {error}"))?;
-    if let Some(models) = catalog["models"].as_array_mut() {
-        for model in models.iter_mut().filter_map(Value::as_object_mut) {
-            model.insert("supports_search_tool".into(), Value::Bool(false));
+    for model in catalog["models"].as_array_mut().into_iter().flatten() {
+        let Some(slug) = model["slug"].as_str() else { continue };
+        let upstream = slots.iter().find(|slot| slot.client_model.eq_ignore_ascii_case(slug))
+            .map_or(slug, |slot| slot.upstream_model.as_str());
+        if let Some(flag) = provider_tool_search(
+            account.api_base_url.as_deref().unwrap_or_default(),
+            account.openai_api_key.as_deref().unwrap_or_default(),
+            account.api_wire_api.as_deref().unwrap_or("responses"), upstream,
+        ) {
+            model["supports_search_tool"] = json!(flag);
         }
     }
     serde_json::to_string_pretty(&catalog).map_err(|error| format!("序列化模型目录失败: {error}"))
@@ -3420,4 +3476,238 @@ pub fn reload_provider_gateway_for_profile_in_background(
             )),
         }
     });
+}
+
+#[cfg(test)]
+mod provider_catalog_reasoning_tests {
+    use super::*;
+
+    const ASTRA: &str = "gpt-6.3-astra";
+
+    fn slot(client: &str, upstream: &str) -> ProviderGatewayModelSlot {
+        ProviderGatewayModelSlot {
+            client_model: client.into(),
+            upstream_model: upstream.into(),
+        }
+    }
+
+    fn render(client: &str, upstream: &str) -> Value {
+        let text = build_provider_model_catalog_json(&[slot(client, upstream)]).unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    #[test]
+    fn provider_windows_follow_the_upstream_without_changing_the_client_id() {
+        for (client, upstream, window, max) in [
+            (ASTRA, ASTRA, 272_000, 872_000),
+            ("gpt-5.6-luna", ASTRA, 272_000, 872_000),
+            ("gpt-5.6-sol", "gpt-6.2-sol", 500_000, 872_000),
+            ("gpt-5.6-sol", "vendor/gpt-6.3-astra", 128_000, 128_000),
+            ("gpt-5.6-sol", "gpt-6.3-astra-preview", 128_000, 128_000),
+        ] {
+            let slots = [slot(client, upstream)];
+            let raw = build_provider_model_catalog_json(&slots).unwrap();
+            let text =
+                decorate_catalog_context_windows(&raw, &slots, &HashMap::new(), None).unwrap();
+            let catalog: Value = serde_json::from_str(&text).unwrap();
+            let row = &catalog["models"][0];
+            assert_eq!(row["slug"], client);
+            assert_eq!(row["display_name"], upstream);
+            assert_eq!(row["context_window"], window, "{upstream}");
+            assert_eq!(row["max_context_window"], max, "{upstream}");
+            assert_eq!(
+                row["auto_compact_token_limit"],
+                window * 9 / 10,
+                "{upstream}"
+            );
+        }
+    }
+
+    #[test]
+    fn provider_windows_keep_explicit_limits_and_refresh_old_disk_catalog_on_activation() {
+        let profile = tempfile::tempdir().unwrap();
+        let path = profile.path().join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
+        let slots = [slot("gpt-5.6-luna", ASTRA)];
+        let raw = build_provider_model_catalog_json(&slots).unwrap();
+        for (explicit, expected) in [
+            (HashMap::new(), 160_000),
+            (HashMap::from([(ASTRA.to_owned(), 128_000)]), 128_000),
+            (
+                HashMap::from([("gpt-5.6-luna".to_owned(), 200_000)]),
+                200_000,
+            ),
+        ] {
+            let text =
+                decorate_catalog_context_windows(&raw, &slots, &explicit, Some(160_000)).unwrap();
+            let catalog: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(catalog["models"][0]["context_window"], expected);
+            assert_eq!(
+                catalog["models"][0]["auto_compact_token_limit"],
+                expected * 9 / 10
+            );
+        }
+        let old =
+            decorate_catalog_context_windows(&raw, &slots, &HashMap::new(), Some(128_000)).unwrap();
+        let cache = profile.path().join(CODEX_MODEL_CACHE_FILE);
+        std::fs::write(&cache, &old).unwrap();
+        std::fs::write(&path, old).unwrap();
+        crate::modules::codex_managed_model_catalog_version::write_managed_catalog_meta(&path)
+            .unwrap();
+        for _ in 0..2 {
+            write_provider_gateway_model_catalog(profile.path(), &slots).unwrap();
+            assert!(!cache.exists());
+            let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            assert_eq!(saved["models"][0]["context_window"], 272_000);
+            assert_eq!(saved["models"][0]["auto_compact_token_limit"], 244_800);
+            assert!(!codex_account::rebuild_stale_managed_model_catalog(profile.path()).unwrap());
+        }
+    }
+
+    #[test]
+    fn provider_windows_match_the_native_models_endpoint_for_chat_shells() {
+        let mut pool: CodexLocalAccessCollection = serde_json::from_value(json!({
+            "enabled": true, "port": 1455, "apiKey": "fixture", "accountIds": ["chat"],
+            "createdAt": 1, "updatedAt": 1
+        }))
+        .unwrap();
+        let mut account = CodexAccount::new_api_key(
+            "chat".into(),
+            "fixture@example.invalid".into(),
+            "chat-search-test".into(),
+            CodexApiProviderMode::Custom,
+            Some("http://127.0.0.1:1/v1".into()),
+            None,
+            None,
+            vec![ASTRA.into()],
+        );
+        account.api_wire_api = Some("chat_completions".into());
+        let mut key = build_local_access_api_key(None);
+        key.provider_gateway = Some(
+            serde_json::from_value(json!({
+                "apiKey": "chat-search-test", "baseUrl": "http://127.0.0.1:1/v1",
+                "upstreamModel": ASTRA, "wireApi": "chat_completions"
+            }))
+            .unwrap(),
+        );
+        let slots = allocate_provider_model_slots(&account.api_model_catalog);
+        apply_provider_gateway_model_slots(&mut pool, slots.clone());
+        let profile = tempfile::tempdir().unwrap();
+        for (window, search) in [(272_000, false), (272_000, true), (128_000, true)] {
+            crate::modules::codex_provider_tool_search::fixture(
+                "http://127.0.0.1:1/v1", "chat-search-test", "chat_completions",
+                json!({"data":[{"id":ASTRA, "supports_search_tool":search}]}),
+            );
+            if window == 128_000 {
+                account
+                    .api_model_context_windows
+                    .insert(ASTRA.into(), window);
+            }
+            let text =
+                render_provider_gateway_model_catalog(profile.path(), &slots, None, Some(&account))
+                    .unwrap();
+            let disk: Value = serde_json::from_str(&text).unwrap();
+            let live = native_catalog(&pool, Some(&key), std::slice::from_ref(&account)).unwrap();
+            let shell = &slots[0].client_model;
+            let row = live["models"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|m| m["slug"] == shell.as_str())
+                .unwrap();
+            for entry in [row, &disk["models"][0]] {
+                assert_eq!(entry["context_window"], window);
+                assert_eq!(entry["max_context_window"], if window == 272_000 { 872_000 } else { window });
+                assert_eq!(entry["auto_compact_token_limit"], window * 9 / 10);
+                assert_eq!(entry["supports_search_tool"], search);
+            }
+        }
+    }
+
+    #[test]
+    fn mapped_astra_uses_its_own_reasoning_levels_and_keeps_the_shell() {
+        let template = codex_protocol::known_codex_model_template(ASTRA).unwrap();
+        assert!(template["supported_reasoning_levels"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|level| level["effort"] == "persistent"));
+
+        for client in ["gpt-5.6-luna", "gpt-5.6-terra"] {
+            let catalog = render(client, ASTRA);
+            let model = &catalog["models"][0];
+            assert_eq!(model["slug"], client);
+            assert_eq!(model["display_name"], ASTRA);
+            assert_eq!(model["description"], ASTRA);
+            assert_eq!(model["visibility"], "list");
+            for field in ["supported_reasoning_levels", "default_reasoning_level"] {
+                assert_eq!(model[field], template[field], "{client}: {field}");
+            }
+            let original = render(client, client);
+            for field in ["priority", "context_window", "service_tiers", "tool_mode"] {
+                assert_eq!(model[field], original["models"][0][field], "{field}");
+            }
+            assert_eq!(catalog["models"][1], original["models"][1]);
+        }
+    }
+
+    #[test]
+    fn other_upstreams_do_not_inherit_astra_reasoning() {
+        let client = "gpt-5.6-terra";
+        let shell = render(client, client);
+        for upstream in ["gpt-6.3-astra-preview", "vendor/gpt-6.3-astra", "custom"] {
+            let catalog = render(client, upstream);
+            for field in ["supported_reasoning_levels", "default_reasoning_level"] {
+                assert_eq!(catalog["models"][0][field], shell["models"][0][field]);
+            }
+        }
+        let luna = render(client, "gpt-6-luna");
+        let template = codex_protocol::known_codex_model_template("gpt-6-luna").unwrap();
+        assert_eq!(
+            luna["models"][0]["supported_reasoning_levels"],
+            template["supported_reasoning_levels"]
+        );
+    }
+
+    #[test]
+    fn explicit_provider_reasoning_limits_take_precedence() {
+        let client = "gpt-5.6-luna";
+        let levels = json!([{"effort":"high","description":"Provider high"}]);
+        let official = json!({"models":[{
+            "slug": ASTRA, "supported_reasoning_levels": levels,
+            "default_reasoning_level": "high"
+        }]});
+        let text = build_official_template_mapped_catalog_json(
+            &[slot(client, ASTRA)],
+            &official.to_string(),
+        )
+        .unwrap();
+        let catalog: Value = serde_json::from_str(&text).unwrap();
+        let model = &catalog["models"][0];
+        assert_eq!(model["slug"], client);
+        assert_eq!(model["supported_reasoning_levels"], levels);
+        assert_eq!(model["default_reasoning_level"], "high");
+    }
+
+    #[test]
+    fn startup_keeps_the_last_provider_mapping_on_disk() {
+        let profile = tempfile::tempdir().unwrap();
+        for (client, upstream) in [
+            ("gpt-5.6-luna", ASTRA),
+            ("gpt-5.6-terra", ASTRA),
+            ("gpt-5.6-terra", "gpt-6-luna"),
+        ] {
+            write_provider_gateway_model_catalog(profile.path(), &[slot(client, upstream)])
+                .unwrap();
+            assert!(!codex_account::rebuild_stale_managed_model_catalog(profile.path()).unwrap());
+            let file = profile.path().join(CODEX_PROVIDER_MODEL_CATALOG_FILE);
+            let catalog: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+            let model = &catalog["models"][0];
+            assert_eq!(model["slug"], client);
+            assert_eq!(model["display_name"], upstream);
+            let template = codex_protocol::known_codex_model_template(upstream).unwrap();
+            for field in ["supported_reasoning_levels", "default_reasoning_level"] {
+                assert_eq!(model[field], template[field], "{upstream}: {field}");
+            }
+        }
+    }
 }

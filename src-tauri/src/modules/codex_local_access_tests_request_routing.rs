@@ -627,6 +627,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
                 remaining_quota: Some(80),
                 subscription_expiry_ms: None,
                 five_hour_reset_at: None,
+                weekly_reset_at: None,
             },
             RoutingCandidate {
                 account_id: "acc-plus".to_string(),
@@ -634,6 +635,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
                 remaining_quota: Some(40),
                 subscription_expiry_ms: None,
                 five_hour_reset_at: None,
+                weekly_reset_at: None,
             },
             RoutingCandidate {
                 account_id: "acc-team".to_string(),
@@ -641,6 +643,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
                 remaining_quota: Some(70),
                 subscription_expiry_ms: None,
                 five_hour_reset_at: None,
+                weekly_reset_at: None,
             },
             RoutingCandidate {
                 account_id: "acc-business".to_string(),
@@ -648,6 +651,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
                 remaining_quota: Some(60),
                 subscription_expiry_ms: None,
                 five_hour_reset_at: None,
+                weekly_reset_at: None,
             },
             RoutingCandidate {
                 account_id: "acc-promax".to_string(),
@@ -655,6 +659,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
                 remaining_quota: Some(90),
                 subscription_expiry_ms: None,
                 five_hour_reset_at: None,
+                weekly_reset_at: None,
             },
             RoutingCandidate {
                 account_id: "acc-edu".to_string(),
@@ -662,6 +667,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
                 remaining_quota: Some(100),
                 subscription_expiry_ms: None,
                 five_hour_reset_at: None,
+                weekly_reset_at: None,
             },
         ];
         let original_index = candidates
@@ -3504,16 +3510,17 @@ data: {"error":{"code":"server_error","type":"upstream","message":"stream aborte
         assert_eq!(
             default_codex_model_ids(),
             vec![
-                "gpt-6.1-sol",
+                "gpt-6.3-astra",
                 "gpt-6.2-sol",
                 "gpt-6.2-astra",
                 "gpt-6.1-terra",
+                "gpt-6.1-sol",
                 "gpt-6-astra",
                 "gpt-6-sol",
                 "gpt-6-luna",
+                "gpt-5.6-luna",
                 "gpt-5.6-sol",
                 "gpt-5.6-terra",
-                "gpt-5.6-luna",
             ]
         );
     }

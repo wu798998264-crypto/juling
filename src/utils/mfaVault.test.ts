@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  getMfaOtpToken,
   parseGoogleAuthenticatorMigrationBatch,
   parseGoogleAuthenticatorMigrationInput,
   parseMfaCredentialInputs,
@@ -248,4 +249,16 @@ test('preserves migration batch metadata for out-of-order and duplicate QR handl
     batchSize: 3,
     credentials: [{ accountName: '', secret: 'JBCUYTCP' }],
   });
+});
+
+test('invalid OTP URIs are not silently regenerated as default TOTP codes', () => {
+  const key = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+  const uri = (algorithm: string, digits: number, period: number) =>
+    `otpauth://totp/Example:alice?secret=${key}&algorithm=${algorithm}&digits=${digits}&period=${period}`;
+  for (const raw of [
+    uri('unknown', 6, 30), 'otpauth://hotp/alice?secret=' + key + '&counter=2',
+    'secret=' + key + '&period=-2', 'secret=' + key + '&algorithm=unknown',
+    'secret=%ZZ&algorithm=SHA1',
+  ]) assert.equal(getMfaOtpToken(raw), '');
+  assert.equal(getMfaOtpToken('secret=' + key + '&digits=8&period=60&algorithm=SHA256').length, 8);
 });

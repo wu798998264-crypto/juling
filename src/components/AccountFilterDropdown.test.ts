@@ -23,7 +23,7 @@ for (const component of ['SingleSelectFilterDropdown', 'MultiSelectFilterDropdow
       ariaLabel: 'Filter', allLabel: 'All', filterLabel: 'Filter', clearLabel: 'Clear', emptyLabel: 'Empty',
     };
     let tree = h.render(() => h.exports[component](props));
-    tree.props.ref.current = { querySelector: () => ({ focus: () => { focused++; } }) };
+    tree.props.children[0].props.ref.current = { focus: () => { focused++; } };
     assert.equal(escape, undefined);
     tree.props.children[0].props.onClick(); tree = h.flush();
     assert.ok(tree.props.children[1]);
@@ -75,7 +75,7 @@ test('AccountTagFilterDropdown: select all selects every unselected tag and disa
   const selectAllBtn = findButtons(tree.props.children[1]).find((btn) => btn.props.className === 'tag-filter-action-btn');
   assert.ok(selectAllBtn, 'select all button should render');
   assert.equal(selectAllBtn.props.disabled, false);
-  selectAllBtn.props.onClick();
+  selectAllBtn.props.onClick({ currentTarget: {} });
   assert.deepEqual(toggled, ['beta', 'gamma']);
   assert.deepEqual(selected, ['alpha', 'beta', 'gamma']);
 
@@ -84,7 +84,7 @@ test('AccountTagFilterDropdown: select all selects every unselected tag and disa
   assert.equal(selectAllBtnAfter.props.disabled, true);
   const clearBtn = findButtons(tree.props.children[1]).find((btn) => btn.props.className === 'tag-filter-clear');
   assert.ok(clearBtn, 'clear button should render when tags are selected');
-  clearBtn.props.onClick();
+  clearBtn.props.onClick({ currentTarget: {} });
   assert.equal(cleared, 1);
   assert.deepEqual(selected, []);
   h.unmount();

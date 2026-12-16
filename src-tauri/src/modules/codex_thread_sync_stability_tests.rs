@@ -62,8 +62,7 @@ fn stopped_sync_appends_complete_prefix_verbatim_and_preserves_original_backup()
     };
     let plans = [ThreadSyncPlanItem {
         snapshot: fixture.snapshot(),
-        existing_rollout_path: Some(fixture.target.clone()),
-        is_update: true,
+        action: ThreadSyncAction::Update(fixture.target.clone()),
     }];
     let result = run_thread_sync_when_stopped(&[source, target.clone()], &[], || {
         // Only the external app-server rebuild is replaced; the stopped gate,
@@ -271,7 +270,8 @@ fn snapshot(path: &Path, root: &Path) -> ThreadSnapshot {
     ThreadSnapshot {
         id: "s1".into(),
         rollout_path: path.into(),
-        rollout_actual_modified_at: None,
+        indexed_activity_ms: None,
+        has_index_entry: false,
         rollout_modified_at: None,
         merged_rollout_content: None,
         session_index_entry: json!({"id":"s1"}),
@@ -363,8 +363,7 @@ fn stability_batch_rejects_unsafe_child_before_publishing_ordinary_session() {
         .into_iter()
         .map(|path| ThreadSyncPlanItem {
             snapshot: snapshot(path, &source),
-            existing_rollout_path: None,
-            is_update: false,
+            action: ThreadSyncAction::Create,
         })
         .collect::<Vec<_>>();
     assert!(sync_thread_plan_to_instance(&target, &plans, &[]).is_err());

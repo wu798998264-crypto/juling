@@ -29,6 +29,11 @@
     "shared": "Google ログインを共有するクライアント：{{clients}}。",
     "sharedHint": "Google ログインを共有するクライアントは同時に切り替わる場合があります。",
     "clientOnly": "このクライアントは個別のログインを使用します。",
+    "isolateCli": "CLI に個別にログイン",
+    "isolatedHint": "アカウントごとに CLI の設定と履歴を保存します。初回は公式 agy ターミナルで選択したアカウントにログインしてください。",
+    "launchIsolated": "個別に起動",
+    "isolatedVersion": "個別にログインするには、公式 agy を確認または更新してください。",
+    "isolatedFailed": "個別の CLI プロファイルを準備できません。フォルダーの権限を確認して再試行してください。",
     "cliAuth": "agy は自身の認証設定に従います。API キーや Google Cloud の認証情報を設定している場合は、そちらが優先されます。",
     "cliMissing": "agy が見つかりません。公式の Antigravity CLI をインストールして再試行してください。",
     "terminalFailed": "ターミナルを準備できませんでした。{{error}}",
@@ -190,9 +195,14 @@
     "providerModelMismatch": "モデル不一致：要求 {{requested}}、応答 {{responded}}。",
     "providerSearch": "プロバイダーやキー名を検索",
     "providerEmpty": "一致するプロバイダーがありません",
-    "providerClear": "選択を解除"
+    "providerClear": "選択を解除",
+    "savePromptFailed": "カスタム問題を保存できませんでした。もう一度お試しください。",
+    "unpinPrompt": "問題の固定を解除",
+    "replacePinnedPrompt": "固定した問題を置き換える",
+    "pinPrompt": "カスタム問題を固定"
   },
   "common": {
+    "weeklyResetSoonFirst": "週間枠のリセットが早い順",
     "collapseAll": "すべて折りたたむ",
     "expandAll": "すべて展開",
     "syncing": "同期中…",
@@ -379,7 +389,9 @@
       "count": "{{count}} 件",
       "exportHint": "再インポート可能な JSON ファイルを出力します。アカウントの認証情報を含むため、安全に保管してください。保存をキャンセルした場合や出力に失敗した場合、アカウントは削除されません。",
       "exported": "アカウントを出力しました。",
-      "confirmTitle": "アカウントを完全に削除しますか？"
+      "confirmTitle": "アカウントを完全に削除しますか？",
+      "allPlans": "すべてのプラン",
+      "matchCount": "{{total}} 件中 {{visible}} 件を表示"
     },
     "requestProxy": {
       "value": "プロキシ：{{name}}",
@@ -830,7 +842,13 @@
     "openrouter": "OpenRouter",
     "opencode": "OpenCode",
     "antigravity": "Antigravity",
-    "workbuddyAi": "WorkBuddy AI"
+    "workbuddyAi": "WorkBuddy AI",
+    "toolLabels": {
+      "mcp": "MCP",
+      "skills": "スキル"
+    },
+    "mcpManager": "MCP 管理",
+    "skillsManager": "スキル管理"
   },
   "sponsors": {
     "pageTitle": "スポンサー",
@@ -1103,7 +1121,9 @@
         "noCatalog": "モデルは未取得です。一覧を取得するか、手動で追加してください。",
         "modalDescription": "サードパーティ API のアカウントとモデルの接頭辞を設定します。接頭辞なしのモデルは現在のサブスクリプションを使い続けます。"
       },
-      "copyTimeout": "コピーのタイムアウト"
+      "copyTimeout": "コピーのタイムアウト",
+      "wslCommand": "WSL 個別起動コマンド",
+      "wslCommandHint": "WSL 端末で実行し、初回に別途ログインしてください。このインスタンスの Codex CLI は専用フォルダーを使用します。デスクトップの WSL 接続は変わりません。"
     },
     "quota": {
       "unbound": "紐付けアカウントなし",
@@ -1559,14 +1579,6 @@
       "traeSoloCnAppPath": "TraeWork CN 起動パス",
       "reducedMotion": "アニメ軽減",
       "reducedMotionDesc": "フェード・モーダル遷移・影・ぼかし・スムーズスクロールを抑え、必要な読み込み表示のみ残します",
-      "autoImportFromLocal": "ローカルアカウント自動取り込み",
-      "autoImportFromLocalDesc": "有効にすると本機クライアントのログインを即時取り込み、以降は公式クライアントのログイン変更時に自動取り込みます。初回はキーチェーン許可が必要な場合があります。",
-      "autoImportFromLocalScanning": "ローカルアカウントをスキャン中…いつでもオフにできます",
-      "autoImportFromLocalScanDone": "完了：{{scanned}} 件検出、{{imported}} 件取り込み",
-      "autoImportFromLocalScanEmpty": "完了：取り込めるログインがありません",
-      "autoImportFromLocalScanPartial": "完了：一部失敗。アカウントページから手動取り込みできます",
-      "autoImportFromLocalScanFailed": "スキャン失敗：{{error}}",
-      "autoImportFromLocalScanCancelled": "オフにしました。進行中のスキャン結果は無視されます",
       "startupPage": "起動ページ",
       "startupPageDesc": "コールドスタート時に開くページ。「前回を記憶」で前回のページを復元します。",
       "startupPageLast": "前回を記憶",
@@ -1750,7 +1762,7 @@
         "usageDesc": "定期バックアップとプラットフォーム動作スナップショットの使用量を表示します。",
         "usageEmpty": "ローカルバックアップはありません。",
         "cleanupBehavior": "動作バックアップを整理",
-        "behaviorCleanupConfirm": "古い動作バックアップを整理しますか？プラットフォームとインスタンスごとに最新のみ残し、定期 JSON/ZIP は削除しません。",
+        "behaviorCleanupConfirm": "古い動作バックアップを整理しますか？プラットフォームとインスタンスごとに最新のみ残し、定期 JSON/ZIP は削除しません。旧版および手動の修復バックアップも対象です。新しい Codex 自動クイック修復のバックアップは別管理です。",
         "sources": {
           "scheduled": "定期 JSON/ZIP",
           "behavior": "動作スナップショット",
@@ -1759,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "その他"
+          "other": "その他",
+          "codexRepair": "Codex セッション修復"
         },
         "migrationConfirmTitle": "バックアップ先を変更",
         "migrationConfirmDesc": "既存のバックアップを確認しました。移行して旧フォルダーの容量を解放するか、今後の保存先だけを変更できます。",
@@ -1839,7 +1852,10 @@
         "platformsTitle": "プラットフォームアカウント",
         "platformDownloadAction": "プラットフォームJSONをダウンロード",
         "downloadJsonAction": "JSONファイル",
-        "downloadZipAction": "ZIPアーカイブ"
+        "downloadZipAction": "ZIPアーカイブ",
+        "repairUsage": "定期バックアップの保存日数にかかわらず、各インスタンスで自動クイック修復の最新 3 件を保持します。{{size}} 解放できます。",
+        "cleanupRepair": "古い自動修復分を削除",
+        "repairConfirm": "約 {{size}} 解放しますか？各インスタンスの自動修復の最新 3 件、手動および作成元不明のバックアップは残します。"
       },
       "exportTitle": "データのエクスポート",
       "exportDesc": "必要に応じて、アカウントデータ、設定データ、または完全な移行パッケージをエクスポートします。",
@@ -2798,6 +2814,18 @@
       }
     },
     "quotaHistory": {
+      "pace": {
+        "title": "現在の周期のクォータ予測",
+        "insufficient": "30 分以上にわたる連続した 3 回以上の測定が必要です。",
+        "stale": "リセット時刻を過ぎたか、最終測定から 5 時間以上経過しました。アカウントのクォータを更新してください。",
+        "unknownReset": "直近の測定にリセット時刻が含まれないため、予測できません。",
+        "empty": "最終測定時の残量は 0% です。リセット予定は {{reset}} です。",
+        "flat": "測定期間中の残量は横ばいでした。リセット予定は {{reset}} です。",
+        "resetFirst": "平均で毎時 {{rate}} ポイント消費しています。このペースなら {{reset}} のリセットまで利用できます。",
+        "needsReading": "予測された枯渇時刻を過ぎました。クォータを更新して残量を確認してください。",
+        "depletion": "毎時 {{rate}} ポイントのペースでは、{{reset}} のリセット前の {{time}} に残量がゼロになる見込みです。",
+        "coverage": "このアカウントとモデルの {{from}} から {{to}} までの {{samples}} 回の測定に基づきます。"
+      },
       "storage": {
         "title": "履歴の保存",
         "recordCount": "記録数",
@@ -4376,7 +4404,8 @@
       },
       "errors": {
         "loadFailed": "セッション使用量の読み込みに失敗：{{error}}",
-        "syncFailed": "セッション使用量のスキャンに失敗：{{error}}"
+        "syncFailed": "セッション使用量のスキャンに失敗：{{error}}",
+        "rebuildIncomplete": "再スキャンが完了しなかったため、以前の集計を保持しました。セッションフォルダーを確認して再試行してください。"
       },
       "summary": {
         "title": "直近30日",
@@ -5298,7 +5327,12 @@
         "maxConcurrentImageRequests": "アカウントごとの画像リクエスト",
         "maxAccountConcurrency": "アカウント同時実行数",
         "accountConcurrencyWait": "待機時間（秒）",
-        "optionsSaved": "ルーティング設定を保存しました"
+        "optionsSaved": "ルーティング設定を保存しました",
+        "accountConcurrencyLimit": "同時実行上限",
+        "accountConcurrencyUnlimited": "無制限",
+        "accountConcurrencyHint": "このアカウントの同時実行上限を上書きします（0 は無制限、1〜64 で指定）。空欄にすると全体設定を継承します。",
+        "accountConcurrencyInvalid": "0〜64 の整数を入力してください。",
+        "accountConcurrencySaveFailed": "アカウントの同時実行上限を保存できませんでした。"
       },
       "validation": {
         "numberRange": "{{min}} から {{max}} の数字を入力してください"
@@ -6373,7 +6407,9 @@
         "missing": "プロキシエンジンの準備ができていません。プロキシ設定は保持されています。利用するにはエンジンをインストールまたは修復してください。",
         "assignHint": "エンジンの準備ができました。プロキシ一覧の「割り当て」からアカウントを選択できます。接続の確認は別途必要です。",
         "manage": "エンジンの詳細",
-        "collapse": "詳細を閉じる"
+        "collapse": "詳細を閉じる",
+        "readyHint": "プロキシエンジンは準備完了です。プロキシの接続は別途テストしてください。",
+        "addReadyHint": "プロキシノードの追加またはサブスクリプションのインポート後、アカウントにプロキシを割り当てられます。"
       },
       "runtime_entry_failed": "入口エラー",
       "measureCurrentLatency": "遅延を測定",
@@ -6621,7 +6657,9 @@
         "officialPreflight": "公式経路の事前確認に失敗しました。公式サービスにはリクエストを送信していません。",
         "officialSkipped": "今回は公式経路を省略しました。以下は経路が停止された元の理由です。",
         "localPreflight": "ローカル事前確認失敗（未送信）"
-      }
+      },
+      "clientOutcome": "クライアントへの最終応答",
+      "localOutcome": "クライアントへの最終応答（ローカルで拒否）"
     },
     "experimentalModels": {
       "defaultReasoning": "既定の推論強度",
@@ -7545,7 +7583,7 @@
         "4": "設定"
       },
       "outcomes": {
-        "0": "マルチインスタンス（重点） で何ができるかを理解します。",
+        "0": "プロジェクト別に作業フォルダーとアカウントを選択。",
         "1": "マルチインスタンス（重点） の推奨フローでミスを減らします。",
         "2": "マルチインスタンス（重点） で1回成功を確認してから拡張します。"
       },
@@ -7554,7 +7592,7 @@
         "1": "マルチインスタンス（重点） の基本設定と必要な紐付けを完了します。",
         "2": "マルチインスタンス（重点） で手動操作を1回実行し、結果を確認します。"
       },
-      "summary": "このセクションでは マルチインスタンス（重点） の使い方を説明します。",
+      "summary": "複数のアプリを同時に実行します。ログイン状態の分離はアプリとバージョンにより異なります。連携前に各説明を確認してください。",
       "title": "マルチインスタンス（重点）"
     },
     "navTitle": "機能マニュアル",
@@ -7638,7 +7676,7 @@
       "summary": "このセクションでは 設定とシステム機能 の使い方を説明します。",
       "title": "設定とシステム機能"
     },
-    "subtitle": "作業シナリオ別のガイドです。まず目的を理解し、次に推奨フローに従ってください。",
+    "subtitle": "ガイドを開始するか、追加、切り替え、複数起動などを検索できます。",
     "title": "機能マニュアル",
     "wakeup": {
       "cautions": {
@@ -8675,6 +8713,7 @@
     "exportFailed": "エクスポートに失敗しました。保存先を確認して再試行してください。"
   },
   "logViewer": {
+    "previewTruncated": "ログの末尾 1 MiB のみを表示しています。元のファイルは変更されません。",
     "fileLabel": "ログファイル",
     "levelLabel": "レベル",
     "noMatches": "現在のフィルターに一致するログはありません",
@@ -8862,7 +8901,10 @@
       "deploySuccess": "Codex に展開しました：モデル {{count}} 件",
       "deployFailed": "展開に失敗しました：{{error}}",
       "useKey": "キーを使用",
-      "deleteConfirm": "保存済みキー「{{name}}」を削除しますか？この操作は元に戻せません。"
+      "deleteConfirm": "保存済みキー「{{name}}」を削除しますか？この操作は元に戻せません。",
+      "addToGeminiCliFailed": "Gemini CLI への追加に失敗: {{error}}",
+      "geminiCliAdded": "Gemini CLI 追加済み",
+      "addToGeminiCli": "Gemini CLI に追加"
     },
     "prefill": {
       "claudeDesktopReady": "選択したサービスの設定を読み込みました。確認してから Claude に追加してください。",
@@ -8884,7 +8926,7 @@
       "title": "API キーを使用",
       "family": "グループ",
       "platform": "現在のシステム",
-      "unsupportedGroup": "聚灵 には、APIKEY.FUN の {{family}} 接続先に対応するクライアント設定テンプレートがまだありません。この接続先に対応するクライアントで手動設定できます。"
+      "unsupportedGroup": "聚灵 には、JIULING.FUN の {{family}} 接続先に対応するクライアント設定テンプレートがまだありません。この接続先に対応するクライアントで手動設定できます。"
     }
   },
   "grok": {
@@ -9599,6 +9641,97 @@
     "saved": "保存しました。次のリクエストから適用されます。"
   },
   "antigravityTokenUsage": {
+    "tabs": {
+      "usage": "セッション使用量",
+      "calibration": "クォータ容量試算"
+    },
+    "calibration": {
+      "scope": {
+        "tierLabel": "プラン範囲",
+        "accountLabel": "アカウント",
+        "auto": "自動（最もアクティブなプラン）",
+        "all": "すべてのプラン",
+        "allAccounts": "プラン内の全アカウント",
+        "resolved": "対象範囲：{{tier}}"
+      },
+      "filters": {
+        "sinceLabel": "カスタム開始日時"
+      },
+      "actions": {
+        "toggleMask": "メールアドレスを隠す/表示",
+        "mask": "メールを隠す",
+        "unmask": "メールを表示"
+      },
+      "empty": {
+        "title": "クォータ観測履歴がまだありません",
+        "desc": "IDE の使用中に Juling でアカウントのクォータを更新すると、消費率とローカルのトークン消費量を相関させて容量を試算できます。"
+      },
+      "attribution": {
+        "attributed": "デスクトップセッションの帰属情報に基づき、アカウント別にトークン消費を集計しています。",
+        "localPool": "この端末の Antigravity セッション全体を合算しています。精度を高めるには実際に使用中のプランを選択してください。"
+      },
+      "confidence": {
+        "high": "高信頼度",
+        "medium": "中信頼度",
+        "low": "サンプル少",
+        "lowHint": "この期間の消費量が少ないため（週間 {{weeklyDrop}}% / 5h {{h5Drop}}%）、整数丸め誤差が大きく出ます。週間 15% 以上消費すると安定します。"
+      },
+      "era": {
+        "custom": "カスタム期間",
+        "current": "サイクル {{index}}（現在）",
+        "historical": "サイクル {{index}}",
+        "now": "現在"
+      },
+      "kpi": {
+        "weeklyPool": "1アカウントあたり100%週間枠価値",
+        "projectedFrom5h": "5h×4 換算：{{usd}}",
+        "h5Pool": "1アカウントあたり100% 5時間枠価値",
+        "ratio5hWeekly": "5h / 週間消費比：{{ratio}}×",
+        "no5hRatio": "5時間枠のサンプルなし",
+        "windowSpend": "期間内の消費額とクォータ減少",
+        "dropSummary": "週 -{{weekly}}% · 5h -{{h5}}% · {{turns}} ターン",
+        "cacheMix": "キャッシュヒット率と構成比",
+        "mixObserved": "実測比率（{{tokens}}）",
+        "mixFallback": "基準比率（90% キャッシュ / 9% 入力 / 1% 出力）"
+      },
+      "sections": {
+        "modelCapacity": "モデル別等価トークン容量",
+        "modelCapacityHint": "時点別公式単価と実際のキャッシュ比率に基づく加重試算",
+        "cycleHistory": "リセットサイクル別比較履歴",
+        "cycleCount": "{{count}} サイクル検出",
+        "accounts": "アカウント別クォータ観測",
+        "accountCount": "対象 {{count}} 件 / 全 {{total}} 件"
+      },
+      "columns": {
+        "model": "モデル",
+        "blendedRate": "加重単価 $/1M",
+        "weeklyCapacity": "100% 週間 / アカウント",
+        "h5Capacity": "100% 5時間 / アカウント",
+        "remainingWeekly": "推定残量（対象計）",
+        "cycle": "サイクル",
+        "window": "集計期間",
+        "drops": "週間 / 5h 減少",
+        "geminiSpend": "Gemini 換算額",
+        "weeklyUsd": "100% 週間 USD",
+        "h5Usd": "100% 5時間 (USD)",
+        "confidence": "信頼度",
+        "account": "アカウント",
+        "tier": "プラン",
+        "h5Remaining": "5h 残量",
+        "weeklyRemaining": "週間残量",
+        "resetAt": "週間リセット",
+        "windowDrop": "期間内減少"
+      }
+    },
+    "context": {
+      "requestContext": "リクエストのコンテキスト",
+      "coverage": "実測 {{reported}} 件 · 推定 {{estimated}} 件 · データなし {{missing}} 件",
+      "largestGrowth": "最大増加 {{total}}（ステップ #{{step}}）",
+      "growthParts": "入力 {{input}} · キャッシュ読み取り {{read}} · キャッシュ書き込み {{write}}",
+      "method": "リクエストのコンテキストは入力とキャッシュのトークンの合計です。差分は連続する実測リクエスト間で算出します。メッセージ、ツール、添付ファイルごとの内訳は取得できません。",
+      "unplacedCompactions": "ステップ番号のない圧縮 {{count}} 件",
+      "compactionStep": "コンテキストの圧縮"
+    },
     "tab": "セッション使用量",
     "subtitle": "Antigravity ローカルセッションのトークン使用量",
     "title": "Antigravity セッショントークン使用量",
@@ -9677,7 +9810,9 @@
       "conversations": "会話数",
       "turns": "ターン数",
       "coverage": "正確カバレッジ",
-      "avgPerDay": "稼働日平均"
+      "avgPerDay": "稼働日平均",
+      "refCost": "API 換算参考額",
+      "cacheSavingsHint": "キャッシュで約 {{savings}} 節約"
     },
     "estimated": {
       "notice": "API 使用量が未記録の {{turns}} ターンは別途推定されました（正確合計には加算されません）："
@@ -9716,6 +9851,32 @@
     "errors": {
       "loadFailed": "トークン使用量の読み込みに失敗しました：{{error}}",
       "syncFailed": "トークン使用量のスキャンに失敗しました：{{error}}"
+    },
+    "heatmap": {
+      "title": "365日アクティビティヒートマップ",
+      "activeDays": "稼働 {{count}} 日",
+      "peak": "ピーク {{date}} ({{tokens}})",
+      "less": "少",
+      "more": "多"
+    },
+    "rehydrate": {
+      "title": "圧縮後の記憶復元フック (Rehydrate)",
+      "enabledBadge": "有効",
+      "disabledBadge": "無効",
+      "desc": "コンテキスト圧縮 (CHECKPOINT) 後の最初の呼び出し前に、リクエスト履歴・編集ファイル・重要な決定事項を自動注入し、AIの記憶喪失を防ぎます。",
+      "noPython": "python3 未検出",
+      "enableBtn": "フック有効化",
+      "disableBtn": "フック無効化"
+    },
+    "audit": {
+      "title": "コンテキスト・ツール実行監査",
+      "peakContext": "最大ステップコンテキスト",
+      "compactions": "圧縮 {{count}} 回",
+      "userPrompts": "質問回数",
+      "toolCalls": "ツール呼出",
+      "fileOps": "ファイル読/書",
+      "commands": "コマンド実行",
+      "subagents": "サブエージェント"
     }
   },
   "t3code": {
@@ -9906,6 +10067,181 @@
       "searchAccountsPlaceholder": "{{platform}} アカウントを検索...",
       "goAddSourceAccount": "{{platform}} で追加",
       "emptyPoolDesc": "先に {{platform}} ページでアカウントを追加すると、T3 Code へ切り替えられます。"
+    },
+    "desktopPrivacy": {
+      "title": "T3 Code のプライバシー設定",
+      "enableAll": "すべてオン",
+      "disableAll": "テレメトリを一括オフ",
+      "statusOn": "オン",
+      "statusOff": "オフ",
+      "connection": "テレメトリをオフにしても、スマートフォンのペアリングとパソコンとのリアルタイム通信は利用できます。",
+      "launchScope": "テレメトリー設定は 聚灵 から起動した既定のインスタンスに適用されます。",
+      "restartPending": "設定を保存しました。T3 Code を再起動すると反映されます。",
+      "environmentBlocked": "環境変数 {{variable}} により無効です。",
+      "policyBlocked": "システムポリシーにより無効です。",
+      "linked": "利用状況分析をオフにすると、接続トレースもオフになります。",
+      "statusPending": "未適用",
+      "doNotTrack": {
+        "label": "トラッキングを拒否",
+        "description": "DO_NOT_TRACK は利用状況の分析と接続トレースを一時停止します。設定内容は保持されます。"
+      },
+      "analytics": {
+        "label": "利用状況分析",
+        "description": "アプリのバージョン、プラットフォーム、利用統計を T3 Code に送信します。"
+      },
+      "tracing": {
+        "label": "デスクトップ接続トレース",
+        "description": "接続時間とエラーの種類を送信します。OpenTelemetry のエクスポートにも適用されます。"
+      },
+      "agentActivity": {
+        "label": "エージェント活動通知",
+        "description": "プロジェクト名、会話タイトル、モデル名、タスクの状態を T3 Connect に送信します。オフにすると、スマートフォンのライブアクティビティとオフライン通知が停止します。"
+      }
     }
+  },
+  "usageEditorial": {
+    "uncachedInput": "非キャッシュ入力",
+    "other": "その他",
+    "tokensByType": "種別ごとのトークン"
+  },
+  "clientExtensions": {
+    "library": {
+      "title": "聚灵 ライブラリ",
+      "clientOnly": "クライアントのみ",
+      "import": "ライブラリに取り込む",
+      "importZip": "ZIP を取り込む",
+      "pending": "未同期",
+      "remove": "ライブラリから削除",
+      "removeDescription": "{{name}} を 聚灵 ライブラリから削除します。クライアント側のコピーは残ります。",
+      "removeFromClients": "クライアントから削除",
+      "save": "ライブラリに保存",
+      "saveOnly": "保存後に同期するクライアントを選べます。"
+    },
+    "common": {
+      "builtin": "組み込み",
+      "confirmRemove": "削除",
+      "defaultInstance": "既定",
+      "notDetected": "未検出",
+      "remove": "削除",
+      "searchPlaceholder": "サーバーまたはスキルを検索",
+      "selectAllDetected": "検出済みを選択",
+      "sync": "同期",
+      "warningsTitle": "警告",
+      "resetFilters": "絞り込みを解除",
+      "noMatchingTitle": "一致する項目がありません"
+    },
+    "mcp": {
+      "addServer": "サーバーを追加",
+      "conflictHint": "対象ごとに設定が異なります。同期元を 1 つ選んでください。",
+      "errorCommandRequired": "STDIO トランスポートにはコマンドが必要です。",
+      "errorKeyValueFormat": "各行は KEY=VALUE 形式で入力してください。",
+      "errorServerIdRequired": "サーバー ID を入力してください。",
+      "errorUrlRequired": "HTTP トランスポートには URL が必要です。",
+      "fieldArgs": "引数",
+      "fieldArgsPlaceholder": "1 行に 1 つの引数",
+      "fieldCommand": "コマンド",
+      "fieldCommandPlaceholder": "例: npx",
+      "fieldEnv": "環境変数",
+      "fieldEnvPlaceholder": "KEY=VALUE を 1 行に 1 つ",
+      "fieldHeaders": "HTTP ヘッダー",
+      "fieldHeadersPlaceholder": "Header=Value を 1 行に 1 つ",
+      "fieldServerId": "サーバー ID",
+      "fieldServerIdPlaceholder": "例: context7",
+      "fieldTransport": "トランスポート",
+      "fieldUrl": "URL アドレス",
+      "fieldUrlPlaceholder": "https://example.jp/mcp",
+      "pageTitle": "MCP サーバー",
+      "removeModalDesc": "次の対象からこの MCP サーバーを削除します。",
+      "removeModalTitle": "MCP サーバーを削除",
+      "runtimeBoundaryNote": "変更は各クライアント自身の MCP 設定に書き込まれます。実行中のクライアントは再起動が必要な場合があります。",
+      "syncTargets": "同期対象",
+      "serversTab": "サーバー",
+      "configSectionTitle": "接続設定",
+      "builtinUnavailableHint": "このバージョンではカスタム MCP サーバーのみ使用できます。"
+    },
+    "skills": {
+      "detailFilesLabel": "ファイル",
+      "pageTitle": "スキル",
+      "removeModalDesc": "次の対象からこのスキルを削除します。",
+      "removeModalTitle": "スキルを削除",
+      "sharedBoundaryNote": "一部のクライアントは同じスキルディレクトリを共有しています。1 つを同期すると他に影響する場合があります。",
+      "sharedGroupBadge": "共有 ({{count}})",
+      "sharedImpactHint": "次にも影響: {{targets}}",
+      "sourceTargetLabel": "同期元",
+      "viewDetail": "表示",
+      "skillsTab": "スキル"
+    },
+    "status": {
+      "disabled": "無効",
+      "notInstalled": "未インストール",
+      "variantConflict": "差異あり"
+    },
+    "reload": {
+      "desktop": "デスクトップ版",
+      "pending": "再読み込み中…",
+      "mcpAccepted": "MCP の再読み込み要求を受け付けました",
+      "skillsRefreshed": "スキル一覧を更新しました",
+      "automatic": "クライアントの設定に従って変更が検出されます。反映されない場合は更新するか、新しいチャットを開いてください。",
+      "nextStart": "未接続です。次回起動時または新しいチャットで読み込みます。",
+      "manual": "クライアントで更新するか、新しいチャットを開いてください。必要に応じて再起動してください。",
+      "failed": "再読み込みを確認できません。再試行するかクライアントを再起動してください。",
+      "retry": "再試行"
+    },
+    "matrix": {
+      "pluginCache": "プラグインキャッシュ（読取専用）",
+      "services": "サービス名",
+      "platforms": "全プラットフォーム",
+      "columns": "表示する列",
+      "pin": "列を固定",
+      "unpin": "固定を解除",
+      "sidebarOrder": "列はサイドバーと同じ順序です。ページを切り替えるときは固定列を優先します。",
+      "different": "差分",
+      "unconfigured": "未設定",
+      "installed": "導入済み",
+      "install": "インストール",
+      "addSkill": "スキルを追加",
+      "addEnable": "追加して有効化",
+      "enableTo": "有効化先…",
+      "installTo": "導入先…",
+      "saveEnable": "保存して有効化",
+      "selected": "{{count}} 件選択",
+      "platformCount": "{{count}} プラットフォーム",
+      "ratio": "インスタンス · {{state}} / 合計",
+      "pickSource": "同期元を選択",
+      "replace": "{{count}} か所の既存の設定またはスキルを置き換えます。",
+      "applied": "選択したすべての場所で有効化または導入済みです。",
+      "cwd": "作業ディレクトリ",
+      "hideValues": "値を隠す",
+      "showValues": "値を表示",
+      "paste": "JSON を貼り付け",
+      "badJson": "コマンドまたは URL を含むサーバー 1 件の JSON を貼り付けてください。",
+      "local": "ローカル",
+      "market": "スキルを探す",
+      "repos": "リポジトリ",
+      "folder": "フォルダーを選択",
+      "repoHint": "GitHub リポジトリを owner/repo 形式で入力してください。",
+      "localHint": "SKILL.md を含むフォルダーまたはスキル 1 件の ZIP を選択します。元のファイルを残してローカルライブラリにコピーします。",
+      "onlineHint": "検索語は skills.sh に送信されます。公開リポジトリの閲覧と取り込みには GitHub に接続します。",
+      "pauseNote": "無効にすると、聚灵 はローカルにコピーを保存してクライアントから削除します。有効にすると復元します。",
+      "libraryNote": "設定と認証情報はローカルに保存されます。選択したプラットフォームでは既存設定を保ったまま追加または有効化します。",
+      "syncNote": "同期するとコマンド、引数、環境変数やヘッダー内の認証情報が書き込まれます。クライアントの再起動が必要な場合があります。"
+    }
+  },
+  "accountGuide": {
+    "title": "初めての方へ",
+    "auto": "各プラットフォームの初回にガイドを表示",
+    "repeat": "もう一度",
+    "skip": "スキップ",
+    "finish": "ガイドを終了",
+    "addHint": "プラス記号を押すと追加画面が開きます。",
+    "showAction": "操作箇所を見る",
+    "disabled": "ボタンの説明とアカウントの状態を確認してください。",
+    "method": "追加方法を選択",
+    "add": "アカウントを追加",
+    "use": "このアカウントを使う",
+    "later": "後で",
+    "login": "画面に従ってログインし、認証後に戻ってください。",
+    "hidden": "表示されない場合は検索条件、フィルター、グループを確認するか、一覧を更新してください。",
+    "action": "強調表示されたボタンを押し、対象と起動方法を確認します。起動時に再起動する場合があります。"
   }
 }

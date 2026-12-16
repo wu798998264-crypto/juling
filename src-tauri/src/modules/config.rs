@@ -257,9 +257,6 @@ pub struct UserConfig {
     /// 是否启用后台账号授权保活
     #[serde(default = "default_token_keeper_enabled")]
     pub token_keeper_enabled: bool,
-    /// 是否启用本机账号变更后自动导入
-    #[serde(default = "default_auto_import_from_local_enabled")]
-    pub auto_import_from_local_enabled: bool,
     /// 是否在应用启动后触发 Antigravity IDE 唤醒
     #[serde(default = "default_antigravity_startup_wakeup_enabled")]
     pub antigravity_startup_wakeup_enabled: bool,
@@ -494,6 +491,8 @@ pub struct UserConfig {
     /// 是否启用自动切号
     #[serde(default = "default_auto_switch_enabled")]
     pub auto_switch_enabled: bool,
+    #[serde(default)]
+    pub auto_switch_weekly_reset_first: bool,
     /// 自动切号阈值（百分比），任意模型配额低于此值触发
     #[serde(default = "default_auto_switch_threshold")]
     pub auto_switch_threshold: i32,
@@ -985,9 +984,6 @@ fn default_app_auto_launch_enabled() -> bool {
 fn default_token_keeper_enabled() -> bool {
     true
 }
-fn default_auto_import_from_local_enabled() -> bool {
-    false
-}
 fn default_antigravity_startup_wakeup_enabled() -> bool {
     false
 }
@@ -1399,7 +1395,6 @@ impl Default for UserConfig {
             floating_card_background_opacity: default_floating_card_background_opacity(),
             app_auto_launch_enabled: default_app_auto_launch_enabled(),
             token_keeper_enabled: default_token_keeper_enabled(),
-            auto_import_from_local_enabled: default_auto_import_from_local_enabled(),
             antigravity_startup_wakeup_enabled: default_antigravity_startup_wakeup_enabled(),
             antigravity_startup_wakeup_delay_seconds:
                 default_antigravity_startup_wakeup_delay_seconds(),
@@ -1488,6 +1483,7 @@ impl Default for UserConfig {
             antigravity_dual_switch_no_restart_enabled:
                 default_antigravity_dual_switch_no_restart_enabled(),
             auto_switch_enabled: default_auto_switch_enabled(),
+            auto_switch_weekly_reset_first: false,
             auto_switch_threshold: default_auto_switch_threshold(),
             auto_switch_credits_enabled: default_auto_switch_credits_enabled(),
             auto_switch_credits_threshold: default_auto_switch_credits_threshold(),
@@ -2034,12 +2030,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
                 json!(default_token_keeper_enabled()),
             );
         }
-        if !obj.contains_key("auto_import_from_local_enabled") {
-            obj.insert(
-                "auto_import_from_local_enabled".to_string(),
-                json!(default_auto_import_from_local_enabled()),
-            );
-        }
+        obj.remove("auto_import_from_local_enabled");
 
         if !obj.contains_key("floating_card_confirm_on_close") {
             obj.insert(
@@ -2814,6 +2805,15 @@ pub fn init_server_status(actual_port: u16, auth_token: String) -> Result<(), St
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn manual_import_discards_legacy_scan_preference() {
+        let mut old = serde_json::to_value(super::UserConfig::default()).unwrap();
+        old["auto_import_from_local_enabled"] = serde_json::Value::Bool(true);
+        let loaded: super::UserConfig = serde_json::from_value(old).unwrap();
+        let saved = serde_json::to_value(loaded).unwrap();
+        assert!(saved.get("auto_import_from_local_enabled").is_none());
+    }
+
     #[test]
     fn antigravity_desktop_path_migrates_once_without_overwriting_an_explicit_setting() {
         use serde_json::json;

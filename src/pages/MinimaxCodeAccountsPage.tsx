@@ -103,7 +103,6 @@ export function MinimaxCodeAccountsPage() {
     },
     dataService: {
       importFromJson: minimaxCodeService.importMinimaxCodeFromJson,
-      importFromLocal: minimaxCodeService.importMinimaxCodeFromLocal,
       addWithToken: minimaxCodeService.addMinimaxCodeAccountWithToken,
       exportAccounts: minimaxCodeService.exportMinimaxCodeAccounts,
       injectToVSCode: minimaxCodeService.injectMinimaxCodeToClient,

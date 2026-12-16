@@ -9,7 +9,6 @@ export const deleteAccounts = (accountIds: string[]) =>
 export const deleteAccount = (accountId: string) => deleteAccounts([accountId]);
 export const importFromJson = (jsonContent: string) =>
   invoke<WorkbuddyAccount[]>('import_workbuddy_ai_from_json', { jsonContent });
-export const importFromLocal = () => invoke<WorkbuddyAccount[]>('import_workbuddy_ai_from_local');
 export const exportAccounts = (accountIds: string[]) =>
   invoke<string>('export_workbuddy_ai_accounts', { accountIds });
 function oauthError(error: unknown): never {

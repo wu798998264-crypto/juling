@@ -19,8 +19,12 @@ test("calendar ranges follow successive midnights and resume while custom dates 
     clearTimeout(id: number) { timers.delete(id); },
   });
   const document = Object.assign(new EventTarget(), { visibilityState: "visible" });
-  const h = loadHookModule(new URL("./useCodexStatsRangeSelection.ts", import.meta.url), {},
-    { Date: Clock, window, document });
+  const globals = { Date: Clock, window, document };
+  const h = loadHookModule(new URL("./useLocalCalendarRollover.ts", import.meta.url), {}, globals);
+  const range = loadHookModule(new URL("./useCodexStatsRangeSelection.ts", import.meta.url), {
+    react: h.hooks,
+    "./useLocalCalendarRollover": h.exports,
+  }, globals);
   let preference = "daily";
   let active = true;
   function advance(time: number) {
@@ -33,7 +37,7 @@ test("calendar ranges follow successive midnights and resume while custom dates 
     }
     return h.flush();
   }
-  const read = () => h.exports.useCodexStatsRangeSelection(preference, active);
+  const read = () => range.exports.useCodexStatsRangeSelection(preference, active);
   assert.equal(h.render(read).range.startInput, "2026-06-06");
   assert.equal(advance(midnight(7)).range.startInput, "2026-06-07");
   assert.equal(advance(midnight(8)).range.startInput, "2026-06-08");

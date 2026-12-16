@@ -182,7 +182,6 @@ interface CodexAccountState {
   refreshSubscriptionInfo: (accountId: string) => Promise<CodexAccount>;
   refreshAllQuotas: () => Promise<number>;
   hydrateAccountProfilesIfNeeded: (accountIds?: string[]) => Promise<void>;
-  importFromLocal: (instanceId?: string | null) => Promise<CodexAccount>;
   importFromJson: (jsonContent: string) => Promise<CodexAccount[]>;
   updateAccountName: (accountId: string, name: string) => Promise<CodexAccount>;
   updateApiKeyCredentials: (
@@ -519,15 +518,6 @@ export const useCodexAccountStore = create<CodexAccountState>((set, get) => ({
     await codexProfileRefreshQueue.enqueue(accountIds ?? get().accounts.map((account) => account.id));
   },
 
-  importFromLocal: async (instanceId?: string | null) => {
-    const account = await codexService.importCodexFromLocal(instanceId);
-    await get().fetchAccounts();
-    await emitAccountsChanged({
-      platformId: 'codex',
-      reason: 'import',
-    });
-    return account;
-  },
 
   importFromJson: async (jsonContent: string) => {
     const accounts = await codexService.importCodexFromJson(jsonContent);

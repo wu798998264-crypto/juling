@@ -141,7 +141,6 @@ export function CodebuddyCnAccountsPage() {
     },
     dataService: {
       importFromJson: codebuddyCnService.importCodebuddyCnFromJson,
-      importFromLocal: codebuddyCnService.importCodebuddyCnFromLocal,
       addWithToken: codebuddyCnService.addCodebuddyCnAccountWithToken,
       exportAccounts: codebuddyCnService.exportCodebuddyCnAccounts,
       injectToVSCode: codebuddyCnService.injectCodebuddyCnToVSCode,

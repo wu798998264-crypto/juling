@@ -42,9 +42,6 @@ export async function addGrokAccountWithApiKey(
   });
 }
 
-export async function importGrokFromLocal(): Promise<GrokAccount[]> {
-  return await invoke('import_grok_from_local');
-}
 
 export async function exportGrokAccounts(
   accountIds: string[],

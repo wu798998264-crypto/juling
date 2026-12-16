@@ -15,6 +15,13 @@ test('overview stats refresh on committed usage and ignore hidden windows and di
   const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const reads: ReturnType<typeof deferred<any[]>>[] = [];
   const hook = loadHookModule(new URL('./useCodexAccountWindowStats.ts', import.meta.url), {
+    '../utils/mainWindowContentVisibility': {
+      isMainWindowContentVisible: () => document.visibilityState === 'visible',
+      subscribeMainWindowContentVisibility(listener: () => void) {
+        document.addEventListener('visibilitychange', listener);
+        return () => document.removeEventListener('visibilitychange', listener);
+      },
+    },
     '../utils/codexAccountWindowStats': { ...stats,
       createCodexAccountWindowStatsReader: (options: any) => stats.createCodexAccountWindowStatsReader({ ...options, minRefreshMs: 0 }),
     },
@@ -37,7 +44,13 @@ test('overview stats refresh on committed usage and ignore hidden windows and di
   assert.equal(reads.length, 2, 'a committed request refreshes before the periodic timer');
   reads[1].resolve([row(2)]); await settlePromises(); assert.equal(hook.flush().byAccountId.a.primary.requestCount, 2);
   listeners.get('codex:quota-updated')!({ payload: { account_id: 'a' } });
-  document.visibilityState = 'hidden'; [...intervals.values()][0](); context.mock.timers.tick(250); assert.equal(reads.length, 2);
+  const queuedPoll = [...intervals.values()][0];
+  document.visibilityState = 'hidden';
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(intervals.size, 0);
+  queuedPoll();
+  context.mock.timers.tick(250);
+  assert.equal(reads.length, 2);
   document.visibilityState = 'visible'; document.dispatchEvent(new Event('visibilitychange')); context.mock.timers.tick(250);
   reads[2].resolve([row(3)]); await settlePromises(); assert.equal(hook.flush().byAccountId.a.primary.requestCount, 3);
   accounts = [{ ...first, quota: { ...first.quota!, hourly_reset_time: 2_000_000_100 } }];

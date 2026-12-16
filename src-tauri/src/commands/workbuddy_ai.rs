@@ -29,15 +29,6 @@ pub async fn import_workbuddy_ai_from_json(
 }
 
 #[tauri::command]
-pub async fn import_workbuddy_ai_from_local(
-    app: tauri::AppHandle,
-) -> Result<Vec<WorkbuddyAccount>, String> {
-    let saved = blocking(account::import_local).await?;
-    queue_credit_refresh(app, &saved);
-    Ok(vec![saved])
-}
-
-#[tauri::command]
 pub async fn export_workbuddy_ai_accounts(account_ids: Vec<String>) -> Result<String, String> {
     blocking(move || {
         let accounts = account_ids
@@ -199,23 +190,8 @@ pub async fn update_workbuddy_ai_account_tags(
 
 #[tauri::command]
 pub async fn switch_workbuddy_ai_account(app: tauri::AppHandle, account_id: String) -> Result<(), String> {
-    let id = account_id.clone();
-    let result = blocking(move || account::switch(&id)).await;
-    if let Err(error) = &result {
-        let retry = match error.as_str() {
-            account::MISSING_APP_PATH => Some(serde_json::json!({
-                "kind": "switchAccount", "accountId": account_id
-            })),
-            account::SWITCHED_MISSING_APP_PATH => Some(serde_json::json!({ "kind": "launchOnly" })),
-            _ => None,
-        };
-        if let Some(retry) = retry {
-            let _ = app.emit("app:path_missing", serde_json::json!({
-                "app": "workbuddy_ai", "retry": retry
-            }));
-        }
-    }
-    result
+    let _ = (app, account_id);
+    Err(crate::modules::official_client_login::message("WorkBuddy 国际版"))
 }
 
 #[tauri::command]

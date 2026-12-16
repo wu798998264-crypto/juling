@@ -76,3 +76,20 @@
   .codex-recycle-bin-modal .modal-header,
   .codex-recycle-bin-modal .modal-footer { padding-top: 10px; padding-bottom: 10px; }
 }
+
+.codex-recycle-bin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.codex-recycle-bin-filters input,
+.codex-recycle-bin-filters select {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+}
+.codex-recycle-bin-filters input { flex: 1 1 180px; }

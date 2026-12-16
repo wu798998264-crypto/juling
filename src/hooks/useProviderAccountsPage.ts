@@ -126,7 +126,6 @@ export interface OAuthStartResponse {
 export interface ProviderDataService {
   importFromJson: (content: string) => Promise<unknown[]>;
   importFromFile?: (path: string) => Promise<unknown[]>;
-  importFromLocal?: () => Promise<unknown[]>;
   addWithToken?: (token: string) => Promise<unknown>;
   exportAccounts: (ids: string[]) => Promise<string>;
   injectToVSCode?: (accountId: string) => Promise<unknown>;
@@ -608,7 +607,7 @@ export interface UseProviderAccountsPageReturn {
   resetAddModalState: () => void;
   handleTokenImport: () => Promise<void>;
   handleImportJsonFile: (file: File) => Promise<void>;
-  handleImportFromLocal: (() => Promise<void>) | null;
+
   handlePickImportFile: () => void;
   importFileInputRef: RefObject<HTMLInputElement | null>;
   externalImportProgress: ExternalImportProgressState;
@@ -1793,50 +1792,6 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     }
   }, [dataService.importFromFile, runJsonImport, t]);
 
-  const handleImportFromLocal = useMemo(() => {
-    if (!dataService.importFromLocal) return null;
-    const importFn = dataService.importFromLocal;
-    return async () => {
-      setImporting(true);
-      setAddStatus('loading');
-      setAddMessage(t('common.shared.import.importing', '正在导入...'));
-      try {
-        const imported = await importFn();
-        await fetchAccounts();
-        // 部分平台本机导入后本地索引存在极短暂写入延迟，补一次短延时刷新保障列表及时更新。
-        await new Promise((resolve) => setTimeout(resolve, 180));
-        await fetchAccounts();
-        if (platformId) {
-          await emitAccountsChanged({
-            platformId,
-            reason: 'import',
-          });
-        }
-        setAddStatus('success');
-        setAddMessage(
-          t('common.shared.token.importSuccessMsg', {
-            count: imported.length,
-            defaultValue: '成功导入 {{count}} 个账号',
-          }),
-        );
-        setTimeout(() => {
-          setShowAddModal(false);
-          resetAddModalState();
-        }, 1200);
-      } catch (e) {
-        setAddStatus('error');
-        const errorMsg = String(e).replace(/^Error:\s*/, '');
-        setAddMessage(
-          t('common.shared.import.failedMsg', {
-            error: errorMsg,
-            defaultValue: '导入失败: {{error}}',
-          }),
-        );
-      }
-      setImporting(false);
-    };
-  }, [dataService.importFromLocal, fetchAccounts, platformId, resetAddModalState, t]);
-
   const handleTokenImport = useCallback(async () => {
     const trimmed = tokenInput.trim();
     if (!trimmed) {
@@ -2551,7 +2506,6 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     resetAddModalState,
     handleTokenImport,
     handleImportJsonFile,
-    handleImportFromLocal,
     handlePickImportFile,
     importFileInputRef,
     externalImportProgress,

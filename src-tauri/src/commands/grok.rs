@@ -445,11 +445,6 @@ pub fn add_grok_account_with_api_key(
 }
 
 #[tauri::command]
-pub fn import_grok_from_local() -> Result<Vec<GrokAccountView>, String> {
-    grok_account::import_from_local()
-}
-
-#[tauri::command]
 pub fn export_grok_accounts(account_ids: Vec<String>) -> Result<String, String> {
     grok_account::export_accounts(&account_ids)
 }

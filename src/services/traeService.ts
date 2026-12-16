@@ -55,11 +55,6 @@ export async function importTraeFromJson(jsonContent: string): Promise<TraeAccou
   return await invoke('import_trae_from_json', { jsonContent });
 }
 
-export async function importTraeFromLocal(
-  platformId: TraePlatformId = 'trae',
-): Promise<TraeAccount[]> {
-  return await invoke('import_trae_from_local', { platformId });
-}
 
 export async function traeOauthLoginStart(
   platformId: TraePlatformId = 'trae',

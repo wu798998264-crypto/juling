@@ -11,8 +11,9 @@ export function localProviderPresentation<T extends {
     if (!value) return undefined;
     try {
       const url = new URL(value);
+      if (!['https:', 'http:'].includes(url.protocol) || /\/(invite|referral|aff)\//i.test(url.pathname)) return undefined;
       for (const key of [...url.searchParams.keys()]) {
-        if (/^(aff|ref|code|source|from|invite|invitation|ytag|utm_)/i.test(key)) url.searchParams.delete(key);
+        if (/^(?:ic|ac|rc|ch)$/i.test(key) || /^(aff|ref|code|source|from|invite|invitation|ytag|utm_)/i.test(key)) url.searchParams.delete(key);
       }
       return url.toString();
     } catch { return undefined; }
