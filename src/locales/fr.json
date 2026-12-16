@@ -1121,7 +1121,9 @@
         "noCatalog": "Aucun modèle récupéré. Récupérez la liste ou ajoutez des modèles manuellement.",
         "modalDescription": "Configurez les comptes API tiers et les préfixes. Les modèles sans préfixe continuent d’utiliser l’abonnement actuel."
       },
-      "copyTimeout": "Délai maximal de copie"
+      "copyTimeout": "Délai maximal de copie",
+      "wslCommand": "Commande WSL isolée",
+      "wslCommandHint": "Exécutez dans le terminal WSL et connectez-vous séparément la première fois. Codex CLI utilise un dossier propre à cette instance. La connexion WSL du bureau reste inchangée."
     },
     "quota": {
       "unbound": "Compte non lié",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Affiche l’espace local des sauvegardes planifiées et des instantanés des plateformes.",
         "usageEmpty": "Aucune sauvegarde locale trouvée.",
         "cleanupBehavior": "Nettoyer les sauvegardes de comportement",
-        "behaviorCleanupConfirm": "Nettoyer les anciennes sauvegardes de comportement ? La plus récente par plateforme et instance sera conservée. Les JSON/ZIP planifiés ne seront pas supprimés.",
+        "behaviorCleanupConfirm": "Nettoyer les anciennes sauvegardes de comportement ? La plus récente par plateforme et instance sera conservée. Les JSON/ZIP planifiés ne seront pas supprimés. Cela inclut les sauvegardes de réparation manuelles et des anciennes versions. Les nouvelles sauvegardes de réparation rapide automatique de Codex sont gérées séparément.",
         "sources": {
           "scheduled": "JSON/ZIP planifiés",
           "behavior": "Instantanés",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Autres"
+          "other": "Autres",
+          "codexRepair": "Réparation des sessions Codex"
         },
         "migrationConfirmTitle": "Changer le dossier de sauvegarde",
         "migrationConfirmDesc": "Les sauvegardes existantes ont été analysées. Migrez-les pour libérer l’ancien dossier, ou changez uniquement l’emplacement des prochaines sauvegardes.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Comptes de plateforme",
         "platformDownloadAction": "Télécharger le JSON de la plateforme",
         "downloadJsonAction": "Fichier JSON",
-        "downloadZipAction": "Archive ZIP"
+        "downloadZipAction": "Archive ZIP",
+        "repairUsage": "Chaque instance garde les 3 dernières sauvegardes de réparation rapide automatique indépendamment du délai planifié. Espace récupérable de {{size}}.",
+        "cleanupRepair": "Nettoyer les réparations",
+        "repairConfirm": "Libérer environ {{size}} ? Les 3 dernières sauvegardes de réparation automatique par instance ainsi que les sauvegardes manuelles ou d’origine inconnue seront conservées."
       },
       "exportTitle": "Export des données",
       "exportDesc": "Exportez selon vos besoins les données des comptes, les données de configuration ou un package complet de migration.",
@@ -6401,7 +6407,9 @@
         "missing": "Le moteur proxy n’est pas prêt. Vos paramètres de proxy sont conservés ; installez ou réparez le moteur pour les utiliser.",
         "assignHint": "Le moteur est prêt. Utilisez « Attribuer » dans la liste des proxys pour choisir les comptes. La connexion doit être vérifiée séparément.",
         "manage": "Détails du moteur",
-        "collapse": "Masquer les détails"
+        "collapse": "Masquer les détails",
+        "readyHint": "Le moteur de proxy est prêt. Testez la connexion au proxy séparément.",
+        "addReadyHint": "Ajoutez un nœud proxy ou importez un abonnement, puis attribuez un proxy à un compte."
       },
       "runtime_entry_failed": "Échec de l’entrée",
       "measureCurrentLatency": "Mesurer",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "La vérification préalable officielle a échoué ; aucune requête n’a été envoyée au service officiel.",
         "officialSkipped": "La voie officielle a été ignorée pour cette requête ; le motif initial de suspension figure ci-dessous.",
         "localPreflight": "Vérification locale échouée (non envoyé)"
-      }
+      },
+      "clientOutcome": "Réponse finale au client",
+      "localOutcome": "Réponse finale au client (refus local)"
     },
     "experimentalModels": {
       "defaultReasoning": "Niveau par défaut",
@@ -7573,7 +7583,7 @@
         "4": "paramètres"
       },
       "outcomes": {
-        "0": "Comprendre ce que Multi-instances (important) vous apporte.",
+        "0": "Choisissez un dossier de travail et un compte par projet.",
         "1": "Utiliser le flux recommandé dans Multi-instances (important) pour limiter les erreurs.",
         "2": "Valider une exécution réussie dans Multi-instances (important) avant de passer au lot."
       },
@@ -7582,7 +7592,7 @@
         "1": "Terminez la configuration de base et les liaisons nécessaires dans Multi-instances (important).",
         "2": "Exécutez une action manuelle dans Multi-instances (important) pour vérifier le résultat."
       },
-      "summary": "Cette section explique comment utiliser Multi-instances (important) dans le flux quotidien.",
+      "summary": "Exécutez plusieurs clients à la fois. La séparation des sessions dépend du client et de sa version. Consultez les indications avant l’association.",
       "title": "Multi-instances (important)"
     },
     "navTitle": "Manuel d’utilisation",
@@ -7666,7 +7676,7 @@
       "summary": "Cette section explique comment utiliser Paramètres et capacités système dans le flux quotidien.",
       "title": "Paramètres et capacités système"
     },
-    "subtitle": "Guide organisé par scénarios. Comprendre l’objectif puis suivre le flux recommandé.",
+    "subtitle": "Lancez une visite ou recherchez comment ajouter un compte, en changer ou ouvrir plusieurs instances.",
     "title": "Manuel d’utilisation",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Les réglages et identifiants sont stockés localement. Les services sont ajoutés ou activés sans remplacer les réglages existants.",
       "syncNote": "La synchronisation écrit les commandes, les arguments et les identifiants des variables d’environnement ou des en-têtes. Un redémarrage du client peut être nécessaire."
     }
+  },
+  "accountGuide": {
+    "title": "Premiers pas",
+    "auto": "Lancer la visite à la première utilisation de chaque plateforme",
+    "repeat": "Revoir",
+    "skip": "Ignorer",
+    "finish": "Terminer",
+    "addHint": "Le bouton plus ouvre la fenêtre d’ajout.",
+    "showAction": "Voir les actions",
+    "disabled": "Consultez l’aide du bouton et l’état du compte.",
+    "method": "Choisir la méthode",
+    "add": "Ajouter un compte",
+    "use": "Utiliser ce compte",
+    "later": "Plus tard",
+    "login": "Suivez les instructions de connexion, puis revenez ici.",
+    "hidden": "Compte introuvable. Vérifiez la recherche, les filtres et les groupes ou actualisez la liste.",
+    "action": "Cliquez sur le bouton en surbrillance et confirmez la cible et le mode de lancement. Le client peut redémarrer."
   }
 }

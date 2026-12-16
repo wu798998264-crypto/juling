@@ -96,6 +96,7 @@ import {
   usePagination,
 } from '../hooks/usePagination'
 import {
+  accountVerificationReason,
   accountMatchesTagFilters,
   accountMatchesTypeFilters,
   buildAccountTierCounts,
@@ -212,7 +213,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const getVerificationBadge = useCallback((account: Account) => {
     // 优先从 disabled_reason 读（新版），回退到验证历史（旧数据兼容）
-    const reason = account.disabled_reason || verificationStatusMap[account.id]
+    const reason = accountVerificationReason(account, verificationStatusMap)
     if (reason === 'tos_violation') {
       return { label: t('wakeup.errorUi.tosViolationTitle', 'TOS'), className: 'is-tos-violation' }
     }
@@ -1062,7 +1063,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       const isDisabled = account.disabled
       const isForbidden = Boolean(account.quota?.is_forbidden)
       const hasWarning = Boolean(refreshWarnings[account.email])
-      const verificationReason = account.disabled_reason || verificationStatusMap[account.id]
+      const verificationReason = accountVerificationReason(account, verificationStatusMap)
       const hasVerificationIssue =
         verificationReason === 'verification_required' || verificationReason === 'tos_violation'
       const needsReauth = isAccountNeedsReauth(account, verificationStatusMap)
@@ -2666,7 +2667,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       const disabledTitle = isDisabled
         ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
         : ''
-      const rawVerificationReason = account.disabled_reason || verificationStatusMap[account.id]
+      const rawVerificationReason = accountVerificationReason(account, verificationStatusMap)
       const verificationReason =
         rawVerificationReason === 'subscription_required' && hasValidModels
           ? undefined
@@ -2885,7 +2886,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
               </button>
               <button
                 className={`card-action-btn ${!isCurrent ? 'success' : ''}`}
-                onClick={() => handleSwitch(account.id)}
+                data-juling-account-action="" onClick={() => handleSwitch(account.id)}
                 disabled={!!switching}
                 title={
                   isCurrent
@@ -3313,7 +3314,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       const disabledTitle = account.disabled
         ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
         : ''
-      const rawVerificationReason = account.disabled_reason || verificationStatusMap[account.id]
+      const rawVerificationReason = accountVerificationReason(account, verificationStatusMap)
       const verificationReason =
         rawVerificationReason === 'subscription_required' && hasValidModels
           ? undefined
@@ -3527,7 +3528,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
               </button>
               <button
                 className={`action-btn ${!isCurrent ? 'success' : ''}`}
-                onClick={() => handleSwitch(account.id)}
+                data-juling-account-action="" onClick={() => handleSwitch(account.id)}
                 disabled={!!switching}
                 title={
                   isCurrent

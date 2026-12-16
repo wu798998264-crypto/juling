@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { CURRENT_ACCOUNT_CHANGED_EVENT, type AccountSyncEventPayload } from '../utils/accountSyncEvents';
 import type { FlowNoticeSettingKey } from '../utils/durableUiSettings';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
@@ -1006,7 +1007,7 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
               <div className="card-actions">
                 <button
                   className="card-action-btn success"
-                  onClick={() => handleInjectToVSCode?.(account.id)}
+                  data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                   disabled={injecting === account.id}
                   title={t('dashboard.switch', '切换')}
                 >
@@ -1167,7 +1168,7 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
               <div className="action-buttons">
                 <button
                   className="action-btn success"
-                  onClick={() => handleInjectToVSCode?.(account.id)}
+                  data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                   disabled={injecting === account.id}
                   title={t('dashboard.switch', '切换')}
                 >
@@ -1483,6 +1484,7 @@ export function TraeAccountsPage({ platformId = 'trae' }: TraeAccountsPageProps)
               >
                 <Plus size={14} />
               </button>
+              <AccountGuide platform={platformId} open={Boolean(showAddModal)} />
               {isCnPlatform && (
                 <button
                   className="btn btn-secondary icon-only"

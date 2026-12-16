@@ -1121,7 +1121,9 @@
         "noCatalog": "尚未取得模型，請取得清單或手動新增。",
         "modalDescription": "設定第三方 API 帳號與模型前綴。沒有前綴的模型會繼續使用目前的訂閱。"
       },
-      "copyTimeout": "複製逾時時間"
+      "copyTimeout": "複製逾時時間",
+      "wslCommand": "WSL 獨立啟動指令",
+      "wslCommandHint": "在 WSL 終端機執行，首次使用需單獨登入。此執行個體的 Codex CLI 使用獨立目錄，不會變更桌面版的 WSL 連線。"
     },
     "quota": {
       "unbound": "未綁定帳號",
@@ -1760,7 +1762,7 @@
         "usageDesc": "顯示定期備份與平台行為快照的本機佔用空間。",
         "usageEmpty": "找不到本機備份檔案。",
         "cleanupBehavior": "清理舊行為備份",
-        "behaviorCleanupConfirm": "確定要清理舊行為備份嗎？每個平台與實例只保留最新一份，定期 JSON/ZIP 不會刪除。",
+        "behaviorCleanupConfirm": "確定要清理舊行為備份嗎？每個平台與實例只保留最新一份，定期 JSON/ZIP 不會刪除。此操作會清理舊版與手動修復備份，新版 Codex 自動快速修復備份另行管理。",
         "sources": {
           "scheduled": "定期 JSON/ZIP",
           "behavior": "行為快照",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "其他"
+          "other": "其他",
+          "codexRepair": "Codex 工作階段修復"
         },
         "migrationConfirmTitle": "更換備份資料夾",
         "migrationConfirmDesc": "已掃描現有備份。你可以搬移並釋放舊資料夾空間，或只變更後續備份位置。",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "平台帳號",
         "platformDownloadAction": "下載平台 JSON",
         "downloadJsonAction": "JSON 檔",
-        "downloadZipAction": "ZIP 檔"
+        "downloadZipAction": "ZIP 檔",
+        "repairUsage": "每個執行個體保留最近 3 份自動快速修復備份，不受排程備份天數影響。可清理 {{size}}。",
+        "cleanupRepair": "清理舊自動修復備份",
+        "repairConfirm": "清理約 {{size}} 的舊自動修復備份？每個執行個體保留最近 3 份，手動備份及來源不明的備份不變。"
       },
       "exportTitle": "資料匯出",
       "exportDesc": "可依需求匯出帳號資料、設定資料，或一次匯出完整遷移包。",
@@ -6401,7 +6407,9 @@
         "missing": "代理核心尚未就緒。既有代理設定已保留，請安裝或修復核心後再使用。",
         "assignHint": "核心已就緒，可點擊代理清單中的「指派」選擇帳號；連線狀態仍需另外檢測。",
         "manage": "核心詳情",
-        "collapse": "收合詳情"
+        "collapse": "收合詳情",
+        "readyHint": "代理核心已就緒。請另行測試代理連線。",
+        "addReadyHint": "新增代理節點或匯入訂閱後，即可將代理指派給帳號。"
       },
       "runtime_entry_failed": "入口失敗",
       "measureCurrentLatency": "檢測延遲",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "官方預檢未通過；本次未向官方傳送請求。",
         "officialSkipped": "本次略過官方；下方為通道暫停的原始原因。",
         "localPreflight": "本機預檢未通過（未傳送請求）"
-      }
+      },
+      "clientOutcome": "用戶端最終回應",
+      "localOutcome": "用戶端最終回應（本機拒絕）"
     },
     "experimentalModels": {
       "defaultReasoning": "預設檔位",
@@ -7573,7 +7583,7 @@
         "4": "初始化"
       },
       "outcomes": {
-        "0": "工作號/個人號環境隔離。",
+        "0": "為不同專案選擇工作目錄與帳號。",
         "1": "多帳號並行運行，減少反覆登入切換。",
         "2": "新配置先在測試實例驗證，再回主實例。"
       },
@@ -7582,7 +7592,7 @@
         "1": "若選「空白實例」，先啟動一次初始化，再綁定帳號。",
         "2": "綁定帳號後，透過「啟動/定位視窗/停止」管理生命週期。"
       },
-      "summary": "用於帳號隔離和並行運行。每個實例有獨立目錄、獨立狀態，可避免互相污染。",
+      "summary": "可同時執行多個用戶端。登入狀態是否獨立取決於用戶端與版本，綁定前請查看平台說明。",
       "title": "應用多開（重點）"
     },
     "navTitle": "功能使用手冊",
@@ -7666,7 +7676,7 @@
       "summary": "集中管理語言、主題、自動刷新、告警閾值、應用路徑與網路服務配置。",
       "title": "設定與系統能力"
     },
-    "subtitle": "按任務場景組織的內建說明：先知道「為什麼用」，再按步驟「馬上可用」。",
+    "subtitle": "選擇平台開始導覽，或搜尋新增、切換與多開等操作。",
     "title": "功能使用手冊",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "設定和憑證儲存在本機庫。勾選平台只會新增或啟用，不會取代現有設定。",
       "syncNote": "同步會寫入指令、參數、環境變數或請求標頭中的憑證。用戶端可能需要重新啟動。"
     }
+  },
+  "accountGuide": {
+    "title": "新手導覽",
+    "auto": "首次使用各平台時自動導覽",
+    "repeat": "重看",
+    "skip": "略過",
+    "finish": "結束導覽",
+    "addHint": "點選加號開啟新增帳號視窗。",
+    "showAction": "查看操作位置",
+    "disabled": "請查看按鈕提示與帳號狀態，確認是否支援此操作。",
+    "method": "選擇新增方式",
+    "add": "新增帳號",
+    "use": "使用這個帳號",
+    "later": "稍後再說",
+    "login": "依視窗提示登入，授權後回到這裡。",
+    "hidden": "目前檢視找不到此帳號。請檢查搜尋、篩選與群組，或重新整理清單。",
+    "action": "點選醒目按鈕，確認目標與啟動方式。若選擇啟動，應用程式可能會重新啟動。"
   }
 }

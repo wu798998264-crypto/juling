@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { useDurableUiBooleanSetting } from '../hooks/useDurableUiSetting';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
 import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1475,7 +1476,7 @@ export function QoderAccountsPage() {
               <div className="card-actions">
                 <button
                   className="card-action-btn success"
-                  onClick={() => void handleSwitch(account.id)}
+                  data-juling-account-action="" onClick={() => void handleSwitch(account.id)}
                   title={t('dashboard.switch', '切换')}
                   disabled={isInjecting || deleting}
                 >
@@ -1632,7 +1633,7 @@ export function QoderAccountsPage() {
               <div className="action-buttons">
                 <button
                   className="action-btn success"
-                  onClick={() => void handleSwitch(account.id)}
+                  data-juling-account-action="" onClick={() => void handleSwitch(account.id)}
                   title={t('dashboard.switch', '切换')}
                   disabled={isInjecting || deleting}
                 >
@@ -1971,6 +1972,7 @@ export function QoderAccountsPage() {
               >
                 <Plus size={14} />
               </button>
+              <AccountGuide platform="qoder" open={Boolean(showAddModal)} />
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => void handleRefreshAll()}

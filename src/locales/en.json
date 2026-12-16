@@ -1367,7 +1367,9 @@
       "appSpeedDesc": "Writes the selected speed before starting official Codex",
       "autoSyncThreads": "Auto-sync sessions",
       "autoSyncThreadsDesc": "Off keeps instance histories separate. When enabled, stopping an instance syncs missing sessions and matching additions only once all Codex instances have stopped. Existing content is preserved. Sync may copy large session files.",
-      "copyTimeout": "Copy timeout"
+      "copyTimeout": "Copy timeout",
+      "wslCommand": "Isolated WSL command",
+      "wslCommandHint": "Run in a WSL terminal and sign in separately the first time. Codex CLI uses a separate directory for this instance. Desktop WSL connections are unchanged."
     },
     "quota": {
       "unbound": "No bound account",
@@ -1945,7 +1947,7 @@
         "usageDesc": "Shows local usage for scheduled backups and platform behavior snapshots.",
         "usageEmpty": "No local backup files found.",
         "cleanupBehavior": "Clean Behavior Backups",
-        "behaviorCleanupConfirm": "Clean old behavior backups? Only the newest backup per platform and instance will be kept. Scheduled JSON/ZIP files will not be deleted.",
+        "behaviorCleanupConfirm": "Clean old behavior backups? Only the newest backup per platform and instance will be kept. Scheduled JSON/ZIP files will not be deleted. This includes legacy and manual repair backups. New Codex automatic quick repair backups are managed separately.",
         "sources": {
           "scheduled": "Scheduled JSON/ZIP",
           "behavior": "Behavior snapshots",
@@ -1954,7 +1956,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Other"
+          "other": "Other",
+          "codexRepair": "Codex session repair"
         },
         "openFolder": "Open Folder",
         "listTitle": "Backup List",
@@ -2004,7 +2007,10 @@
         },
         "errors": {
           "invalidRetention": "Retention must be between 1 and 365 days"
-        }
+        },
+        "repairUsage": "Each instance keeps its 3 latest automatic quick repair backups regardless of scheduled retention days. Reclaimable space is {{size}}.",
+        "cleanupRepair": "Clean old auto repairs",
+        "repairConfirm": "Remove about {{size}} of old automatic repair backups? The latest 3 per instance, manual backups and backups of unknown origin will be kept."
       },
       "exportTitle": "Data Export",
       "exportDesc": "Export account data, config data, or a full migration bundle as needed.",
@@ -6635,7 +6641,9 @@
         "missing": "The proxy engine is not ready. Your proxy settings are kept; install or repair the engine to use them.",
         "assignHint": "The engine is ready. Use Assign in the proxy list to choose accounts. Connectivity still needs a separate check.",
         "manage": "Engine details",
-        "collapse": "Hide details"
+        "collapse": "Hide details",
+        "readyHint": "The proxy engine is ready. Test proxy connectivity separately.",
+        "addReadyHint": "Add a proxy node or import a subscription, then assign a proxy to an account."
       },
       "runtime_entry_failed": "Entry failed",
       "measureCurrentLatency": "Check latency",
@@ -6883,7 +6891,9 @@
         "officialPreflight": "Official preflight failed; no request was sent to the official upstream.",
         "officialSkipped": "Official route skipped for this request; the original pause reason is shown below.",
         "localPreflight": "Local preflight failed (not sent)"
-      }
+      },
+      "clientOutcome": "Final response to client",
+      "localOutcome": "Final response to client (rejected locally)"
     },
     "experimentalModels": {
       "defaultReasoning": "Default effort",
@@ -7932,7 +7942,7 @@
         "4": "initialization"
       },
       "outcomes": {
-        "0": "Isolate work/personal account environments.",
+        "0": "Choose a working directory and account for each project.",
         "1": "Run multiple accounts in parallel to reduce repeated login switching.",
         "2": "Validate new config in a test instance first, then return to main instance."
       },
@@ -7941,7 +7951,7 @@
         "1": "If you choose \"Blank Instance\", start once for initialization, then bind account.",
         "2": "After binding account, manage lifecycle via \"Start / Locate Window / Stop\"."
       },
-      "summary": "Used for account isolation and parallel running. Each instance has independent directory and state to avoid cross-contamination.",
+      "summary": "Run multiple clients at once. Sign-in isolation varies by client and version. Check the platform notes before binding accounts.",
       "title": "Multi-Instance (Key)"
     },
     "navTitle": "User Manual",
@@ -8025,7 +8035,7 @@
       "summary": "Centralized management for language, theme, auto-refresh, alert threshold, app paths, and network service settings.",
       "title": "Settings & System Capabilities"
     },
-    "subtitle": "Built-in instructions organized by task scenarios: know \"why to use\" first, then follow steps to \"use immediately\".",
+    "subtitle": "Start a platform tour or search for tasks such as adding accounts, switching or running multiple instances.",
     "title": "User Manual",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Settings and credentials are stored locally. Selected platforms keep existing configurations and only add or enable services.",
       "syncNote": "Sync writes commands, arguments and any credentials in environment variables or headers. You may need to restart the client."
     }
+  },
+  "accountGuide": {
+    "title": "Getting started",
+    "auto": "Start tours automatically on new platforms",
+    "repeat": "Replay",
+    "skip": "Skip",
+    "finish": "Finish tour",
+    "addHint": "Click the plus button to open the account dialog.",
+    "showAction": "Show controls",
+    "disabled": "Check the button hint and account status to see why this action is unavailable.",
+    "method": "Choose a sign-in method",
+    "add": "Add an account",
+    "use": "Use this account",
+    "later": "Later",
+    "login": "Follow the sign-in prompts and return here after authorization.",
+    "hidden": "Account not visible. Check search, filters and groups or refresh the list.",
+    "action": "Click the highlighted button to confirm the target and launch options. Launching may restart the client."
   }
 }

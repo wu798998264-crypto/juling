@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { useDurableUiBooleanSetting, useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
@@ -2314,7 +2315,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         )}
         <button
           className={`${buttonClass} ${!isCurrent ? 'success' : ''}`}
-          onClick={() => void (isCliSubPlatform ? handleLaunchClaudeCli(account) : handleSwitch(account))}
+          data-juling-account-action="" onClick={() => void (isCliSubPlatform ? handleLaunchClaudeCli(account) : handleSwitch(account))}
           disabled={
             isCliSubPlatform
               ? Boolean(cliLaunchingAccountId) || isDesktopRuntime
@@ -2712,6 +2713,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
               <button className="btn btn-primary icon-only" onClick={openAddModal} title={t('common.shared.addAccount', '添加账号')}>
                 <Plus size={14} />
               </button>
+              <AccountGuide platform={activeSubPlatform === 'cli' ? 'claude_cli' : 'claude_manager'} open={Boolean(showAddModal)} />
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => void handleRefreshAll()}

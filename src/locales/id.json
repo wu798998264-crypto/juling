@@ -1180,7 +1180,9 @@
         "noCatalog": "Model belum diambil. Ambil daftar atau tambahkan model secara manual.",
         "modalDescription": "Atur akun API pihak ketiga dan awalan model. Model tanpa awalan tetap memakai langganan saat ini."
       },
-      "copyTimeout": "Batas waktu penyalinan"
+      "copyTimeout": "Batas waktu penyalinan",
+      "wslCommand": "Perintah WSL terpisah",
+      "wslCommandHint": "Jalankan di terminal WSL dan masuk secara terpisah saat pertama kali. Codex CLI memakai folder khusus untuk instans ini. Koneksi WSL aplikasi desktop tidak berubah."
     },
     "quota": {
       "unbound": "Tidak ada akun tertaut",
@@ -1807,7 +1809,7 @@
         "usageDesc": "Menampilkan penggunaan lokal cadangan terjadwal dan snapshot perilaku platform.",
         "usageEmpty": "Tidak ada berkas cadangan lokal.",
         "cleanupBehavior": "Bersihkan cadangan perilaku lama",
-        "behaviorCleanupConfirm": "Bersihkan cadangan perilaku lama? Hanya cadangan terbaru per platform dan instans yang dipertahankan. JSON/ZIP terjadwal tidak dihapus.",
+        "behaviorCleanupConfirm": "Bersihkan cadangan perilaku lama? Hanya cadangan terbaru per platform dan instans yang dipertahankan. JSON/ZIP terjadwal tidak dihapus. Termasuk cadangan perbaikan manual dan versi lama. Cadangan baru perbaikan cepat otomatis Codex dikelola terpisah.",
         "sources": {
           "scheduled": "JSON/ZIP terjadwal",
           "behavior": "Snapshot perilaku",
@@ -1816,7 +1818,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Lainnya"
+          "other": "Lainnya",
+          "codexRepair": "Perbaikan sesi Codex"
         },
         "migrationConfirmTitle": "Ubah folder cadangan",
         "migrationConfirmDesc": "Cadangan lama telah dipindai. Migrasikan untuk mengosongkan folder lama, atau hanya ubah lokasi cadangan berikutnya.",
@@ -1896,7 +1899,10 @@
         "platformsTitle": "Akun platform",
         "platformDownloadAction": "Unduh JSON platform",
         "downloadJsonAction": "Berkas JSON",
-        "downloadZipAction": "Arsip ZIP"
+        "downloadZipAction": "Arsip ZIP",
+        "repairUsage": "Setiap instans menyimpan 3 cadangan perbaikan cepat otomatis terbaru terlepas dari masa simpan terjadwal. {{size}} dapat dikosongkan.",
+        "cleanupRepair": "Bersihkan perbaikan lama",
+        "repairConfirm": "Kosongkan sekitar {{size}}? Tiga cadangan perbaikan otomatis terbaru per instans serta cadangan manual dan yang tidak diketahui asalnya tetap disimpan."
       },
       "exportTitle": "Ekspor data",
       "exportDesc": "Ekspor data akun, data konfigurasi, atau paket migrasi penuh sesuai kebutuhan.",
@@ -6448,7 +6454,9 @@
         "missing": "Mesin proksi belum siap. Pengaturan proksi Anda tetap tersimpan; pasang atau perbaiki mesin untuk menggunakannya.",
         "assignHint": "Mesin siap. Gunakan “Tetapkan” pada daftar proksi untuk memilih akun. Koneksi tetap perlu diperiksa secara terpisah.",
         "manage": "Rincian mesin",
-        "collapse": "Sembunyikan rincian"
+        "collapse": "Sembunyikan rincian",
+        "readyHint": "Mesin proksi siap. Uji koneksi proksi secara terpisah.",
+        "addReadyHint": "Tambahkan simpul proksi atau impor langganan, lalu tetapkan proksi ke akun."
       },
       "runtime_entry_failed": "Pintu masuk gagal",
       "measureCurrentLatency": "Uji latensi",
@@ -6696,7 +6704,9 @@
         "officialPreflight": "Pemeriksaan awal resmi gagal; tidak ada permintaan yang dikirim ke layanan resmi.",
         "officialSkipped": "Jalur resmi dilewati untuk permintaan ini; alasan awal penjedaan ditampilkan di bawah.",
         "localPreflight": "Pemeriksaan lokal gagal (tidak dikirim)"
-      }
+      },
+      "clientOutcome": "Respons akhir ke klien",
+      "localOutcome": "Respons akhir ke klien (ditolak secara lokal)"
     },
     "experimentalModels": {
       "defaultReasoning": "Tingkat bawaan",
@@ -7745,7 +7755,7 @@
         "4": "initialization​"
       },
       "outcomes": {
-        "0": "Isolasi lingkungan akun kerja/pribadi.",
+        "0": "Pilih folder kerja dan akun untuk tiap proyek.",
         "1": "Jalankan beberapa akun secara paralel untuk mengurangi penggantian login berulang.",
         "2": "Validasi konfigurasi baru di instansi tes terlebih dahulu, lalu kembali ke instansi utama."
       },
@@ -7754,7 +7764,7 @@
         "1": "Jika Anda memilih \"Instansi Kosong\", mulai sekali untuk inisialisasi, lalu ikat akun.",
         "2": "Setelah mengikat akun, kelola siklus hidup melalui \"Mulai / Temukan Jendela / Hentikan\"."
       },
-      "summary": "Digunakan untuk isolasi akun dan menjalankan paralel. Setiap instansi memiliki direktori dan status independen untuk menghindari kontaminasi silang.",
+      "summary": "Jalankan beberapa aplikasi sekaligus. Pemisahan sesi bergantung pada aplikasi dan versi. Baca petunjuk sebelum menautkan.",
       "title": "Multi-Instansi (Kunci)"
     },
     "navTitle": "Panduan Pengguna",
@@ -7838,7 +7848,7 @@
       "summary": "Manajemen terpusat untuk bahasa, tema, penyegaran otomatis, ambang peringatan, jalur aplikasi, dan pengaturan layanan jaringan.",
       "title": "Settings & System Capabilities​"
     },
-    "subtitle": "Built-in instructions organized by task scenarios: know \"why to use\" first, then follow steps to \"use immediately\".​",
+    "subtitle": "Mulai panduan atau cari cara menambah akun, beralih atau menjalankan beberapa instans.",
     "title": "User Manual​",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Pengaturan dan kredensial disimpan secara lokal. Layanan ditambahkan atau diaktifkan tanpa mengganti konfigurasi yang ada.",
       "syncNote": "Sinkronisasi menulis perintah, argumen, dan kredensial dalam variabel lingkungan atau header. Klien mungkin perlu dimulai ulang."
     }
+  },
+  "accountGuide": {
+    "title": "Panduan awal",
+    "auto": "Tampilkan panduan saat pertama memakai tiap platform",
+    "repeat": "Ulangi",
+    "skip": "Lewati",
+    "finish": "Akhiri panduan",
+    "addHint": "Klik tanda tambah untuk membuka jendela penambahan akun.",
+    "showAction": "Lihat tombol",
+    "disabled": "Periksa petunjuk tombol dan status akun.",
+    "method": "Pilih cara masuk",
+    "add": "Tambah akun",
+    "use": "Gunakan akun ini",
+    "later": "Nanti",
+    "login": "Ikuti petunjuk masuk dan kembali setelah otorisasi.",
+    "hidden": "Akun tidak terlihat. Periksa pencarian, filter dan grup atau muat ulang daftar.",
+    "action": "Klik tombol yang disorot dan konfirmasi tujuan serta opsi mulai. Aplikasi bisa dimulai ulang."
   }
 }

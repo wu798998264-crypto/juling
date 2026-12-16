@@ -83,6 +83,7 @@ fn native_diagnostic_detail(
                 latency_ms: item.latency_ms,
                 status: item.status,
                 success: item.success,
+                client_outcome: item.client_outcome,
                 error_category: item.error_category,
                 error_message: item.error_message,
                 failure_phase: item.failure_phase,
@@ -835,4 +836,35 @@ mod native_diagnostic_tests {
     }
 
     include!("codex_local_access_native_quota_summary_tests.rs");
+}
+
+#[cfg(test)]
+#[test]
+fn client_outcome_roundtrips_without_payload_capture() {
+    use crate::modules::codex_native_api::diagnostics::{ClientOutcome, DiagnosticAttempt};
+    let mut context = NativeDiagnosticContext::default();
+    context.request_id = "fixture-client-outcome".into();
+    context.started_at_ms = now_ms();
+    context.attempts.push(DiagnosticAttempt {
+        sequence: 1,
+        transport: "http".into(),
+        status: Some(504),
+        client_outcome: Some(ClientOutcome {
+            status: 429,
+            code: "usage_limit_reached".into(),
+            local_rejection: true,
+        }),
+        ..Default::default()
+    });
+    let detail = native_diagnostic_detail(context, false);
+    let id = detail.request_id.clone();
+    let db = Connection::open_in_memory().unwrap();
+    insert_request_diagnostic(&db, detail).unwrap();
+    let saved = read_request_diagnostic(&db, &id).unwrap().unwrap();
+    assert!(saved.payloads.is_empty());
+    assert_eq!(saved.attempts[0].status, Some(504));
+    let final_error = saved.attempts[0].client_outcome.as_ref().unwrap();
+    assert_eq!(final_error.status, 429);
+    assert!(final_error.local_rejection);
+    assert_eq!(final_error.code, "usage_limit_reached");
 }

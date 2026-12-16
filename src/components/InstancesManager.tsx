@@ -1,3 +1,4 @@
+import { CodexWslCommand } from "./codex/CodexWslCommand";
 import { isLaunchPathApp, readInvalidWorkbuddyPath, readMissingLaunchPathApp } from '../utils/appLaunchPath';
 import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
@@ -3629,6 +3630,10 @@ export function InstancesManager<TAccount extends AccountLike>({
                   )}
                 </p>
               </div>
+
+              {isCodexApp && editing && !editing.isDefault && (
+                <CodexWslCommand key={editing.id} instanceId={editing.id} />
+              )}
 
               {isCodexApp && editing && (
                 <div className="form-group instance-codex-quick-config">

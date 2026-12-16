@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
 import { useState, useMemo, useCallback, Fragment } from 'react';
 import {
@@ -530,7 +531,7 @@ export function GitHubCopilotAccountsPage() {
             <div className="card-actions">
               <button
                 className="card-action-btn success"
-                onClick={() => handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={t('githubCopilot.injectToVSCode', 'Switch to VS Code')}
               >
@@ -696,7 +697,7 @@ export function GitHubCopilotAccountsPage() {
             <div className="action-buttons">
               <button
                 className="action-btn success"
-                onClick={() => handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={t('githubCopilot.injectToVSCode', 'Switch to VS Code')}
               >
@@ -947,6 +948,7 @@ export function GitHubCopilotAccountsPage() {
           >
             <Plus size={14} />
           </button>
+          <AccountGuide platform="github-copilot" open={Boolean(showAddModal)} />
           <button
             className="btn btn-secondary icon-only"
             onClick={handleRefreshAll}

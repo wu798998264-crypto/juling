@@ -1121,7 +1121,9 @@
         "noCatalog": "Nenhum modelo foi buscado ainda. Busque a lista ou adicione modelos manualmente.",
         "modalDescription": "Configure as contas de API de terceiros e os prefixos. Modelos sem prefixo continuam usando a assinatura atual."
       },
-      "copyTimeout": "Tempo limite da cópia"
+      "copyTimeout": "Tempo limite da cópia",
+      "wslCommand": "Comando isolado do WSL",
+      "wslCommandHint": "Execute no terminal WSL e entre separadamente na primeira vez. O Codex CLI usa uma pasta própria para esta instância. A conexão WSL do aplicativo permanece igual."
     },
     "quota": {
       "unbound": "Conta não vinculada",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Mostra o uso local dos backups agendados e snapshots das plataformas.",
         "usageEmpty": "Nenhum backup local encontrado.",
         "cleanupBehavior": "Limpar backups de comportamento",
-        "behaviorCleanupConfirm": "Limpar backups antigos de comportamento? Será mantido o mais recente por plataforma e instância. JSON/ZIP agendados não serão excluídos.",
+        "behaviorCleanupConfirm": "Limpar backups antigos de comportamento? Será mantido o mais recente por plataforma e instância. JSON/ZIP agendados não serão excluídos. Inclui backups de reparos manuais e de versões anteriores. Os novos backups de reparo rápido automático do Codex são gerenciados separadamente.",
         "sources": {
           "scheduled": "JSON/ZIP agendados",
           "behavior": "Snapshots de comportamento",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Outros"
+          "other": "Outros",
+          "codexRepair": "Reparo de sessões do Codex"
         },
         "migrationConfirmTitle": "Alterar pasta de backup",
         "migrationConfirmDesc": "Os backups existentes foram verificados. Migre-os para liberar a pasta antiga ou altere apenas o local dos próximos backups.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Contas da plataforma",
         "platformDownloadAction": "Baixar JSON da plataforma",
         "downloadJsonAction": "Arquivo JSON",
-        "downloadZipAction": "Arquivo ZIP"
+        "downloadZipAction": "Arquivo ZIP",
+        "repairUsage": "Cada instância mantém os 3 últimos backups de reparo rápido automático, independentemente do prazo agendado. É possível liberar {{size}}.",
+        "cleanupRepair": "Limpar reparos antigos",
+        "repairConfirm": "Liberar cerca de {{size}}? Serão mantidos os 3 últimos backups de reparo automático por instância e os manuais ou de origem desconhecida."
       },
       "exportTitle": "Exportação de dados",
       "exportDesc": "Exporte dados de contas, dados de configuração ou um pacote completo de migração conforme necessário.",
@@ -6401,7 +6407,9 @@
         "missing": "O mecanismo proxy não está pronto. Suas configurações de proxy foram mantidas; instale ou repare o mecanismo para usá-las.",
         "assignHint": "O mecanismo está pronto. Use “Atribuir” na lista de proxies para escolher as contas. A conexão precisa de uma verificação separada.",
         "manage": "Detalhes do mecanismo",
-        "collapse": "Ocultar detalhes"
+        "collapse": "Ocultar detalhes",
+        "readyHint": "O mecanismo de proxy está pronto. Teste a conexão do proxy separadamente.",
+        "addReadyHint": "Adicione um nó de proxy ou importe uma assinatura e atribua um proxy a uma conta."
       },
       "runtime_entry_failed": "Falha na entrada",
       "measureCurrentLatency": "Medir latência",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "A verificação prévia oficial falhou; nenhuma requisição foi enviada ao serviço oficial.",
         "officialSkipped": "A rota oficial foi ignorada nesta requisição; o motivo original da pausa aparece abaixo.",
         "localPreflight": "Verificação local falhou (não enviado)"
-      }
+      },
+      "clientOutcome": "Resposta final ao cliente",
+      "localOutcome": "Resposta final ao cliente (recusa local)"
     },
     "experimentalModels": {
       "defaultReasoning": "Nível padrão",
@@ -7573,7 +7583,7 @@
         "4": "configurações"
       },
       "outcomes": {
-        "0": "Entenda o que Múltiplas instâncias (principal) ajuda a resolver.",
+        "0": "Escolha uma pasta de trabalho e uma conta por projeto.",
         "1": "Use o fluxo recomendado em Múltiplas instâncias (principal) para reduzir erros.",
         "2": "Valide uma execução bem-sucedida em Múltiplas instâncias (principal) antes de escalar."
       },
@@ -7582,7 +7592,7 @@
         "1": "Conclua configuração básica e vínculos necessários em Múltiplas instâncias (principal).",
         "2": "Execute uma operação manual em Múltiplas instâncias (principal) para verificar o resultado."
       },
-      "summary": "Esta seção explica como usar Múltiplas instâncias (principal) no fluxo diário.",
+      "summary": "Execute vários clientes ao mesmo tempo. O isolamento de login depende do cliente e da versão. Leia os avisos antes de vincular.",
       "title": "Múltiplas instâncias (principal)"
     },
     "navTitle": "Manual de uso",
@@ -7666,7 +7676,7 @@
       "summary": "Esta seção explica como usar Configurações e capacidades do sistema no fluxo diário.",
       "title": "Configurações e capacidades do sistema"
     },
-    "subtitle": "Guia por cenários de trabalho. Entenda o objetivo primeiro e siga o fluxo recomendado.",
+    "subtitle": "Inicie um guia ou pesquise como adicionar contas, trocar ou executar várias instâncias.",
     "title": "Manual de uso",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Configurações e credenciais ficam na biblioteca local. Nas plataformas selecionadas, os serviços são adicionados ou ativados sem substituir as configurações existentes.",
       "syncNote": "A sincronização grava comandos, argumentos e credenciais em variáveis de ambiente ou cabeçalhos. Talvez seja preciso reiniciar o cliente."
     }
+  },
+  "accountGuide": {
+    "title": "Primeiros passos",
+    "auto": "Mostrar o guia no primeiro uso de cada plataforma",
+    "repeat": "Rever",
+    "skip": "Pular",
+    "finish": "Concluir guia",
+    "addHint": "Clique em mais para abrir a janela de adição.",
+    "showAction": "Ver ações",
+    "disabled": "Confira a dica do botão e o estado da conta.",
+    "method": "Escolha como entrar",
+    "add": "Adicionar conta",
+    "use": "Usar esta conta",
+    "later": "Depois",
+    "login": "Siga as instruções de login e volte após autorizar.",
+    "hidden": "Conta fora da lista. Verifique a busca, os filtros e grupos ou atualize a lista.",
+    "action": "Clique no botão destacado e confirme o destino e a forma de iniciar. O cliente pode reiniciar."
   }
 }

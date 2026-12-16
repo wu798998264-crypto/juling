@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { requestCodexOfficialAuthorizationManagement } from "../utils/codexAccountServiceNavigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { CodexResetHistory } from '../components/codex/CodexResetHistory';
@@ -601,6 +602,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               >
                 <Plus size={14} />
               </button>
+              <AccountGuide platform="codex" open={Boolean(props.showAddModal)} />
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => { void planOverview.reload(); handleRefreshAll(); }}

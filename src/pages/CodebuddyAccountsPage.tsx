@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
 import { useMemo, useCallback, Fragment, useState } from 'react';
 import {
@@ -539,7 +540,7 @@ export function CodebuddyAccountsPage() {
               refreshAt={getCodebuddyOfficialQuotaModel(account).updatedAt}
             />
             <div className="card-actions">
-              <button className="card-action-btn success" onClick={() => handleInjectToVSCode?.(account.id)} disabled={!!injecting}
+              <button className="card-action-btn success" data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)} disabled={!!injecting}
                 title={t('common.shared.switchAccount', '切换账号')}>
                 {injecting === account.id ? <RefreshCw size={14} className="loading-spinner" /> : <Play size={14} />}
               </button>
@@ -591,7 +592,7 @@ export function CodebuddyAccountsPage() {
           </td>
           <td className="sticky-action-cell table-action-cell">
             <div className="action-buttons">
-              <button className="action-btn success" onClick={() => handleInjectToVSCode?.(account.id)} disabled={!!injecting} title={t('common.shared.switchAccount', '切换账号')}>
+              <button className="action-btn success" data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)} disabled={!!injecting} title={t('common.shared.switchAccount', '切换账号')}>
                 {injecting === account.id ? <RefreshCw size={14} className="loading-spinner" /> : <Play size={14} />}
               </button>
               <button type="button" className="action-btn" title={t('codebuddyCli.launch')} aria-label={t('codebuddyCli.launch')}
@@ -717,6 +718,7 @@ export function CodebuddyAccountsPage() {
         </div>
         <div className="toolbar-right">
           <button className="btn btn-primary icon-only" onClick={() => openAddModal('oauth')} title={t('common.shared.addAccount', '添加账号')}><Plus size={14} /></button>
+          <AccountGuide platform="codebuddy" open={Boolean(showAddModal)} />
           <button className="btn btn-secondary icon-only" onClick={handleRefreshAll} disabled={refreshingAll || accounts.length === 0} title={t('common.shared.refreshAll', '刷新全部')}>
             <RefreshCw size={14} className={refreshingAll ? 'loading-spinner' : ''} />
           </button>

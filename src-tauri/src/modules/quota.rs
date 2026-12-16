@@ -507,7 +507,7 @@ pub struct QuotaFetchError {
 }
 
 pub(crate) fn is_explicit_quota_denial(reason: Option<&str>, validation_url: Option<&str>) -> bool {
-    matches!(reason, Some("VALIDATION_REQUIRED" | "SUBSCRIPTION_REQUIRED"))
+    matches!(reason, Some("VALIDATION_REQUIRED" | "SUBSCRIPTION_REQUIRED" | "TOS_VIOLATION"))
         || validation_url.is_some_and(|url| !url.trim().is_empty())
 }
 
@@ -606,7 +606,11 @@ pub fn parse_google_api_error_with_email(
         }
     }
 
-    if reason.is_none() {
+    if status == 403 && (message.to_ascii_lowercase().contains(
+        "this service has been disabled in this account for violation of terms of service"
+    ) || matches!(reason.as_deref(), Some("TOS_VIOLATION" | "TERMS_OF_SERVICE"))) {
+        reason = Some("TOS_VIOLATION".into());
+    } else if reason.is_none() {
         if message.contains("Verify your account") {
             reason = Some("VALIDATION_REQUIRED".to_string());
         } else if message.contains("Subscription required") {
@@ -1780,7 +1784,7 @@ async fn fetch_quota_with_project_metadata(
                                     parsed.validation_url.as_deref(),
                                 )
                             } else {
-                                parsed.reason.as_deref() == Some("VALIDATION_REQUIRED")
+                                matches!(parsed.reason.as_deref(), Some("VALIDATION_REQUIRED" | "TOS_VIOLATION"))
                                     || parsed.validation_url.is_some()
                                     || parsed.message.contains("Verify your account")
                             };
@@ -1818,6 +1822,9 @@ async fn fetch_quota_with_project_metadata(
                     resolved_project_id.clone(),
                 );
 
+                if quota_summary_error.as_ref().and_then(|err| err.reason.as_deref()) == Some("TOS_VIOLATION") {
+                    quota_data.is_forbidden = true;
+                }
                 if models_error.is_some() {
                     quota_data.is_forbidden = quota_summary_error.is_some();
                     if quota_data.models.is_empty() {

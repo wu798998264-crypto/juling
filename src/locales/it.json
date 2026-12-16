@@ -1121,7 +1121,9 @@
         "noCatalog": "Nessun modello recuperato. Recupera l’elenco o aggiungi i modelli a mano.",
         "modalDescription": "Configura gli account API di terze parti e i prefissi. I modelli senza prefisso continuano a usare l’abbonamento attuale."
       },
-      "copyTimeout": "Tempo massimo per la copia"
+      "copyTimeout": "Tempo massimo per la copia",
+      "wslCommand": "Comando WSL isolato",
+      "wslCommandHint": "Esegui nel terminale WSL e accedi separatamente la prima volta. Codex CLI usa una cartella dedicata per questa istanza. La connessione WSL del desktop non cambia."
     },
     "quota": {
       "unbound": "Account non collegato",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Mostra lo spazio locale dei backup pianificati e degli snapshot delle piattaforme.",
         "usageEmpty": "Nessun backup locale trovato.",
         "cleanupBehavior": "Pulisci backup comportamento",
-        "behaviorCleanupConfirm": "Pulire i vecchi backup del comportamento? Verrà conservato il più recente per piattaforma e istanza. I JSON/ZIP pianificati non saranno eliminati.",
+        "behaviorCleanupConfirm": "Pulire i vecchi backup del comportamento? Verrà conservato il più recente per piattaforma e istanza. I JSON/ZIP pianificati non saranno eliminati. Sono inclusi i backup delle riparazioni manuali e delle versioni precedenti. I nuovi backup di riparazione rapida automatica di Codex sono gestiti separatamente.",
         "sources": {
           "scheduled": "JSON/ZIP pianificati",
           "behavior": "Snapshot comportamento",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Altri"
+          "other": "Altri",
+          "codexRepair": "Riparazione sessioni Codex"
         },
         "migrationConfirmTitle": "Cambia cartella di backup",
         "migrationConfirmDesc": "I backup esistenti sono stati analizzati. Migrali per liberare la vecchia cartella oppure cambia solo la destinazione dei backup futuri.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Account piattaforma",
         "platformDownloadAction": "Scarica JSON piattaforma",
         "downloadJsonAction": "File JSON",
-        "downloadZipAction": "Archivio ZIP"
+        "downloadZipAction": "Archivio ZIP",
+        "repairUsage": "Ogni istanza conserva gli ultimi 3 backup di riparazione rapida automatica indipendentemente dai giorni pianificati. Spazio recuperabile di {{size}}.",
+        "cleanupRepair": "Pulisci vecchie riparazioni",
+        "repairConfirm": "Liberare circa {{size}}? Verranno mantenuti gli ultimi 3 backup di riparazione automatica per istanza e quelli manuali o di origine sconosciuta."
       },
       "exportTitle": "Esportazione dati",
       "exportDesc": "Esporta dati degli account, dati di configurazione o un pacchetto completo di migrazione secondo necessità.",
@@ -6401,7 +6407,9 @@
         "missing": "Il motore proxy non è pronto. Le impostazioni proxy sono conservate; installa o ripara il motore per usarle.",
         "assignHint": "Il motore è pronto. Usa «Assegna» nell’elenco proxy per scegliere gli account. La connessione va verificata separatamente.",
         "manage": "Dettagli del motore",
-        "collapse": "Nascondi dettagli"
+        "collapse": "Nascondi dettagli",
+        "readyHint": "Il motore proxy è pronto. Verifica separatamente la connessione al proxy.",
+        "addReadyHint": "Aggiungi un nodo proxy o importa un abbonamento, poi assegna un proxy a un account."
       },
       "runtime_entry_failed": "Ingresso fallito",
       "measureCurrentLatency": "Misura latenza",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "La verifica preliminare ufficiale non è riuscita; nessuna richiesta è stata inviata al servizio ufficiale.",
         "officialSkipped": "Per questa richiesta il percorso ufficiale è stato saltato; sotto è indicato il motivo originale della sospensione.",
         "localPreflight": "Verifica locale fallita (non inviato)"
-      }
+      },
+      "clientOutcome": "Risposta finale al client",
+      "localOutcome": "Risposta finale al client (rifiuto locale)"
     },
     "experimentalModels": {
       "defaultReasoning": "Livello predefinito",
@@ -7573,7 +7583,7 @@
         "4": "impostazioni"
       },
       "outcomes": {
-        "0": "Capisci cosa può fare Multi-istanza (chiave) per te.",
+        "0": "Scegli una cartella di lavoro e un account per ogni progetto.",
         "1": "Usa il flusso consigliato in Multi-istanza (chiave) per ridurre errori.",
         "2": "Conferma un’esecuzione riuscita in Multi-istanza (chiave) prima di scalare."
       },
@@ -7582,7 +7592,7 @@
         "1": "Completa setup base e collegamenti richiesti in Multi-istanza (chiave).",
         "2": "Esegui un’operazione manuale in Multi-istanza (chiave) per verificare il risultato."
       },
-      "summary": "Questa sezione spiega come usare Multi-istanza (chiave) nel flusso quotidiano.",
+      "summary": "Esegui più client insieme. L’isolamento degli accessi dipende da client e versione. Consulta le note prima di collegare gli account.",
       "title": "Multi-istanza (chiave)"
     },
     "navTitle": "Manuale utente",
@@ -7666,7 +7676,7 @@
       "summary": "Questa sezione spiega come usare Impostazioni e capacità di sistema nel flusso quotidiano.",
       "title": "Impostazioni e capacità di sistema"
     },
-    "subtitle": "Guida per scenari operativi. Prima capisci l’obiettivo, poi segui il flusso consigliato.",
+    "subtitle": "Avvia una guida o cerca come aggiungere account, cambiarli o usare più istanze.",
     "title": "Manuale utente",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Le impostazioni e le credenziali sono salvate in locale. I servizi vengono aggiunti o attivati preservando le configurazioni esistenti.",
       "syncNote": "La sincronizzazione scrive comandi, argomenti e credenziali delle variabili di ambiente o delle intestazioni. Potrebbe essere necessario riavviare il client."
     }
+  },
+  "accountGuide": {
+    "title": "Primi passi",
+    "auto": "Mostra la guida al primo uso di ogni piattaforma",
+    "repeat": "Rivedi",
+    "skip": "Salta",
+    "finish": "Termina guida",
+    "addHint": "Premi il più per aprire la finestra di aggiunta.",
+    "showAction": "Vedi comandi",
+    "disabled": "Verifica il suggerimento del pulsante e lo stato dell’account.",
+    "method": "Scegli come accedere",
+    "add": "Aggiungi account",
+    "use": "Usa questo account",
+    "later": "Più tardi",
+    "login": "Segui i passaggi di accesso e torna qui dopo l’autorizzazione.",
+    "hidden": "Account non visibile. Controlla ricerca, filtri e gruppi o aggiorna l’elenco.",
+    "action": "Premi il pulsante evidenziato e conferma destinazione e avvio. Il client potrebbe riavviarsi."
   }
 }

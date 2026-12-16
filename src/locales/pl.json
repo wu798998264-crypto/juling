@@ -1121,7 +1121,9 @@
         "noCatalog": "Nie pobrano modeli. Pobierz listę lub dodaj modele ręcznie.",
         "modalDescription": "Skonfiguruj konta API innych dostawców i prefiksy modeli. Modele bez prefiksu nadal korzystają z bieżącej subskrypcji."
       },
-      "copyTimeout": "Limit czasu kopiowania"
+      "copyTimeout": "Limit czasu kopiowania",
+      "wslCommand": "Oddzielne polecenie WSL",
+      "wslCommandHint": "Uruchom w terminalu WSL i za pierwszym razem zaloguj się osobno. Codex CLI używa osobnego katalogu dla tej instancji. Połączenie aplikacji z WSL nie zmieni się."
     },
     "quota": {
       "unbound": "Konto niepowiązane",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Pokazuje lokalne użycie kopii zaplanowanych i migawek platform.",
         "usageEmpty": "Nie znaleziono lokalnych kopii.",
         "cleanupBehavior": "Wyczyść stare kopie zachowania",
-        "behaviorCleanupConfirm": "Wyczyścić stare kopie zachowania? Zostanie najnowsza kopia dla każdej platformy i instancji. Zaplanowane JSON/ZIP nie zostaną usunięte.",
+        "behaviorCleanupConfirm": "Wyczyścić stare kopie zachowania? Zostanie najnowsza kopia dla każdej platformy i instancji. Zaplanowane JSON/ZIP nie zostaną usunięte. Dotyczy to też kopii napraw ręcznych i ze starszych wersji. Nowe kopie automatycznej szybkiej naprawy Codex są zarządzane osobno.",
         "sources": {
           "scheduled": "Zaplanowane JSON/ZIP",
           "behavior": "Migawki zachowania",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Inne"
+          "other": "Inne",
+          "codexRepair": "Naprawa sesji Codex"
         },
         "migrationConfirmTitle": "Zmień folder kopii",
         "migrationConfirmDesc": "Istniejące kopie zostały przeskanowane. Przenieś je i zwolnij stary folder albo zmień tylko lokalizację przyszłych kopii.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Konta platformy",
         "platformDownloadAction": "Pobierz JSON platformy",
         "downloadJsonAction": "Plik JSON",
-        "downloadZipAction": "Archiwum ZIP"
+        "downloadZipAction": "Archiwum ZIP",
+        "repairUsage": "Każda instancja zachowuje 3 ostatnie kopie szybkiej automatycznej naprawy niezależnie od okresu przechowywania według harmonogramu. Można zwolnić {{size}}.",
+        "cleanupRepair": "Wyczyść stare naprawy",
+        "repairConfirm": "Zwolnić około {{size}}? Pozostaną 3 ostatnie kopie automatycznej naprawy każdej instancji, kopie ręczne i te o nieznanym pochodzeniu."
       },
       "exportTitle": "Eksport danych",
       "exportDesc": "Eksportuj dane kont, dane konfiguracji lub pełny pakiet migracyjny w zależności od potrzeb.",
@@ -6401,7 +6407,9 @@
         "missing": "Silnik proxy nie jest gotowy. Ustawienia proxy zostały zachowane. Zainstaluj lub napraw silnik, aby z nich korzystać.",
         "assignHint": "Silnik jest gotowy. Wybierz „Przypisz” na liście proxy, aby wskazać konta. Połączenie trzeba sprawdzić osobno.",
         "manage": "Szczegóły silnika",
-        "collapse": "Ukryj szczegóły"
+        "collapse": "Ukryj szczegóły",
+        "readyHint": "Silnik proxy jest gotowy. Sprawdź połączenie z proxy osobno.",
+        "addReadyHint": "Dodaj węzeł proxy lub zaimportuj subskrypcję, a następnie przypisz proxy do konta."
       },
       "runtime_entry_failed": "Błąd wejścia",
       "measureCurrentLatency": "Zmierz opóźnienie",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "Oficjalna kontrola wstępna nie powiodła się; nie wysłano żądania do oficjalnej usługi.",
         "officialSkipped": "W tym żądaniu pominięto oficjalną trasę; poniżej podano pierwotną przyczynę wstrzymania.",
         "localPreflight": "Kontrola lokalna nieudana (nie wysłano)"
-      }
+      },
+      "clientOutcome": "Końcowa odpowiedź dla klienta",
+      "localOutcome": "Końcowa odpowiedź dla klienta (odrzucono lokalnie)"
     },
     "experimentalModels": {
       "defaultReasoning": "Domyślny poziom",
@@ -7573,7 +7583,7 @@
         "4": "ustawienia"
       },
       "outcomes": {
-        "0": "Zrozum, co daje Wiele instancji (kluczowe).",
+        "0": "Wybierz katalog roboczy i konto dla każdego projektu.",
         "1": "Stosuj zalecany przepływ w Wiele instancji (kluczowe), aby ograniczyć błędy.",
         "2": "Przed skalowaniem potwierdź jedno udane wykonanie w Wiele instancji (kluczowe)."
       },
@@ -7582,7 +7592,7 @@
         "1": "Ukończ podstawową konfigurację i wymagane powiązania w Wiele instancji (kluczowe).",
         "2": "Wykonaj jedną ręczną operację w Wiele instancji (kluczowe), aby zweryfikować wynik."
       },
-      "summary": "Ta sekcja wyjaśnia użycie Wiele instancji (kluczowe) w codziennym workflow.",
+      "summary": "Uruchamiaj wiele klientów jednocześnie. Rozdzielenie sesji zależy od klienta i wersji. Przed powiązaniem przeczytaj uwagi platformy.",
       "title": "Wiele instancji (kluczowe)"
     },
     "navTitle": "Podręcznik użytkownika",
@@ -7666,7 +7676,7 @@
       "summary": "Ta sekcja wyjaśnia użycie Ustawienia i możliwości systemu w codziennym workflow.",
       "title": "Ustawienia i możliwości systemu"
     },
-    "subtitle": "Instrukcje według scenariuszy pracy. Najpierw cel, potem zalecany przepływ.",
+    "subtitle": "Uruchom przewodnik lub wyszukaj dodawanie kont, przełączanie albo wiele instancji.",
     "title": "Podręcznik użytkownika",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Ustawienia i dane uwierzytelniające są przechowywane lokalnie. Usługi są dodawane lub włączane z zachowaniem bieżących ustawień.",
       "syncNote": "Synchronizacja zapisuje polecenia, argumenty i dane dostępowe ze zmiennych środowiskowych lub nagłówków. Może być konieczny restart klienta."
     }
+  },
+  "accountGuide": {
+    "title": "Pierwsze kroki",
+    "auto": "Pokaż przewodnik przy pierwszym użyciu każdej platformy",
+    "repeat": "Powtórz",
+    "skip": "Pomiń",
+    "finish": "Zakończ",
+    "addHint": "Kliknij plus, aby otworzyć okno dodawania konta.",
+    "showAction": "Pokaż przyciski",
+    "disabled": "Sprawdź podpowiedź przycisku i stan konta.",
+    "method": "Wybierz metodę",
+    "add": "Dodaj konto",
+    "use": "Użyj tego konta",
+    "later": "Później",
+    "login": "Wykonaj instrukcje logowania i wróć po autoryzacji.",
+    "hidden": "Nie widać konta. Sprawdź wyszukiwanie, filtry i grupy lub odśwież listę.",
+    "action": "Kliknij podświetlony przycisk i potwierdź cel oraz tryb uruchamiania. Klient może się zrestartować."
   }
 }

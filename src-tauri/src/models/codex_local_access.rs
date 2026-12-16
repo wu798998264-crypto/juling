@@ -1289,6 +1289,8 @@ pub struct CodexLocalAccessImageRequestDiagnostic {
 #[serde(rename_all = "camelCase")]
 pub struct CodexLocalAccessRequestAttempt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_outcome: Option<crate::modules::codex_native_api::diagnostics::ClientOutcome>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_request: Option<CodexLocalAccessImageRequestDiagnostic>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request_size: Option<crate::modules::codex_native_api::diagnostics::RequestSize>,

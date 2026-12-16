@@ -33,6 +33,10 @@ pub const SESSION_VISIBILITY_REPAIR_PROGRESS_EVENT: &str =
     "codex:session_visibility_repair_progress";
 static SESSION_VISIBILITY_REPAIR_LOCK: Mutex<()> = Mutex::new(());
 
+pub(crate) fn repair_pending(home: &Path) -> bool {
+    local_projects::has_pending(home)
+}
+
 pub fn can_defer_launch_snapshot_error(error: &str) -> bool {
     error.contains("CODEX_SESSION_VISIBILITY_PROCESS_UNAVAILABLE")
         && !error.contains("CODEX_SESSION_VISIBILITY_ROLLBACK_FAILED")
@@ -215,6 +219,7 @@ struct RolloutProviderChange {
 
 #[derive(Debug, Clone, Copy)]
 struct CodexSessionVisibilityRepairOptions {
+    automatic_quick: bool,
     mode: CodexSessionVisibilityRepairMode,
     dry_run: bool,
     repair_rollout: bool,
@@ -319,6 +324,7 @@ impl CodexSessionVisibilityRepairOptions {
     fn official_state_db_only(mode: CodexSessionVisibilityRepairMode) -> Self {
         Self {
             mode,
+            automatic_quick: false,
             dry_run: false,
             repair_rollout: false,
             repair_referenced_rollouts: true,
@@ -338,6 +344,7 @@ impl CodexSessionVisibilityRepairOptions {
     fn full_provider_migration() -> Self {
         Self {
             mode: CodexSessionVisibilityRepairMode::Deep,
+            automatic_quick: false,
             dry_run: false,
             repair_rollout: true,
             repair_referenced_rollouts: false,
@@ -367,7 +374,10 @@ impl CodexSessionVisibilityRepairOptions {
 
     fn for_auto_repair_mode(mode: CodexSessionVisibilityAutoRepairMode) -> Self {
         let _ = mode;
-        Self::official_state_db_only(CodexSessionVisibilityRepairMode::Quick)
+        Self {
+            automatic_quick: true,
+            ..Self::official_state_db_only(CodexSessionVisibilityRepairMode::Quick)
+        }
     }
 
     fn with_dry_run(mut self, dry_run: bool) -> Self {
@@ -534,7 +544,8 @@ pub(crate) fn repair_session_visibility_for_instance(
                 let mut options = CodexSessionVisibilityRepairOptions::for_auto_repair_mode(
                     CodexSessionVisibilityAutoRepairMode::Current,
                 );
-                options.repair_referenced_rollouts = mode == CodexAutomaticSessionRepair::Quick;
+                options.automatic_quick = mode == CodexAutomaticSessionRepair::Quick;
+                options.repair_referenced_rollouts = options.automatic_quick;
                 repair_session_visibility_for_instances_with_options(
                     options, None, None, RepairTargetSelection::default(), vec![instance], true,
                 )?

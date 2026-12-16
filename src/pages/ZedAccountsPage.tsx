@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
 import { Fragment, useCallback, useEffect, useMemo } from 'react';
 import {
@@ -800,7 +801,7 @@ export function ZedAccountsPage() {
             <div className="card-actions">
               <button
                 className="card-action-btn success"
-                onClick={() => handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                 disabled={injecting === account.id}
                 title={
                   isCurrent
@@ -918,7 +919,7 @@ export function ZedAccountsPage() {
             <div className="action-buttons">
               <button
                 className="action-btn success"
-                onClick={() => handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => handleInjectToVSCode?.(account.id)}
                 disabled={injecting === account.id}
                 title={
                   isCurrent
@@ -1177,6 +1178,7 @@ export function ZedAccountsPage() {
           >
             <Plus size={14} />
           </button>
+          <AccountGuide platform="zed" open={Boolean(showAddModal)} />
           <button
             className="btn btn-secondary icon-only"
             onClick={handleRefreshAll}

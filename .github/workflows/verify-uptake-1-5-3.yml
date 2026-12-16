@@ -24,6 +24,14 @@ jobs:
           target: windows
       - run: npm run test:juling-cooldown
       - run: npm run test:codex-parity
+      - name: Check automatic snapshots, gateway errors and service denial classification
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in repair_retention::tests:: explicit_service_denial_requires_a_specific_403 client_outcome_roundtrips empty_incomplete_rejects_only buffered_incomplete_rejects final_local_rejection_preserves capability_no_backup_explains http_silent_incomplete_tests::; do
+            cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
+          done
       - name: Check history synchronization, mixed ports and WebView recovery
         shell: bash
         run: |

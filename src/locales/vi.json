@@ -1121,7 +1121,9 @@
         "noCatalog": "Chưa tải mô hình. Hãy tải danh sách hoặc thêm thủ công.",
         "modalDescription": "Thiết lập tài khoản API bên thứ ba và tiền tố mô hình. Mô hình không có tiền tố vẫn dùng gói đăng ký hiện tại."
       },
-      "copyTimeout": "Giới hạn thời gian sao chép"
+      "copyTimeout": "Giới hạn thời gian sao chép",
+      "wslCommand": "Lệnh WSL riêng",
+      "wslCommandHint": "Chạy trong cửa sổ dòng lệnh WSL và đăng nhập riêng lần đầu. Codex CLI dùng thư mục riêng cho phiên bản này. Kết nối WSL của ứng dụng máy tính không đổi."
     },
     "quota": {
       "unbound": "Tài khoản chưa liên kết",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Hiển thị dung lượng cục bộ của bản sao định kỳ và snapshot hành vi nền tảng.",
         "usageEmpty": "Không tìm thấy tệp sao lưu cục bộ.",
         "cleanupBehavior": "Dọn bản sao hành vi cũ",
-        "behaviorCleanupConfirm": "Dọn bản sao hành vi cũ? Chỉ giữ bản mới nhất cho mỗi nền tảng và phiên bản; không xóa JSON/ZIP định kỳ.",
+        "behaviorCleanupConfirm": "Dọn bản sao hành vi cũ? Chỉ giữ bản mới nhất cho mỗi nền tảng và phiên bản; không xóa JSON/ZIP định kỳ. Bao gồm bản sao lưu sửa thủ công và của phiên bản cũ. Bản sao lưu sửa nhanh tự động mới của Codex được quản lý riêng.",
         "sources": {
           "scheduled": "JSON/ZIP định kỳ",
           "behavior": "Snapshot hành vi",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Khác"
+          "other": "Khác",
+          "codexRepair": "Sửa phiên Codex"
         },
         "migrationConfirmTitle": "Đổi thư mục sao lưu",
         "migrationConfirmDesc": "Đã quét các bản sao lưu hiện có. Hãy di chuyển để giải phóng thư mục cũ hoặc chỉ đổi nơi lưu các bản sao lưu sau này.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Tài khoản nền tảng",
         "platformDownloadAction": "Tải JSON nền tảng",
         "downloadJsonAction": "Tệp JSON",
-        "downloadZipAction": "Gói ZIP"
+        "downloadZipAction": "Gói ZIP",
+        "repairUsage": "Mỗi phiên bản giữ 3 bản sao lưu sửa nhanh tự động gần nhất, không phụ thuộc thời hạn lưu theo lịch. Có thể giải phóng {{size}}.",
+        "cleanupRepair": "Dọn bản sửa cũ",
+        "repairConfirm": "Giải phóng khoảng {{size}}? Giữ lại 3 bản sao lưu sửa tự động mới nhất cho mỗi phiên bản, các bản thủ công và không rõ nguồn gốc."
       },
       "exportTitle": "Xuất dữ liệu",
       "exportDesc": "Xuất dữ liệu tài khoản, dữ liệu cấu hình hoặc gói di chuyển đầy đủ tùy nhu cầu.",
@@ -6401,7 +6407,9 @@
         "missing": "Bộ máy proxy chưa sẵn sàng. Cấu hình proxy được giữ lại; hãy cài đặt hoặc sửa bộ máy để sử dụng.",
         "assignHint": "Bộ máy đã sẵn sàng. Chọn “Chỉ định” trong danh sách proxy để chọn tài khoản. Khả năng kết nối vẫn cần được kiểm tra riêng.",
         "manage": "Chi tiết bộ máy",
-        "collapse": "Thu gọn chi tiết"
+        "collapse": "Thu gọn chi tiết",
+        "readyHint": "Lõi proxy đã sẵn sàng. Hãy kiểm tra riêng kết nối proxy.",
+        "addReadyHint": "Thêm nút proxy hoặc nhập gói đăng ký, sau đó gán proxy cho tài khoản."
       },
       "runtime_entry_failed": "Cổng vào lỗi",
       "measureCurrentLatency": "Đo độ trễ",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "Kiểm tra trước của tuyến chính thức thất bại; không có yêu cầu nào được gửi đến dịch vụ chính thức.",
         "officialSkipped": "Yêu cầu này bỏ qua tuyến chính thức; lý do tạm dừng ban đầu được hiển thị bên dưới.",
         "localPreflight": "Kiểm tra cục bộ thất bại (chưa gửi)"
-      }
+      },
+      "clientOutcome": "Phản hồi cuối cho máy khách",
+      "localOutcome": "Phản hồi cuối cho máy khách (bị từ chối cục bộ)"
     },
     "experimentalModels": {
       "defaultReasoning": "Mức mặc định",
@@ -7573,7 +7583,7 @@
         "4": "cài đặt"
       },
       "outcomes": {
-        "0": "Hiểu Đa instance (trọng tâm) giúp giải quyết điều gì.",
+        "0": "Chọn thư mục làm việc và tài khoản cho từng dự án.",
         "1": "Dùng quy trình đề xuất trong Đa instance (trọng tâm) để giảm lỗi thao tác.",
         "2": "Xác nhận một lần chạy thành công trong Đa instance (trọng tâm) trước khi mở rộng."
       },
@@ -7582,7 +7592,7 @@
         "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Đa instance (trọng tâm).",
         "2": "Chạy một thao tác thủ công trong Đa instance (trọng tâm) để xác minh kết quả."
       },
-      "summary": "Mục này giải thích cách dùng Đa instance (trọng tâm) trong quy trình hàng ngày.",
+      "summary": "Chạy nhiều ứng dụng cùng lúc. Việc tách phiên tùy thuộc ứng dụng và phiên bản. Đọc ghi chú trước khi liên kết.",
       "title": "Đa instance (trọng tâm)"
     },
     "navTitle": "Sổ tay sử dụng",
@@ -7666,7 +7676,7 @@
       "summary": "Mục này giải thích cách dùng Cài đặt và năng lực hệ thống trong quy trình hàng ngày.",
       "title": "Cài đặt và năng lực hệ thống"
     },
-    "subtitle": "Hướng dẫn theo kịch bản công việc. Hiểu mục tiêu trước, sau đó làm theo quy trình đề xuất.",
+    "subtitle": "Bắt đầu hướng dẫn hoặc tìm cách thêm, chuyển tài khoản hay chạy nhiều phiên.",
     "title": "Sổ tay sử dụng",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Cấu hình và thông tin xác thực được lưu cục bộ. Dịch vụ được thêm hoặc bật mà vẫn giữ nguyên cấu hình hiện tại.",
       "syncNote": "Đồng bộ hóa sẽ ghi lệnh, tham số và thông tin xác thực từ biến môi trường hoặc tiêu đề. Có thể cần khởi động lại ứng dụng khách."
     }
+  },
+  "accountGuide": {
+    "title": "Hướng dẫn ban đầu",
+    "auto": "Tự hướng dẫn khi dùng từng nền tảng lần đầu",
+    "repeat": "Xem lại",
+    "skip": "Bỏ qua",
+    "finish": "Kết thúc",
+    "addHint": "Nhấn dấu cộng để mở cửa sổ thêm tài khoản.",
+    "showAction": "Xem nút",
+    "disabled": "Xem gợi ý của nút và trạng thái tài khoản.",
+    "method": "Chọn cách đăng nhập",
+    "add": "Thêm tài khoản",
+    "use": "Dùng tài khoản này",
+    "later": "Để sau",
+    "login": "Làm theo hướng dẫn đăng nhập và quay lại sau khi cấp quyền.",
+    "hidden": "Không thấy tài khoản. Kiểm tra tìm kiếm, bộ lọc và nhóm hoặc tải lại danh sách.",
+    "action": "Nhấn nút được tô sáng và xác nhận đích cùng cách mở. Ứng dụng có thể khởi động lại."
   }
 }

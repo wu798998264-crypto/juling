@@ -1121,7 +1121,9 @@
         "noCatalog": "Modely zatím nebyly načteny. Načtěte seznam nebo je přidejte ručně.",
         "modalDescription": "Nastavte účty API třetích stran a předpony modelů. Modely bez předpony používají aktuální předplatné."
       },
-      "copyTimeout": "Časový limit kopírování"
+      "copyTimeout": "Časový limit kopírování",
+      "wslCommand": "Samostatný příkaz WSL",
+      "wslCommandHint": "Spusťte v terminálu WSL a poprvé se přihlaste zvlášť. Codex CLI používá pro tuto instanci vlastní složku. Připojení aplikace k WSL se nezmění."
     },
     "quota": {
       "unbound": "Účet není propojen",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Zobrazuje místní využití plánovaných záloh a snímků platforem.",
         "usageEmpty": "Nebyly nalezeny místní zálohy.",
         "cleanupBehavior": "Vyčistit staré zálohy chování",
-        "behaviorCleanupConfirm": "Vyčistit staré zálohy chování? Zachová se nejnovější záloha pro každou platformu a instanci. Plánované JSON/ZIP soubory se nesmažou.",
+        "behaviorCleanupConfirm": "Vyčistit staré zálohy chování? Zachová se nejnovější záloha pro každou platformu a instanci. Plánované JSON/ZIP soubory se nesmažou. Platí i pro starší zálohy a ruční opravy. Nové zálohy automatické rychlé opravy Codex se spravují samostatně.",
         "sources": {
           "scheduled": "Plánované JSON/ZIP",
           "behavior": "Snímky chování",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Ostatní"
+          "other": "Ostatní",
+          "codexRepair": "Oprava relací Codex"
         },
         "migrationConfirmTitle": "Změnit složku záloh",
         "migrationConfirmDesc": "Existující zálohy byly zkontrolovány. Přesuňte je a uvolněte starou složku, nebo změňte jen umístění budoucích záloh.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Účty platformy",
         "platformDownloadAction": "Stáhnout JSON platformy",
         "downloadJsonAction": "Soubor JSON",
-        "downloadZipAction": "Archiv ZIP"
+        "downloadZipAction": "Archiv ZIP",
+        "repairUsage": "Každá instance uchovává 3 poslední zálohy automatické rychlé opravy bez ohledu na plánovanou dobu uchování. Lze uvolnit {{size}}.",
+        "cleanupRepair": "Vyčistit staré opravy",
+        "repairConfirm": "Uvolnit asi {{size}}? Zůstanou 3 poslední zálohy automatických oprav každé instance, ruční zálohy a zálohy neznámého původu."
       },
       "exportTitle": "Export dat",
       "exportDesc": "Podle potřeby exportujte data účtů, konfigurační data nebo celý migrační balíček.",
@@ -6401,7 +6407,9 @@
         "missing": "Jádro proxy není připraveno. Nastavení proxy jsou zachována; pro jejich použití nainstalujte nebo opravte jádro.",
         "assignHint": "Jádro je připravené. V seznamu proxy zvolte „Přiřadit“ a vyberte účty. Připojení je nutné ověřit zvlášť.",
         "manage": "Podrobnosti jádra",
-        "collapse": "Skrýt podrobnosti"
+        "collapse": "Skrýt podrobnosti",
+        "readyHint": "Jádro proxy je připraveno. Připojení k proxy otestujte zvlášť.",
+        "addReadyHint": "Přidejte uzel proxy nebo importujte předplatné a poté přiřaďte proxy k účtu."
       },
       "runtime_entry_failed": "Vstup selhal",
       "measureCurrentLatency": "Změřit odezvu",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "Oficiální předběžná kontrola selhala; oficiální službě nebyl odeslán žádný požadavek.",
         "officialSkipped": "Oficiální trasa byla pro tento požadavek přeskočena; původní důvod pozastavení je uveden níže.",
         "localPreflight": "Místní kontrola selhala (neodesláno)"
-      }
+      },
+      "clientOutcome": "Konečná odpověď klientovi",
+      "localOutcome": "Konečná odpověď klientovi (místní zamítnutí)"
     },
     "experimentalModels": {
       "defaultReasoning": "Výchozí úroveň",
@@ -7573,7 +7583,7 @@
         "4": "nastavení"
       },
       "outcomes": {
-        "0": "Pochopte, co vám Více instancí (klíčové) přináší.",
+        "0": "Vyberte pracovní složku a účet pro každý projekt.",
         "1": "Použijte doporučený postup v Více instancí (klíčové) a snižte chyby.",
         "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Více instancí (klíčové)."
       },
@@ -7582,7 +7592,7 @@
         "1": "Dokončete základní nastavení a potřebné vazby pro Více instancí (klíčové).",
         "2": "Proveďte jednu ruční operaci v Více instancí (klíčové) a ověřte výsledek."
       },
-      "summary": "Tato sekce vysvětluje, jak používat Více instancí (klíčové) v běžném workflow.",
+      "summary": "Spusťte více klientů současně. Oddělení přihlášení závisí na klientu a verzi. Před propojením si přečtěte pokyny platformy.",
       "title": "Více instancí (klíčové)"
     },
     "navTitle": "Uživatelská příručka",
@@ -7666,7 +7676,7 @@
       "summary": "Tato sekce vysvětluje, jak používat Nastavení a systémové možnosti v běžném workflow.",
       "title": "Nastavení a systémové možnosti"
     },
-    "subtitle": "Návod podle pracovních scénářů. Nejprve cíl, potom doporučený postup.",
+    "subtitle": "Spusťte průvodce nebo vyhledejte přidání účtu, přepínání či více instancí.",
     "title": "Uživatelská příručka",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Nastavení i přihlašovací údaje se uloží místně. Na vybraných platformách se služby přidají nebo povolí se zachováním stávajícího nastavení.",
       "syncNote": "Synchronizace zapíše příkazy, argumenty a přihlašovací údaje z proměnných prostředí nebo hlaviček. Může být nutné restartovat klienta."
     }
+  },
+  "accountGuide": {
+    "title": "První kroky",
+    "auto": "Spustit průvodce při prvním použití každé platformy",
+    "repeat": "Zopakovat",
+    "skip": "Přeskočit",
+    "finish": "Dokončit",
+    "addHint": "Kliknutím na plus otevřete okno pro přidání účtu.",
+    "showAction": "Ukázat ovládání",
+    "disabled": "Zkontrolujte nápovědu tlačítka a stav účtu.",
+    "method": "Zvolit přihlášení",
+    "add": "Přidat účet",
+    "use": "Použít tento účet",
+    "later": "Později",
+    "login": "Postupujte podle pokynů k přihlášení a po ověření se vraťte.",
+    "hidden": "Účet není vidět. Zkontrolujte hledání, filtry a skupiny nebo obnovte seznam.",
+    "action": "Klikněte na zvýrazněné tlačítko a potvrďte cíl a spuštění. Klient se může restartovat."
   }
 }

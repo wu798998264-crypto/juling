@@ -434,6 +434,7 @@ export interface CodexServiceTierAdaptation {
 }
 
 export interface CodexLocalAccessRequestAttempt {
+  clientOutcome?: { status: number; code: string; localRejection: boolean } | null;
   imageRequest?: {
     requestedModel?: string;
     upstreamModel: string;

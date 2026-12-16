@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.3] - 2026-12-16
+
+- Add guided steps to account overviews, with replay beside Add and an opt-out in Help. Copy a per-instance WSL command for Codex on Windows and sign in separately.
+- Wait for a completed download before prompting for restart. Ignore URL keywords when deciding whether to retry. Fix desktop 2FA exports and proxy setup hints.
+- Recheck history and titles before applying index-only repairs. Retain three completed automatic quick-repair backups per Codex instance and exclude manual snapshots from dedicated cleanup.
+- Reject unexplained empty incomplete responses, separate upstream failures from final gateway errors and preserve specific incompatibility messages.
+- Keep explicit Antigravity terms-of-service denials visible when quota data is available.
+
 ## [1.6.2] - 2026-12-15
 
 - Recreate the main window on reopen after a Windows WebView2 browser exit. Keep background services running and retain the requested page.

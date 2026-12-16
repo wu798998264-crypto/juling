@@ -283,3 +283,15 @@ fn failed_summary_preserves_dynamic_summary_groups_while_staying_stale() {
     assert_eq!(groups[0].name, "Neon Preview");
     assert_eq!(groups[0].windows[0].reset_time, "2099-01-02T00:00:00Z");
 }
+
+
+#[test]
+fn explicit_service_denial_requires_a_specific_403() {
+    let text = r#"{"error":{"message":"This service has been disabled in this account for violation of Terms of Service."}}"#;
+    let error = parse_google_api_error(403, text);
+    assert_eq!(error.reason.as_deref(), Some("TOS_VIOLATION"));
+    assert!(is_explicit_quota_denial(error.reason.as_deref(), None));
+    for (status, body) in [(503, text), (403, "Permission denied")] {
+        assert_ne!(parse_google_api_error(status, body).reason.as_deref(), Some("TOS_VIOLATION"));
+    }
+}

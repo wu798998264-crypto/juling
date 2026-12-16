@@ -1121,7 +1121,9 @@
         "noCatalog": "Noch keine Modelle abgerufen. Liste abrufen oder Modelle manuell hinzufügen.",
         "modalDescription": "Externe API-Konten und Modellpräfixe einrichten. Modelle ohne Präfix nutzen weiterhin das aktuelle Abo."
       },
-      "copyTimeout": "Zeitlimit für das Kopieren"
+      "copyTimeout": "Zeitlimit für das Kopieren",
+      "wslCommand": "Separater WSL-Start",
+      "wslCommandHint": "Im WSL-Terminal ausführen und beim ersten Mal separat anmelden. Codex CLI nutzt ein eigenes Verzeichnis für diese Instanz. Die WSL-Verbindung der Desktop-App bleibt unverändert."
     },
     "quota": {
       "unbound": "Nicht gekoppelt",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Lokaler Speicher für geplante Backups und Plattform-Snapshots.",
         "usageEmpty": "Keine lokalen Backups gefunden.",
         "cleanupBehavior": "Alte Verhaltens-Backups löschen",
-        "behaviorCleanupConfirm": "Alte Verhaltens-Backups löschen? Pro Plattform und Instanz bleibt nur das neueste erhalten. Geplante JSON/ZIP-Dateien bleiben erhalten.",
+        "behaviorCleanupConfirm": "Alte Verhaltens-Backups löschen? Pro Plattform und Instanz bleibt nur das neueste erhalten. Geplante JSON/ZIP-Dateien bleiben erhalten. Dies betrifft auch ältere und manuelle Reparatursicherungen. Neue automatische Codex-Schnellreparatursicherungen werden separat verwaltet.",
         "sources": {
           "scheduled": "Geplante JSON/ZIP",
           "behavior": "Verhaltens-Snapshots",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Andere"
+          "other": "Andere",
+          "codexRepair": "Codex-Sitzungsreparatur"
         },
         "migrationConfirmTitle": "Backup-Ordner ändern",
         "migrationConfirmDesc": "Vorhandene Backups wurden geprüft. Verschieben Sie sie und geben Sie den alten Speicher frei, oder ändern Sie nur den Speicherort für neue Backups.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Plattformkonten",
         "platformDownloadAction": "Plattform-JSON laden",
         "downloadJsonAction": "JSON-Datei",
-        "downloadZipAction": "ZIP-Archiv"
+        "downloadZipAction": "ZIP-Archiv",
+        "repairUsage": "Pro Instanz bleiben die letzten 3 automatischen Schnellreparatursicherungen unabhängig vom Sicherungszeitplan erhalten. {{size}} sind freigebbar.",
+        "cleanupRepair": "Alte Autosicherungen löschen",
+        "repairConfirm": "Etwa {{size}} freigeben? Die letzten 3 automatischen Reparatursicherungen je Instanz sowie manuelle und nicht zugeordnete Sicherungen bleiben erhalten."
       },
       "exportTitle": "Datenexport",
       "exportDesc": "Exportieren Sie bei Bedarf Kontodaten, Konfigurationsdaten oder ein komplettes Migrationspaket.",
@@ -6401,7 +6407,9 @@
         "missing": "Der Proxy-Kern ist nicht bereit. Deine Proxy-Einstellungen bleiben erhalten. Installiere oder repariere den Kern, um sie zu nutzen.",
         "assignHint": "Der Proxy-Kern ist bereit. Wähle „Zuweisen“ in der Proxy-Liste, um Konten auszuwählen. Die Verbindung muss separat geprüft werden.",
         "manage": "Kern-Details",
-        "collapse": "Details ausblenden"
+        "collapse": "Details ausblenden",
+        "readyHint": "Die Proxy-Engine ist bereit. Testen Sie die Proxy-Verbindung separat.",
+        "addReadyHint": "Fügen Sie einen Proxy-Knoten hinzu oder importieren Sie ein Abonnement. Weisen Sie dann einem Konto einen Proxy zu."
       },
       "runtime_entry_failed": "Eingangsfehler",
       "measureCurrentLatency": "Latenz prüfen",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "Die offizielle Vorprüfung ist fehlgeschlagen; es wurde keine Anfrage an den offiziellen Dienst gesendet.",
         "officialSkipped": "Die offizielle Route wurde für diese Anfrage übersprungen. Unten steht der ursprüngliche Grund der Pause.",
         "localPreflight": "Lokale Vorprüfung fehlgeschlagen (nicht gesendet)"
-      }
+      },
+      "clientOutcome": "Antwort an den Client",
+      "localOutcome": "Antwort an den Client (lokal abgelehnt)"
     },
     "experimentalModels": {
       "defaultReasoning": "Standardstufe",
@@ -7573,7 +7583,7 @@
         "4": "Einstellungen"
       },
       "outcomes": {
-        "0": "Verstehe, was dir Mehrfachinstanzen (wichtig) bringt.",
+        "0": "Für jedes Projekt Arbeitsordner und Konto auswählen.",
         "1": "Nutze den empfohlenen Ablauf in Mehrfachinstanzen (wichtig), um Fehler zu vermeiden.",
         "2": "Bestätige erst einen erfolgreichen Lauf in Mehrfachinstanzen (wichtig), bevor du skalierst."
       },
@@ -7582,7 +7592,7 @@
         "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Mehrfachinstanzen (wichtig) ab.",
         "2": "Führe eine manuelle Aktion in Mehrfachinstanzen (wichtig) aus und prüfe das Ergebnis."
       },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Mehrfachinstanzen (wichtig) im täglichen Workflow.",
+      "summary": "Mehrere Apps gleichzeitig ausführen. Ob Anmeldungen getrennt sind, hängt von App und Version ab. Prüfen Sie vor der Verknüpfung die Plattformhinweise.",
       "title": "Mehrfachinstanzen (wichtig)"
     },
     "navTitle": "Benutzerhandbuch",
@@ -7666,7 +7676,7 @@
       "summary": "Dieser Abschnitt erklärt die Nutzung von Einstellungen und Systemfunktionen im täglichen Workflow.",
       "title": "Einstellungen und Systemfunktionen"
     },
-    "subtitle": "Leitfaden nach Arbeitsszenarien. Erst Ziel verstehen, dann dem empfohlenen Ablauf folgen.",
+    "subtitle": "Tour starten oder nach Konten, Wechseln und mehreren Instanzen suchen.",
     "title": "Benutzerhandbuch",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Konfiguration und Zugangsdaten bleiben lokal. Auf gewählten Plattformen werden Dienste hinzugefügt oder aktiviert, bestehende Konfigurationen bleiben erhalten.",
       "syncNote": "Die Übertragung schreibt Befehle, Argumente und Zugangsdaten aus Umgebungsvariablen oder Headern. Ein Neustart des Clients kann nötig sein."
     }
+  },
+  "accountGuide": {
+    "title": "Erste Schritte",
+    "auto": "Tour bei neuen Plattformen automatisch starten",
+    "repeat": "Wiederholen",
+    "skip": "Überspringen",
+    "finish": "Tour beenden",
+    "addHint": "Das Plus öffnet den Dialog zum Hinzufügen.",
+    "showAction": "Aktionen zeigen",
+    "disabled": "Prüfen Sie den Hinweis der Schaltfläche und den Kontostatus.",
+    "method": "Anmeldung wählen",
+    "add": "Konto hinzufügen",
+    "use": "Dieses Konto nutzen",
+    "later": "Später",
+    "login": "Folgen Sie den Anweisungen zur Anmeldung und kehren Sie dann zurück.",
+    "hidden": "Konto nicht sichtbar. Prüfen Sie Suche, Filter und Gruppen oder aktualisieren Sie die Liste.",
+    "action": "Ziel und Startoptionen über die markierte Schaltfläche bestätigen. Ein Neustart ist möglich."
   }
 }

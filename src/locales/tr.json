@@ -1121,7 +1121,9 @@
         "noCatalog": "Henüz model alınmadı. Listeyi getirin veya modelleri elle ekleyin.",
         "modalDescription": "Üçüncü taraf API hesaplarını ve model öneklerini ayarlayın. Öneksiz modeller mevcut aboneliği kullanmaya devam eder."
       },
-      "copyTimeout": "Kopyalama zaman aşımı"
+      "copyTimeout": "Kopyalama zaman aşımı",
+      "wslCommand": "Ayrı WSL komutu",
+      "wslCommandHint": "WSL terminalinde çalıştırın ve ilk kullanımda ayrıca oturum açın. Codex CLI bu örnek için ayrı bir klasör kullanır. Masaüstü WSL bağlantısı değişmez."
     },
     "quota": {
       "unbound": "Hesap bağlı değil",
@@ -1760,7 +1762,7 @@
         "usageDesc": "Zamanlanmış yedeklerin ve platform davranış anlık görüntülerinin yerel kullanımını gösterir.",
         "usageEmpty": "Yerel yedek dosyası bulunamadı.",
         "cleanupBehavior": "Eski davranış yedeklerini temizle",
-        "behaviorCleanupConfirm": "Eski davranış yedekleri temizlensin mi? Platform ve örnek başına yalnızca en yeni yedek tutulur; zamanlanmış JSON/ZIP silinmez.",
+        "behaviorCleanupConfirm": "Eski davranış yedekleri temizlensin mi? Platform ve örnek başına yalnızca en yeni yedek tutulur; zamanlanmış JSON/ZIP silinmez. Eski sürümlerin ve elle yapılan onarımların yedekleri de dahildir. Yeni Codex otomatik hızlı onarım yedekleri ayrı yönetilir.",
         "sources": {
           "scheduled": "Zamanlanmış JSON/ZIP",
           "behavior": "Davranış anlık görüntüleri",
@@ -1769,7 +1771,8 @@
           "workbuddy": "WorkBuddy",
           "codebuddy": "CodeBuddy",
           "trae": "Trae",
-          "other": "Diğer"
+          "other": "Diğer",
+          "codexRepair": "Codex oturum onarımı"
         },
         "migrationConfirmTitle": "Yedek klasörünü değiştir",
         "migrationConfirmDesc": "Mevcut yedekler tarandı. Eski klasörü boşaltmak için taşıyın veya yalnızca gelecekteki yedeklerin konumunu değiştirin.",
@@ -1849,7 +1852,10 @@
         "platformsTitle": "Platform hesapları",
         "platformDownloadAction": "Platform JSON indir",
         "downloadJsonAction": "JSON dosyası",
-        "downloadZipAction": "ZIP arşivi"
+        "downloadZipAction": "ZIP arşivi",
+        "repairUsage": "Zamanlanmış saklama süresinden bağımsız olarak her örneğin son 3 otomatik hızlı onarım yedeği tutulur. {{size}} boşaltılabilir.",
+        "cleanupRepair": "Eski onarımları temizle",
+        "repairConfirm": "Yaklaşık {{size}} boşaltılsın mı? Her örnek için son 3 otomatik onarım yedeği, elle alınan ve kaynağı bilinmeyen yedekler korunur."
       },
       "exportTitle": "Veri dışa aktarımı",
       "exportDesc": "İhtiyaca göre hesap verilerini, yapılandırma verilerini veya tam taşıma paketini dışa aktarın.",
@@ -6401,7 +6407,9 @@
         "missing": "Vekil motoru hazır değil. Vekil ayarlarınız korundu; kullanmak için motoru kurun veya onarın.",
         "assignHint": "Motor hazır. Hesap seçmek için vekil listesindeki “Ata” düğmesini kullanın. Bağlantı ayrıca kontrol edilmelidir.",
         "manage": "Motor ayrıntıları",
-        "collapse": "Ayrıntıları gizle"
+        "collapse": "Ayrıntıları gizle",
+        "readyHint": "Proxy motoru hazır. Proxy bağlantısını ayrıca test edin.",
+        "addReadyHint": "Bir proxy düğümü ekleyin veya abonelik içe aktarın, ardından bir hesaba proxy atayın."
       },
       "runtime_entry_failed": "Giriş başarısız",
       "measureCurrentLatency": "Gecikmeyi ölç",
@@ -6649,7 +6657,9 @@
         "officialPreflight": "Resmî ön kontrol başarısız oldu; resmî hizmete istek gönderilmedi.",
         "officialSkipped": "Bu istekte resmî yol atlandı; duraklatmanın ilk nedeni aşağıda gösterilmektedir.",
         "localPreflight": "Yerel ön kontrol başarısız (gönderilmedi)"
-      }
+      },
+      "clientOutcome": "İstemciye son yanıt",
+      "localOutcome": "İstemciye son yanıt (yerel olarak reddedildi)"
     },
     "experimentalModels": {
       "defaultReasoning": "Varsayılan düzey",
@@ -7573,7 +7583,7 @@
         "4": "ayarlar"
       },
       "outcomes": {
-        "0": "Çoklu instance (kritik) ile nelerin çözüldüğünü anlayın.",
+        "0": "Her proje için çalışma klasörü ve hesap seçin.",
         "1": "Çoklu instance (kritik) içinde önerilen akışı kullanarak hataları azaltın.",
         "2": "Ölçeklemeden önce Çoklu instance (kritik) içinde bir başarılı çalıştırma doğrulayın."
       },
@@ -7582,7 +7592,7 @@
         "1": "Çoklu instance (kritik) için temel kurulum ve gerekli bağları tamamlayın.",
         "2": "Beklenen sonucu doğrulamak için Çoklu instance (kritik) içinde bir manuel işlem çalıştırın."
       },
-      "summary": "Bu bölüm, günlük akışta Çoklu instance (kritik) kullanımını açıklar.",
+      "summary": "Birden fazla istemci çalıştırın. Oturum ayrımı istemciye ve sürüme bağlıdır. Bağlamadan önce platform notlarını okuyun.",
       "title": "Çoklu instance (kritik)"
     },
     "navTitle": "Kullanım Kılavuzu",
@@ -7666,7 +7676,7 @@
       "summary": "Bu bölüm, günlük akışta Ayarlar ve sistem yetenekleri kullanımını açıklar.",
       "title": "Ayarlar ve sistem yetenekleri"
     },
-    "subtitle": "Görev senaryolarına göre düzenlenmiş rehber. Önce hedefi anlayın, sonra önerilen akışı izleyin.",
+    "subtitle": "Turu başlatın veya hesap ekleme, geçiş ve çoklu örnekleri arayın.",
     "title": "Kullanım Kılavuzu",
     "wakeup": {
       "cautions": {
@@ -10216,5 +10226,22 @@
       "libraryNote": "Ayarlar ve kimlik bilgileri yerel olarak saklanır. Hizmetler mevcut ayarları değiştirmeden seçilen platformlara eklenir veya etkinleştirilir.",
       "syncNote": "Eşitleme, komutları, bağımsız değişkenleri ve ortam değişkenleri ya da başlıklardaki kimlik bilgilerini yazar. İstemciyi yeniden başlatmak gerekebilir."
     }
+  },
+  "accountGuide": {
+    "title": "İlk adımlar",
+    "auto": "Her platformun ilk kullanımında turu başlat",
+    "repeat": "Tekrarla",
+    "skip": "Atla",
+    "finish": "Turu bitir",
+    "addHint": "Hesap ekleme penceresi için artıya tıklayın.",
+    "showAction": "Düğmeleri göster",
+    "disabled": "Düğme ipucunu ve hesap durumunu kontrol edin.",
+    "method": "Giriş yöntemi seç",
+    "add": "Hesap ekle",
+    "use": "Bu hesabı kullan",
+    "later": "Sonra",
+    "login": "Giriş yönergelerini izleyin, yetki verdikten sonra buraya dönün.",
+    "hidden": "Hesap görünmüyor. Aramayı, filtreleri ve grupları denetleyin veya listeyi yenileyin.",
+    "action": "Vurgulanan düğmeye tıklayıp hedefi ve başlatma biçimini onaylayın. İstemci yeniden başlayabilir."
   }
 }

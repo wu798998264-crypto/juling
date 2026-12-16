@@ -62,9 +62,19 @@ pub struct DiagnosticContext {
     pub truncated: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientOutcome {
+    pub status: u16,
+    pub code: String,
+    pub local_rejection: bool,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiagnosticAttempt {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_outcome: Option<ClientOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_request: Option<crate::models::codex_local_access::CodexLocalAccessImageRequestDiagnostic>,
     #[serde(skip)]

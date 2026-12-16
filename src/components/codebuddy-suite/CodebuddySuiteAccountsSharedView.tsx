@@ -1,3 +1,4 @@
+import { AccountGuide } from '../account-guide/AccountGuide';
 import { LaunchPathSettingsButton } from '../LaunchPathSettingsButton';
 import { useAccountsOverviewFilterState } from '../../hooks/useAccountsOverviewFilterState';
 import {
@@ -776,7 +777,7 @@ export function CodebuddySuiteAccountsSharedView<
             <div className="card-actions">
               <button
                 className="card-action-btn success"
-                onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={onLaunchAccount ? t("instances.actions.start") : t("common.shared.switchAccount", "切换账号")}
                 aria-haspopup={onLaunchAccount ? "dialog" : undefined}
@@ -920,7 +921,7 @@ export function CodebuddySuiteAccountsSharedView<
             <div className="action-buttons">
               <button
                 className="action-btn success"
-                onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
+                data-juling-account-action="" onClick={() => onLaunchAccount ? onLaunchAccount(account) : handleInjectToVSCode?.(account.id)}
                 disabled={!!injecting}
                 title={onLaunchAccount ? t("instances.actions.start") : t("common.shared.switchAccount", "切换账号")}
                 aria-haspopup={onLaunchAccount ? "dialog" : undefined}
@@ -1184,6 +1185,7 @@ export function CodebuddySuiteAccountsSharedView<
           >
             <Plus size={14} />
           </button>
+          <AccountGuide platform={platformKey} open={Boolean(showAddModal)} />
           {platformConfig.runSync && platformConfig.syncButtonTitle && (
             <button
               className="btn btn-secondary icon-only"

@@ -1,3 +1,4 @@
+import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
 import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, BookOpen, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText, ChevronDown } from 'lucide-react';
@@ -373,6 +374,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
             >
               <Plus size={14} />
             </button>
+            <AccountGuide platform="antigravity" open={Boolean(showAddModal)} />
             <button
               className="btn btn-secondary icon-only"
               onClick={handleRefreshAll}
