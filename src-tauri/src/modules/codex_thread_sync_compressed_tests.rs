@@ -16,6 +16,7 @@ fn snapshot(path: &Path, root: &Path) -> ThreadSnapshot {
         id: "s1".into(),
         rollout_path: path.into(),
         indexed_activity_ms: None,
+        has_index_entry: false,
         rollout_modified_at: None,
         merged_rollout_content: None,
         session_index_entry: json!({"id":"s1","thread_name":"Synthetic"}),

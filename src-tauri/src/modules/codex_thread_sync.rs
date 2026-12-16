@@ -1647,6 +1647,7 @@ mod tests {
             id: "s1".to_string(),
             rollout_path: rollout_path.clone(),
             indexed_activity_ms: None,
+            has_index_entry: false,
             rollout_modified_at: Some(source_modified_at),
             merged_rollout_content: None,
             session_index_entry: json!({"id":"s1"}),
