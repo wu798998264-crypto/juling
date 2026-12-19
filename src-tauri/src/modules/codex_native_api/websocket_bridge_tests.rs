@@ -362,7 +362,7 @@ async fn websocket_chat_bridge_prewarms_locally_then_replays_tools_with_stable_i
 async fn websocket_http_cipher_continuation_cannot_switch_to_a_different_owner() {
     let requests = Arc::new(Mutex::new(Vec::<Value>::new()));
     let requests_copy = requests.clone();
-    let app=Router::new().route("/v1/responses",post(move |Json(body):Json<Value>|{let requests=requests_copy.clone();async move{requests.lock().unwrap().push(body);Response::builder().header("content-type","text/event-stream").body(Body::from("event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"owned-response\",\"status\":\"completed\",\"output\":[{\"type\":\"reasoning\",\"encrypted_content\":\"owned-cipher\"}]}}\n\n")).unwrap()}}));
+    let app=Router::new().route("/v1/responses",post(move |Json(body):Json<Value>|{let requests=requests_copy.clone();async move{requests.lock().unwrap().push(body);Response::builder().header("content-type","text/event-stream").body(Body::from("event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"owned-response\",\"status\":\"completed\",\"output\":[{\"type\":\"reasoning\",\"encrypted_content\":\"owned-cipher\"},{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"fixture answer\"}]}]}}\n\n")).unwrap()}}));
     let (mut handle, host, task, _dir) =
         fixture(app, WireApi::Responses, false, native::Options::default()).await;
     let mut ws = socket(&handle).await;

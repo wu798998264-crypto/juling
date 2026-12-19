@@ -135,7 +135,7 @@ fn response_events() -> String {
     let events = [
         json!({"type":"response.created","sequence_number":0,"response":{"id":"format-response","created_at":123,"status":"in_progress"}}),
         json!({"type":"response.output_item.done","item":{"type":"reasoning","encrypted_content":"format-cipher"}}),
-        json!({"type":"response.completed","sequence_number":1,"response":{"id":"format-response","created_at":123,"status":"completed","output":[{"type":"reasoning","encrypted_content":"format-cipher"}],"usage":{"input_tokens":2,"output_tokens":3,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}),
+        json!({"type":"response.completed","sequence_number":1,"response":{"id":"format-response","created_at":123,"status":"completed","output":[{"type":"reasoning","encrypted_content":"format-cipher"},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"fixture answer"}]}],"usage":{"input_tokens":2,"output_tokens":3,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}),
     ];
     events
         .iter()
@@ -282,7 +282,8 @@ async fn json_response_keeps_json_and_invalid_success_body_is_not_counted_as_suc
             actual.as_object_mut().unwrap().remove("created_at");
             assert_eq!(actual, expected_body);
         } else {
-            assert!(text.contains("invalid_upstream_response"));
+            let failure: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(failure["error"]["code"], "invalid_upstream_response", "{payload}");
         }
         assert_eq!(host.reports.lock().unwrap()[0].success, expected == 200);
         service.shutdown(Duration::from_secs(2)).await.unwrap();

@@ -23,30 +23,32 @@ fn automatic_session_repair_modes_apply_distinct_changes_to_the_selected_profile
 
 #[test]
 fn desktop_api_key_launch_restores_onboarding_state_without_project_metadata() {
-    let temp = tempfile::tempdir().unwrap();
-    fs::write(temp.path().join(CONFIG_FILE_NAME), "cli_auth_credentials_store = 'file'\n").unwrap();
+    let _lock = crate::modules::test_support::env_lock().lock().unwrap_or_else(|e| e.into_inner());
+    let _env = crate::modules::codex_temp_login::isolated_test_environment();
+    let profile = crate::modules::codex_temp_login::isolated_test_profile();
+    fs::write(profile.join(CONFIG_FILE_NAME), "cli_auth_credentials_store = 'file'\n").unwrap();
     let auth = br#"{"auth_mode":"apikey","OPENAI_API_KEY":"fixture-key"}"#;
-    fs::write(temp.path().join("auth.json"), auth).unwrap();
+    fs::write(profile.join("auth.json"), auth).unwrap();
     let state = json!({
         "electron-account-renderer-state-v1":{"owner":null,"inactive":{}},
         "electron-persisted-atom-state":{"electron:onboarding-projectless-completed":true}
     });
-    let state_path = temp.path().join(GLOBAL_STATE_FILE);
+    let state_path = profile.join(GLOBAL_STATE_FILE);
     fs::write(&state_path, serde_json::to_vec(&state).unwrap()).unwrap();
     // CLI launches keep the native renderer state intact.
-    repair_session_visibility_quick_for_instance("onboarding-api-service", "Fixture", temp.path(), false)
+    repair_session_visibility_quick_for_instance("onboarding-api-service", "Fixture", &profile, false)
         .unwrap();
     assert_eq!(serde_json::from_slice::<JsonValue>(&fs::read(&state_path).unwrap()).unwrap(), state);
     // The same desktop entry is exercised on macOS and Windows.
     let result = repair_session_visibility_for_instance(
-        "onboarding-api-service", "Fixture", temp.path(), true,
+        "onboarding-api-service", "Fixture", &profile, true,
         modules::config::CodexAutomaticSessionRepair::Off,
     ).unwrap();
     assert!(!result.local_project_recovery_deferred);
     let prepared: JsonValue = serde_json::from_slice(&fs::read(&state_path).unwrap()).unwrap();
     assert!(prepared.get("electron-account-renderer-state-v1").is_none());
     assert_eq!(prepared["electron-persisted-atom-state"]["electron:onboarding-projectless-completed"], true);
-    assert_eq!(fs::read(temp.path().join("auth.json")).unwrap(), auth);
+    assert_eq!(fs::read(profile.join("auth.json")).unwrap(), auth);
 }
 
 #[test]

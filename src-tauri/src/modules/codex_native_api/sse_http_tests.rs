@@ -6,6 +6,7 @@ async fn repaired_sse_terminal_matches_history_ledger_for_streaming_and_json_cli
         let payload = concat!(
             "event: response.created\ndata: {\"response\":{\"id\":\"framed-response\",\"status\":\"in_progress\"}}\n\n",
             "event: response.output_item.done\ndata: {\"output_index\":1,\"item\":{\"type\":\"reasoning\",\"encrypted_content\":\"framed-cipher\",\"extension\":true}}\n\n",
+            "event: response.output_item.done\ndata: {\"output_index\":2,\"item\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"fixture answer\"}]}}\n\n",
             "event: response.completed\ndata: {\"response\":{\"id\":\"framed-response\",\"status\":\"completed\",\"output\":[],\"extension\":17,\"usage\":{\"input_tokens\":2,\"output_tokens\":3}}}"
         );
         let (host, _, task) = fixture(None, payload.into()).await;
@@ -34,8 +35,8 @@ async fn repaired_sse_terminal_matches_history_ledger_for_streaming_and_json_cli
         let final_response = if stream {
             let mut decoder = super::super::events::SseDecoder::new(4096);
             let events = decoder.push(&bytes).unwrap();
-            assert_eq!(events.len(), 3);
-            events[2]["response"].clone()
+            assert_eq!(events.len(), 4);
+            events[3]["response"].clone()
         } else {
             serde_json::from_slice::<Value>(&bytes).unwrap()
         };
@@ -44,6 +45,7 @@ async fn repaired_sse_terminal_matches_history_ledger_for_streaming_and_json_cli
             "framed-cipher"
         );
         assert_eq!(final_response["output"][0]["extension"], true);
+        assert_eq!(final_response["output"][1]["content"][0]["text"], "fixture answer");
         assert_eq!(final_response["extension"], 17);
         service.shutdown(Duration::from_secs(2)).await.unwrap();
         let connection = rusqlite::Connection::open(path).unwrap();
@@ -71,11 +73,11 @@ async fn automatic_sse_repaired_terminal_never_adopts_unproven_input_history() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("identity.sqlite");
         let end = if successful {
-            "event: response.completed\ndata: {\"response\":{\"id\":\"recovered-response\",\"status\":\"completed\",\"output\":[]}}"
+            concat!("event: response.output_item.done\ndata: {\"output_index\":2,\"item\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"fixture answer\"}]}}\n\n", "event: response.completed\ndata: {\"response\":{\"id\":\"recovered-response\",\"status\":\"completed\",\"output\":[]}}")
         } else {
             "event: error\ndata: {\"error\":{\"code\":\"invalid_grant\",\"message\":\"fixture credential rejected\"}}\n\nevent: response.completed\ndata: {\"response\":{\"id\":\"recovered-response\",\"status\":\"completed\",\"output\":[]}}\n\n"
         };
-        let payload = format!("event: response.output_item.done\ndata: {{\"item\":{{\"type\":\"reasoning\",\"encrypted_content\":\"new-cipher\"}}}}\n\n{end}");
+        let payload = format!("event: response.output_item.done\ndata: {{\"output_index\":1,\"item\":{{\"type\":\"reasoning\",\"encrypted_content\":\"new-cipher\"}}}}\n\n{end}");
         let (host, source, task) = fixture(Some("text/event-stream"), payload).await;
         let mut service = native::start(
             "127.0.0.1:0".parse().unwrap(),

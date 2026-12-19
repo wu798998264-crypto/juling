@@ -252,9 +252,9 @@ fn explicit_credential_sync_preserves_latest_proxy_in_storage_and_returned_snaps
     let _env_lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
-    let storage = QuotaProxyStorage::new();
+    let _storage = QuotaProxyStorage::new();
     let mut snapshot = seed_quota_proxy_account();
-    let source = storage.path.join("official-fixture");
+    let source = crate::modules::codex_temp_login::isolated_test_profile();
     fs::create_dir_all(&source).unwrap();
     fs::write(
         source.join("config.toml"),

@@ -161,7 +161,7 @@ async fn upstream(
             ))
             .unwrap();
     }
-    let output = json!([{"type":"reasoning","encrypted_content":"new-cipher"}]);
+    let output = json!([{"type":"reasoning","encrypted_content":"new-cipher"},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"fixture answer"}]}]);
     let event = if source.mode == 299 {
         json!({"type":"response.failed","response":{"id":"auto-response","status":"failed","error":{"code":"invalid_request_error","message":"fixture failure"},"output":[]}})
     } else {

@@ -1251,15 +1251,15 @@ requires_openai_auth = true
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-deepseek-switch-back-oauth");
-        let oauth_account = seed_oauth_account(make_codex_tokens(
+        let _env = TestEnvGuard::new("codex-deepseek-switch-back-oauth");
+        let mut oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
             "org-current",
             "deepseek-switch-back",
             "rt-deepseek-switch-back",
         ));
-
+        oauth_account.tokens.refresh_token = None;
         let mut deepseek_account = CodexAccount::new_api_key(
             "deepseek-switch-back-key".to_string(),
             "deepseek-switch-back@example.com".to_string(),
@@ -1279,9 +1279,7 @@ requires_openai_auth = true
             [("direct", false), ("direct", true), ("cdp", false), ("cdp", true)]
         {
             deepseek_account.api_instance_access_mode = Some(access_mode.to_string());
-            let profile_dir = env
-                .home_dir
-                .join(format!("managed-profile-{access_mode}-{start_with_managed_provider}"));
+            let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
             if start_with_managed_provider {
                 let mut relay_account = CodexAccount::new_api_key(
                     "relay-before-deepseek".to_string(),
@@ -1335,14 +1333,15 @@ requires_openai_auth = true
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-provider-snapshot-manual-bundle");
-        let oauth_account = seed_oauth_account(make_codex_tokens(
+        let _env = TestEnvGuard::new("codex-provider-snapshot-manual-bundle");
+        let mut oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
             "org-current",
             "provider-manual-bundle",
             "rt-provider-manual-bundle",
         ));
+        oauth_account.tokens.refresh_token = None;
         let mut deepseek_account = CodexAccount::new_api_key(
             "deepseek-manual-bundle-key".to_string(),
             "deepseek-manual-bundle@example.com".to_string(),
@@ -1364,10 +1363,7 @@ requires_openai_auth = true
             ("cdp", None),
         ] {
             deepseek_account.api_instance_access_mode = Some(access_mode.to_string());
-            let profile_dir = env.home_dir.join(format!(
-                "manual-profile-{access_mode}-{}",
-                manual_provider.unwrap_or("builtin")
-            ));
+            let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
             fs::create_dir_all(&profile_dir).expect("create profile");
             let config_path = profile_dir.join("config.toml");
             fs::write(&config_path, "model = \"gpt-5.5\"\n").expect("write initial config");
@@ -2159,11 +2155,11 @@ model_catalog_json = "juling-provider-model-catalog.json"
     }
 
     #[test]
-    fn api_key_bundle_bound_to_oauth_uses_dynamic_model_discovery() {
+    fn legacy_api_key_bundle_bound_to_oauth_uses_dynamic_model_discovery() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-api-key-bound-oauth-model-catalog-test");
+        let _env = TestEnvGuard::new("codex-api-key-bound-oauth-model-catalog-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -2184,9 +2180,9 @@ model_catalog_json = "juling-provider-model-catalog.json"
         );
         api_key_account.api_wire_api = Some("responses".to_string());
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("managed-profile");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
 
-        write_account_bundle_to_dir(&profile_dir, &api_key_account).expect("write account bundle");
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
 
         let config = fs::read_to_string(profile_dir.join("config.toml")).expect("read config");
         assert!(config.contains("model_provider = \"codex_local_access\""));

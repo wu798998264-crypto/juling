@@ -282,6 +282,30 @@ pub fn cancel(session_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(test)]
+pub(crate) fn isolated_test_environment() -> impl Drop {
+    tests::TestEnvGuard::new("juling-isolated-login")
+}
+
+/// Return a fresh fixture under an explicit, temporary test data root. Never
+/// register an existing directory or use a user's live configuration in tests.
+#[cfg(test)]
+pub(crate) fn isolated_test_profile() -> PathBuf {
+    let data = PathBuf::from(std::env::var_os("JULING_TOOLS_TEST_DATA_DIR").expect("test root"));
+    let data = data.canonicalize().unwrap();
+    assert!(data.starts_with(std::env::temp_dir().canonicalize().unwrap()));
+    let root = temp_login_root_dir().unwrap();
+    assert_eq!(root.parent().unwrap().canonicalize().unwrap(), data);
+    fs::create_dir_all(&root).unwrap();
+    assert_eq!(root.canonicalize().unwrap().parent(), Some(data.as_path()));
+    let id = uuid::Uuid::new_v4().to_string();
+    let dir = root.join(&id);
+    fs::create_dir(&dir).unwrap();
+    write_session_marker(&dir, &id).unwrap();
+    assert_eq!(owned_login_profile(&dir).unwrap(), dir);
+    dir
+}
+
 pub(super) fn owned_login_profile(path: &Path) -> Result<PathBuf, String> {
     const INVALID: &str = "CODEX_TEMP_LOGIN_RECOVERY_NOT_FOUND";
     let root = temp_login_root_dir()?.canonicalize().map_err(|_| INVALID)?;
@@ -1011,14 +1035,14 @@ mod tests {
     }
 
     /// 隔离测试数据目录与 HOME，避免测试写入真实应用数据。
-    struct TestEnvGuard {
+    pub(super) struct TestEnvGuard {
         root: PathBuf,
         previous_data_dir: Option<String>,
         previous_home: Option<String>,
     }
 
     impl TestEnvGuard {
-        fn new(prefix: &str) -> Self {
+        pub(super) fn new(prefix: &str) -> Self {
             let root = std::env::temp_dir().join(format!("{}-{}", prefix, uuid::Uuid::new_v4()));
             fs::create_dir_all(&root).expect("create test root");
             let previous_data_dir = std::env::var("JULING_TOOLS_TEST_DATA_DIR").ok();

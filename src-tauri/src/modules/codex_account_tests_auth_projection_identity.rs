@@ -1,4 +1,4 @@
-// Serialization must retain workspace identity even without an id_token.
+// Access-only OAuth projections retain workspace identity when metadata is absent.
 #[test]
 fn auth_projection_identity_falls_back_for_missing_or_blank_metadata() {
     for stored in [None, Some(String::new()), Some("  ".to_string())] {
@@ -9,12 +9,13 @@ fn auth_projection_identity_falls_back_for_missing_or_blank_metadata() {
             "projection",
             "synthetic-refresh",
         );
-        tokens.id_token.clear();
+        tokens.refresh_token = None;
         let mut account = build_test_oauth_account(tokens);
         account.account_id = stored;
         let value = build_auth_file_value(&account).expect("serialize OAuth auth");
         assert_eq!(value["tokens"]["account_id"].as_str(), Some("acc-access"));
-        assert_eq!(value["tokens"]["id_token"].as_str(), Some(""));
+        assert_eq!(value["tokens"]["id_token"], account.tokens.id_token);
+        assert_eq!(value["tokens"]["refresh_token"], "");
     }
 }
 
@@ -28,6 +29,7 @@ fn auth_projection_identity_preserves_explicit_stored_account_id() {
         "synthetic-refresh",
     );
     let mut account = build_test_oauth_account(tokens);
+    account.tokens.refresh_token = None;
     account.account_id = Some("acc-stored".into());
     let value = build_auth_file_value(&account).expect("serialize OAuth auth");
     assert_eq!(value["tokens"]["account_id"].as_str(), Some("acc-stored"));
@@ -42,7 +44,7 @@ fn auth_projection_identity_does_not_invent_identity_for_opaque_tokens() {
         "projection",
         "synthetic-refresh",
     );
-    tokens.id_token.clear();
+    tokens.refresh_token = None;
     tokens.access_token = "synthetic-opaque-access".into();
     let mut account = build_test_oauth_account(tokens);
     account.account_id = None;

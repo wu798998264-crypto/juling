@@ -721,6 +721,14 @@ async fn forward_with_policy(
             if status.is_success() { normalized |= super::replay_wire::instructions(&prepared.source_body,value); normalized |= super::response_wire::ResponseWire::default().stamp_response(value); }
         }
     }
+    // Check the outer response shape before interpreting a reasoning-only payload.
+    // A malformed or wrapped body is an invalid response, even if it contains usage.
+    let valid_response = value.as_ref().is_some_and(|body| {
+        body.get("id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| !id.trim().is_empty())
+            && body.get("output").is_some_and(Value::is_array)
+    });
     if let Some(value) = &value {
         if let Some(code) = super::quota_exhaustion::code(value) {
             let wait = retry_after_headers(&headers).max(super::events::retry_after_event(value));
@@ -728,7 +736,7 @@ async fn forward_with_policy(
         }
         tracker.capture_upstream_error(status.as_u16(), value);
         if status.is_success() {
-            if !compact && prepared.source_body["generate"] != false
+            if valid_response && !compact && prepared.source_body["generate"] != false
                 && super::response_product::empty_completion(value) {
                 let error = ServiceError::new(502, super::response_product::CODE, super::response_product::MESSAGE);
                 tracker.capture_usage(&value.get("response").unwrap_or(value).get("usage").cloned());
@@ -762,15 +770,7 @@ async fn forward_with_policy(
         let message = super::diagnostics::cloudflare_gateway_message(status, &headers);
         tracker.capture_response_error(message.as_deref(), false);
     }
-    if status.is_success()
-        && !value.as_ref().is_some_and(|value| {
-            value
-                .get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| !id.is_empty())
-                && value.get("output").is_some_and(Value::is_array)
-        })
-    {
+    if status.is_success() && !valid_response {
         let error = ServiceError::new(
             502,
             "invalid_upstream_response",

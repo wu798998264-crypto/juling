@@ -32,7 +32,7 @@ fn manual_import_codex_refresh_requires_independent_grant() {
 }
 
 #[test]
-fn account_switch_roundtrip_preserves_official_rotation_while_stored_access_is_valid() {
+fn account_switch_does_not_adopt_or_replace_a_rotated_desktop_session() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
@@ -59,20 +59,23 @@ fn account_switch_roundtrip_preserves_official_rotation_while_stored_access_is_v
     assert!(!super::managed_account_tokens_need_refresh(&outgoing));
 
     let runtime = tokio::runtime::Runtime::new().unwrap();
-    runtime.block_on(super::switch_account_managed(&incoming.id)).unwrap();
-    let saved = load_account(&outgoing.id).unwrap();
-    assert_eq!(saved.tokens.refresh_token, rotated.refresh_token);
-    assert_eq!(saved.token_generation, outgoing.token_generation + 1);
-    assert_eq!(super::read_official_oauth_tokens(&profile).unwrap().access_token, incoming.tokens.access_token);
-
-    runtime.block_on(super::switch_account_managed(&outgoing.id)).unwrap();
-    let restored = super::read_official_oauth_tokens(&profile).unwrap();
-    assert_eq!(restored.access_token, rotated.access_token);
-    assert_eq!(restored.refresh_token, rotated.refresh_token);
+    let before = fs::read(profile.join("auth.json")).unwrap();
+    let current = load_account_index().current_account_id;
+    for target in [&incoming, &outgoing] {
+        let error = runtime.block_on(super::switch_account_managed(&target.id)).unwrap_err();
+        assert!(error.contains("Codex 官方客户端登录"));
+        assert_eq!(fs::read(profile.join("auth.json")).unwrap(), before);
+        assert_eq!(load_account_index().current_account_id, current);
+        let saved = load_account(&target.id).unwrap();
+        assert_eq!(saved.tokens.access_token, target.tokens.access_token);
+        assert_eq!(saved.tokens.refresh_token, target.tokens.refresh_token);
+        assert_eq!(saved.token_generation, target.token_generation);
+    }
+    assert!(super::read_official_oauth_tokens(&profile).is_none());
 }
 
 #[test]
-fn live_authority_sync_finds_default_auth_with_electron_process_entries() {
+fn electron_process_entries_do_not_authorize_desktop_credential_import() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|err| err.into_inner());
@@ -128,16 +131,17 @@ fn live_authority_sync_finds_default_auth_with_electron_process_entries() {
     assert!(
         !super::sync_account_from_live_authority_sources_with_entries(&mut account, &[]).unwrap()
     );
+    let original = account.tokens.clone();
     assert!(
-        super::sync_account_from_live_authority_sources_with_entries(&mut account, &entries)
+        !super::sync_account_from_live_authority_sources_with_entries(&mut account, &entries)
             .unwrap()
     );
-
     let persisted = load_account(&account.id).unwrap();
-    assert_eq!(account.tokens.access_token, fresh.access_token);
-    assert_eq!(persisted.tokens.access_token, fresh.access_token);
-    assert_eq!(persisted.tokens.refresh_token, fresh.refresh_token);
-    assert_eq!(persisted.token_generation, generation + 1);
+    for item in [&account, &persisted] {
+        assert_eq!(item.tokens.access_token, original.access_token);
+        assert_eq!(item.tokens.refresh_token, original.refresh_token);
+        assert_eq!(item.token_generation, generation);
+    }
     assert_eq!(fs::read(auth_path).unwrap(), auth_before);
 }
 
@@ -274,7 +278,7 @@ fn runtime_snapshot_freshness_prefers_latest_official_refresh() {
 }
 
 #[test]
-fn runtime_authority_sync_writes_only_the_newest_running_profile() {
+fn runtime_authority_sync_chooses_the_newest_owned_and_marked_profile() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|err| err.into_inner());
@@ -303,7 +307,8 @@ fn runtime_authority_sync_writes_only_the_newest_running_profile() {
         "exp": 10_000i64,
         "https://api.openai.com/auth": { "chatgpt_account_id": "acc-current" }
     }));
-    let older_dir = env.codex_home().join("instance-older");
+    let older_dir = crate::modules::codex_temp_login::isolated_test_profile();
+    write_managed_projection_to_dir(&older_dir, &account).unwrap();
     write_oauth_auth_file(&older_dir, &older_tokens, "acc-current");
 
     let mut newer_tokens = make_codex_tokens(
@@ -317,11 +322,19 @@ fn runtime_authority_sync_writes_only_the_newest_running_profile() {
         "exp": 20_000i64,
         "https://api.openai.com/auth": { "chatgpt_account_id": "acc-current" }
     }));
-    let newer_dir = env.codex_home().join("instance-newer");
+    let newer_dir = crate::modules::codex_temp_login::isolated_test_profile();
     write_oauth_auth_file(&newer_dir, &newer_tokens, "acc-current");
-
+    let external = env.codex_home();
+    write_oauth_auth_file(&external, &newer_tokens, "acc-current");
+    write_managed_projection_to_dir(&external, &account).unwrap();
+    // Neither an external marker nor a temporary login without a projection suffices.
+    assert!(!super::sync_account_from_runtime_authority_dirs(
+        &account.id,
+        &[external, newer_dir.clone()],
+    ).unwrap());
+    write_managed_projection_to_dir(&newer_dir, &account).unwrap();
     assert!(
-        super::sync_account_from_runtime_authority_dirs(&account.id, &[older_dir, newer_dir])
+        super::sync_account_from_runtime_authority_dirs(&account.id, &[newer_dir, older_dir])
             .expect("sync newest runtime authority")
     );
     let persisted = load_account(&account.id).expect("load synced account");
@@ -353,22 +366,14 @@ fn reauth_consumer_sync_keeps_running_official_profile_unchanged() {
         "rt-runtime-current",
     );
     write_oauth_auth_file(&env.codex_home(), &runtime_tokens, "acc-current");
-
+    let before = fs::read(env.codex_home().join("auth.json")).unwrap();
     tokio::runtime::Runtime::new()
         .expect("create runtime")
         .block_on(super::sync_bound_oauth_consumers_after_reauth(&account.id))
         .expect("sync reauthorized local consumers");
 
-    let persisted_runtime = super::load_local_oauth_snapshot_from_official_store(&env.codex_home())
-        .expect("official runtime snapshot");
-    assert_eq!(
-        persisted_runtime.tokens.access_token,
-        runtime_tokens.access_token
-    );
-    assert_eq!(
-        persisted_runtime.tokens.refresh_token,
-        runtime_tokens.refresh_token
-    );
+    assert!(super::load_local_oauth_snapshot_from_official_store(&env.codex_home()).is_none());
+    assert_eq!(fs::read(env.codex_home().join("auth.json")).unwrap(), before);
     let persisted_account = load_account(&account.id).expect("local Juling account");
     assert_eq!(
         persisted_account.tokens.access_token,
@@ -445,7 +450,7 @@ fn explicit_keyring_auth_store_prefers_keychain() {
 }
 
 #[test]
-fn switch_presync_persists_current_rotated_refresh_token_before_overwrite() {
+fn switch_presync_only_persists_rotated_credentials_from_owned_login_profiles() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|err| err.into_inner());
@@ -482,10 +487,15 @@ fn switch_presync_persists_current_rotated_refresh_token_before_overwrite() {
     );
     write_oauth_auth_file(&env.codex_home(), &rotated_tokens, "acc-current");
 
-    assert!(
-        super::sync_account_from_runtime_authority_dirs(&current.id, &[env.codex_home()])
-            .expect("sync active official account")
-    );
+    let before = fs::read(env.codex_home().join("auth.json")).unwrap();
+    assert!(!super::sync_account_from_runtime_authority_dirs(&current.id, &[env.codex_home()]).unwrap());
+    assert_eq!(load_account(&current.id).unwrap().tokens.refresh_token, current.tokens.refresh_token);
+    assert_eq!(fs::read(env.codex_home().join("auth.json")).unwrap(), before);
+
+    let profile = crate::modules::codex_temp_login::isolated_test_profile();
+    write_managed_projection_to_dir(&profile, &current).unwrap();
+    write_oauth_auth_file(&profile, &rotated_tokens, "acc-current");
+    assert!(super::sync_account_from_runtime_authority_dirs(&current.id, &[profile]).unwrap());
     let persisted = load_account(&current.id).expect("load current account after presync");
     assert_eq!(persisted.tokens.access_token, rotated_tokens.access_token);
     assert_eq!(

@@ -201,7 +201,7 @@ fn native_chat_stream_keeps_distinct_ids_when_output_indices_are_missing() {
         StreamOutput::Event(value) => value.pointer("/choices/0/delta/content").and_then(Value::as_str),
         StreamOutput::Done => None,
     }).collect();
-    assert_eq!(text, "firstsecond");
+    assert_eq!(text, "first\n\nsecond");
     assert_eq!(chunks.last(), Some(&StreamOutput::Done));
 }
 #[test]

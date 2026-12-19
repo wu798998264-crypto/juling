@@ -74,6 +74,12 @@ fn switch_accepts_live_access_token_after_refresh_grant_is_invalid() {
     save_account(&account).expect("save refresh-grant failure");
     let runtime = tokio::runtime::Runtime::new().expect("create runtime");
 
+    let denied = runtime.block_on(super::prepare_account_for_instance_launch_preflight(&account.id))
+        .expect_err("refreshable OAuth must not be shared with the desktop");
+    assert!(denied.contains("Codex 官方客户端登录"));
+    // The separate access-only form still honours server revocation below.
+    account.tokens.refresh_token = None;
+    save_account(&account).unwrap();
     let prepared = runtime
         .block_on(super::prepare_account_switch_locked(&account.id, false))
         .expect("valid access still usable");

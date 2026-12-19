@@ -1731,7 +1731,7 @@ wire_api = "responses"
         let original_base = account.api_base_url.clone();
         let original_provider_id = account.api_provider_id.clone();
 
-        sync_api_key_account_from_local_state(&mut account, &base_dir);
+        sync_api_key_account_from_local_state(&mut account, &base_dir).expect("read loopback fixture");
 
         assert_eq!(account.api_base_url, original_base);
         assert_eq!(account.api_provider_id, original_provider_id);

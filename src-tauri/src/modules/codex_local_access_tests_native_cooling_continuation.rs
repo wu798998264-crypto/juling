@@ -209,7 +209,7 @@ async fn native_test_cooling_continuation_roundtrip(sse_overload: bool, short_co
                     }
                     return (StatusCode::SERVICE_UNAVAILABLE, Json(error)).into_response();
                 }
-                Json(json!({"id":format!("resp-fixture-{count}"),"status":"completed","output":[{"type":"reasoning","id":"reason-fixture","encrypted_content":"synthetic-owned-cipher"}]})).into_response()
+                Json(json!({"id":format!("resp-fixture-{count}"),"status":"completed","output":[{"type":"reasoning","id":"reason-fixture","encrypted_content":"synthetic-owned-cipher"},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"fixture answer"}]}]})).into_response()
             }
         }
     }));

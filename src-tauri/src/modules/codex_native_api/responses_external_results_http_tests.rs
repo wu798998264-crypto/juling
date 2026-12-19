@@ -304,7 +304,7 @@ async fn deepseek_child_history_replays_plaintext_without_forwarding_the_parent_
             upstream_bodies.lock().unwrap().push(body.clone());
             let Some(previous) = previous else {
                 return Json(json!({"id":"parent-response","object":"response","status":"completed",
-                    "output":[parent_reasoning]})).into_response();
+                    "output":[parent_reasoning,{"type":"function_call","name":"lookup","call_id":"call-1","arguments":"{}"}]})).into_response();
             };
             if !previous["encrypted_content"].is_null() || previous["content"][0]["type"] != "reasoning_text" {
                 return (StatusCode::BAD_REQUEST, Json(json!({"error":{

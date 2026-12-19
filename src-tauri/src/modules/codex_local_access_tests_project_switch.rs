@@ -1,5 +1,13 @@
 fn project_switch_test_profile(root: &std::path::Path, id: &str, binding: Option<String>) -> PathBuf {
-    let profile = root.join(id);
+    project_switch_test_profile_at(root, id, binding, root.join(id))
+}
+
+fn project_switch_test_profile_at(
+    root: &std::path::Path,
+    id: &str,
+    binding: Option<String>,
+    profile: PathBuf,
+) -> PathBuf {
     fs::create_dir_all(&profile).unwrap();
     #[cfg(target_os = "windows")]
     {
@@ -63,9 +71,11 @@ async fn project_switch_keeps_the_outgoing_profiles_rotated_oauth_credentials() 
         // The combined switch-and-launch entry can save the new binding before the old profile is overwritten.
         let instance_id = "rotation-selected-profile";
         let profile = project_switch_test_profile(&env.data_dir, instance_id, Some(incoming.id.clone()));
-        codex_account::write_account_bundle_to_dir(&profile, &outgoing).unwrap();
+        let mut access_only = outgoing.clone();
+        access_only.tokens.refresh_token = None;
+        codex_account::write_account_bundle_to_dir(&profile, &access_only).unwrap();
         let other = project_switch_test_profile(&env.data_dir, "rotation-other-profile", Some(outgoing.id.clone()));
-        codex_account::write_account_bundle_to_dir(&other, &outgoing).unwrap();
+        codex_account::write_account_bundle_to_dir(&other, &access_only).unwrap();
         let other_auth = fs::read(other.join(CODEX_PROFILE_AUTH_FILE)).unwrap();
 
         let rotated = make_oauth(&outgoing.id, 4_102_448_400, "fixture-rotated");
@@ -77,16 +87,17 @@ async fn project_switch_keeps_the_outgoing_profiles_rotated_oauth_credentials() 
         fs::write(&auth_path, serde_json::to_vec(&auth).unwrap()).unwrap();
 
         let switch = crate::commands::codex_instance::profile_switch::codex_switch_instance_account;
-        switch(instance_id.into(), incoming.id.clone(), None).await.unwrap();
-        let saved = codex_account::load_account(&outgoing.id).unwrap();
-        assert_eq!(saved.tokens.refresh_token, rotated.tokens.refresh_token);
-        assert_eq!(saved.token_generation, outgoing.token_generation + 1);
-        assert_eq!(codex_account::read_official_oauth_tokens(&profile).unwrap().access_token, incoming.tokens.access_token);
-        assert_eq!(fs::read(other.join(CODEX_PROFILE_AUTH_FILE)).unwrap(), other_auth);
-
-        switch(instance_id.into(), outgoing.id.clone(), None).await.unwrap();
-        assert_eq!(codex_account::read_official_oauth_tokens(&profile).unwrap().access_token, rotated.tokens.access_token);
-        assert_eq!(fs::read(other.join(CODEX_PROFILE_AUTH_FILE)).unwrap(), other_auth);
+        let before = fs::read(&auth_path).unwrap();
+        for target in [&incoming, &outgoing] {
+            let error = switch(instance_id.into(), target.id.clone(), None).await.unwrap_err();
+            assert!(error.contains("Codex 官方客户端登录"), "{error}");
+            let saved = codex_account::load_account(&outgoing.id).unwrap();
+            assert_eq!(saved.tokens.refresh_token, outgoing.tokens.refresh_token);
+            assert_eq!(saved.token_generation, outgoing.token_generation);
+            assert_eq!(fs::read(&auth_path).unwrap(), before);
+            assert_eq!(fs::read(other.join(CODEX_PROFILE_AUTH_FILE)).unwrap(), other_auth);
+            assert!(codex_account::read_official_oauth_tokens(&profile).is_none());
+        }
     }).await;
 }
 
@@ -187,7 +198,9 @@ async fn same_url_instance_keys_keep_models_separate_through_swap_and_reset() {
             }
             for (instance, selected) in order.into_iter().enumerate() {
                 let profile = &profiles[instance];
-                let auth: Value = serde_json::from_slice(&fs::read(profile.join(CODEX_PROFILE_AUTH_FILE)).unwrap()).unwrap();
+                // Gateway credentials belong to the provider config. A new profile
+                // must not acquire an official desktop login during a route change.
+                assert!(!profile.join(CODEX_PROFILE_AUTH_FILE).exists());
                 let config = crate::modules::codex_config_format::load_codex_config_doc(&profile.join(CODEX_PROFILE_CONFIG_FILE)).unwrap();
                 let gateway = config["model_providers"]["codex_local_access"]["base_url"].as_str().unwrap();
                 let client_model = config["model"].as_str().unwrap();
@@ -195,7 +208,8 @@ async fn same_url_instance_keys_keep_models_separate_through_swap_and_reset() {
                 let catalog: Value = serde_json::from_slice(&fs::read(profile.join(catalog_path)).unwrap()).unwrap();
                 assert!(catalog["models"].as_array().unwrap().iter().any(|model|
                     model["slug"] == client_model && model["display_name"] == model_ids[selected]));
-                let bearer = auth["OPENAI_API_KEY"].as_str().unwrap();
+                let bearer = config["model_providers"]["codex_local_access"]["experimental_bearer_token"].as_str().unwrap();
+                assert!(!bearer.is_empty() && !matches!(bearer, "fixture-a" | "fixture-b"));
                 let models: Value = client.get(format!("{gateway}/models")).bearer_auth(bearer)
                     .send().await.unwrap().error_for_status().unwrap().json().await.unwrap();
                 let ids = models["data"].as_array().unwrap();
@@ -397,7 +411,7 @@ async fn project_switch_oauth_to_relay_does_not_reuse_the_previous_api_service_r
             crate::models::codex::CodexTokens {
                 access_token: token.clone(),
                 id_token: token.clone(),
-                refresh_token: Some("fixture-refresh".into()),
+                refresh_token: None,
             },
         );
         codex_account::save_account(&oauth).unwrap();
@@ -412,9 +426,10 @@ async fn project_switch_oauth_to_relay_does_not_reuse_the_previous_api_service_r
         codex_account::save_account(&selected).unwrap();
 
         let instance_id = "oauth-to-relay";
-        let profile = project_switch_test_profile(
+        let profile = project_switch_test_profile_at(
             &env.data_dir, instance_id,
             Some(crate::modules::codex_instance::CODEX_API_SERVICE_BIND_ACCOUNT_ID.into()),
+            crate::modules::codex_temp_login::isolated_test_profile(),
         );
         let mut collection = test_local_access_collection(Vec::new());
         collection.port = old_port;
@@ -429,6 +444,7 @@ async fn project_switch_oauth_to_relay_does_not_reuse_the_previous_api_service_r
         let auth_path = profile.join(CODEX_PROFILE_AUTH_FILE);
         let read_auth = || serde_json::from_slice::<Value>(&fs::read(&auth_path).unwrap()).unwrap();
         assert_eq!(read_auth()["tokens"]["access_token"], token);
+        let official_auth = fs::read(&auth_path).unwrap();
         assert_ne!(read_config().get("model_provider").and_then(toml_edit::Item::as_str), Some("codex_local_access"));
 
         let db = rusqlite::Connection::open(profile.join("state_5.sqlite")).unwrap();
@@ -448,10 +464,12 @@ async fn project_switch_oauth_to_relay_does_not_reuse_the_previous_api_service_r
         let gateway = config["model_providers"]["codex_local_access"]["base_url"].as_str().unwrap();
         assert_ne!(url::Url::parse(gateway).unwrap().port(), Some(old_port));
         assert_eq!(codex_account::load_account(&selected.id).unwrap().api_base_url.as_deref(), Some(relay_base.as_str()));
-
+        assert_eq!(fs::read(&auth_path).unwrap(), official_auth);
+        let bearer = config["model_providers"]["codex_local_access"]["experimental_bearer_token"].as_str().unwrap();
+        assert!(!bearer.is_empty() && bearer != "selected-relay-key");
         let response = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(5))
             .build().unwrap().post(format!("{gateway}/responses"))
-            .bearer_auth(read_auth()["OPENAI_API_KEY"].as_str().unwrap())
+            .bearer_auth(bearer)
             .json(&json!({"model":"gpt-5.3-codex-spark","input":"fixture"}))
             .send().await.unwrap();
         let status = response.status();
@@ -469,7 +487,10 @@ async fn project_switch_writes_selected_profile_and_defers_chat_listener_until_l
         .lock().unwrap_or_else(|error| error.into_inner());
     let env = LocalAccessTestDataGuard::new("pure-instance-project-switch");
     super::with_chatgpt_plan_test_runtime(|| async {
-        let profile = project_switch_test_profile(&env.data_dir, "target-switch-fixture", None);
+        let profile = project_switch_test_profile_at(
+            &env.data_dir, "target-switch-fixture", None,
+            crate::modules::codex_temp_login::isolated_test_profile(),
+        );
         let state_path = profile.join(".codex-global-state.json");
         fs::write(&state_path, json!({
             "electron-account-renderer-state-v1":{"owner":"prior","inactive":{}},
@@ -618,15 +639,16 @@ async fn project_switch_official_binding_survives_service_startup_and_listener_r
     super::with_chatgpt_plan_test_runtime(|| async {
         assert!(crate::modules::config::get_user_config().codex_auto_restore_takeover_on_launch);
         let instance_id = "manual-official-instance";
-        let profile = project_switch_test_profile(
+        let profile = project_switch_test_profile_at(
             &env.data_dir, instance_id,
             Some(crate::modules::codex_instance::CODEX_API_SERVICE_BIND_ACCOUNT_ID.into()),
+            crate::modules::codex_temp_login::isolated_test_profile(),
         );
         let token = make_test_jwt(json!({"sub":"official-fixture", "email":"fixture@example.invalid", "exp":4_102_444_800i64,
             "https://api.openai.com/auth":{"user_id":"official-fixture","chatgpt_account_id":"official-workspace"}}));
         let oauth = CodexAccount::new(
             "official-fixture".into(), "fixture@example.invalid".into(), CodexTokens {
-                access_token: token.clone(), id_token: token.clone(), refresh_token: Some("fixture-refresh".into()),
+                access_token: token.clone(), id_token: token.clone(), refresh_token: None,
             },
         );
         codex_account::save_account(&oauth).unwrap();
@@ -740,9 +762,10 @@ async fn project_switch_api_disable_restores_oauth_archive_along_with_credential
     let _lock = crate::modules::test_support::env_lock()
         .lock().unwrap_or_else(|error| error.into_inner());
     let env = LocalAccessTestDataGuard::new("disable-project-switch");
-    let profile = project_switch_test_profile(
+    let profile = project_switch_test_profile_at(
         &env.data_dir, "disable-switch-fixture",
         Some(crate::modules::codex_instance::CODEX_API_SERVICE_BIND_ACCOUNT_ID.into()),
+        crate::modules::codex_temp_login::isolated_test_profile(),
     );
     let token = make_test_jwt(json!({"exp":4_102_444_800i64,"https://api.openai.com/auth":{
         "user_id":"user-a","chatgpt_account_id":"workspace-a"

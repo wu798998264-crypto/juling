@@ -89,7 +89,9 @@
             "seed",
             "rt-seed",
         ));
-        let managed_home = env.home_dir.join("managed-homes").join(&stored.id);
+        let managed_home = crate::modules::codex_temp_login::isolated_test_profile();
+        write_oauth_auth_file(&env.codex_home(), &stored.tokens, "acc-current");
+        assert!(super::read_official_oauth_tokens(&env.codex_home()).is_none());
         let latest_tokens = make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -119,7 +121,7 @@
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-managed-projection-sync-test");
+        let _env = TestEnvGuard::new("codex-managed-projection-sync-test");
 
         let stored = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
@@ -128,8 +130,9 @@
             "seed",
             "rt-seed",
         ));
-        let managed_home = env.home_dir.join("managed-homes").join(&stored.id);
+        let managed_home = crate::modules::codex_temp_login::isolated_test_profile();
         write_oauth_auth_file(&managed_home, &stored.tokens, "acc-current");
+        assert!(sync_managed_projection_from_auth_dir(&stored.id, &managed_home).is_err());
         write_managed_projection_to_dir(&managed_home, &stored).expect("write managed projection");
 
         let latest_tokens = make_codex_tokens(
@@ -649,14 +652,15 @@ multi_agent = true
             "model = \"gpt-5\"\nforced_login_method = \"api\"\n",
         )
         .expect("write oauth config");
-        let oauth_account = build_test_oauth_account(make_codex_tokens(
+        let mut oauth_account = build_test_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
             "org-current",
             "forced-login-method",
             "rt-forced-login-method",
         ));
-
+        assert!(write_auth_file_to_dir(&oauth_dir, &oauth_account).is_err());
+        oauth_account.tokens.refresh_token = None;
         write_auth_file_to_dir(&oauth_dir, &oauth_account).expect("write oauth bundle");
 
         let oauth_config =
@@ -831,7 +835,7 @@ multi_agent = true
         assert!(config.contains("supports_websockets = false"));
         assert!(!config.contains("openai_base_url"));
 
-        sync_api_key_account_from_local_state(&mut first, &base_dir);
+        sync_api_key_account_from_local_state(&mut first, &base_dir).expect("read relay fixture");
         assert_eq!(first.api_provider_mode, CodexApiProviderMode::Custom);
         assert_eq!(first.api_provider_id.as_deref(), Some("relay_a"));
         assert_eq!(first.api_provider_name.as_deref(), Some("Relay A"));
@@ -1245,13 +1249,36 @@ supports_websockets = false
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
     }
 
+    // Legacy combined profiles still need catalog and ownership checks after an
+    // upgrade. Use only a temporary login, with a synthetic access-only fixture.
+    fn seed_legacy_bound_profile(
+        dir: &std::path::Path,
+        provider: &CodexAccount,
+        owner: &CodexAccount,
+    ) {
+        crate::modules::codex_temp_login::owned_login_profile(dir).unwrap();
+        let before = ["auth.json", "config.toml"].map(|file| fs::read(dir.join(file)).ok());
+        let error = write_account_bundle_to_dir(dir, provider).unwrap_err();
+        assert!(error.contains("Codex 官方客户端登录"), "{error}");
+        assert_eq!(["auth.json", "config.toml"].map(|file| fs::read(dir.join(file)).ok()), before);
+
+        let mut access_only = owner.clone();
+        access_only.tokens.refresh_token = None;
+        write_auth_file_to_dir(dir, &access_only).unwrap();
+        super::write_api_key_provider_override_to_config_toml(dir, provider).unwrap();
+        super::write_managed_projection_with_credential_owner_to_dir(dir, provider, owner).unwrap();
+        super::sync_or_cleanup_managed_model_catalog_for_dir(dir, provider).unwrap();
+        let auth: serde_json::Value = serde_json::from_slice(&fs::read(dir.join("auth.json")).unwrap()).unwrap();
+        assert_eq!(auth["tokens"]["refresh_token"], "");
+    }
+
     #[test]
-    fn api_key_bound_oauth_keeps_oauth_login_and_imagegen_when_catalog_has_image() {
+    fn legacy_api_key_bound_oauth_keeps_oauth_login_and_imagegen_when_catalog_has_image() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let _env = TestEnvGuard::new("codex-api-key-bound-oauth-auth-test");
-        let base_dir = make_temp_dir("codex-api-key-bound-oauth-auth-test");
+        let base_dir = crate::modules::codex_temp_login::isolated_test_profile();
         let mut oauth = CodexAccount::new(
             "oauth-bound-auth-test".to_string(),
             "oauth@example.com".to_string(),
@@ -1279,7 +1306,7 @@ supports_websockets = false
         api_key.bound_oauth_account_id = Some(oauth.id.clone());
         save_account(&api_key).expect("save api key");
 
-        write_account_bundle_to_dir(&base_dir, &api_key).expect("write bound oauth bundle");
+        seed_legacy_bound_profile(&base_dir, &api_key, &oauth);
 
         let content = fs::read_to_string(base_dir.join("config.toml")).expect("read config");
         assert!(
@@ -1309,12 +1336,12 @@ supports_websockets = false
     }
 
     #[test]
-    fn api_key_bound_oauth_without_image_catalog_skips_actor() {
+    fn legacy_api_key_bound_oauth_without_image_catalog_skips_actor() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let _env = TestEnvGuard::new("codex-api-key-bound-oauth-no-image-test");
-        let base_dir = make_temp_dir("codex-api-key-bound-oauth-no-image-test");
+        let base_dir = crate::modules::codex_temp_login::isolated_test_profile();
         let mut previous_relay = CodexAccount::new_api_key(
             "previous-relay".to_string(),
             "previous-relay@example.com".to_string(),
@@ -1363,7 +1390,7 @@ supports_websockets = false
         api_key.bound_oauth_account_id = Some(oauth.id.clone());
         save_account(&api_key).expect("save api key");
 
-        write_account_bundle_to_dir(&base_dir, &api_key).expect("write bound oauth bundle");
+        seed_legacy_bound_profile(&base_dir, &api_key, &oauth);
 
         let content = fs::read_to_string(base_dir.join("config.toml")).expect("read config");
         assert!(content.contains("requires_openai_auth = true"));
@@ -1468,7 +1495,7 @@ supports_websockets = false
     }
 
     #[test]
-    fn api_key_bundle_bound_to_empty_id_token_oauth_writes_api_key_auth_file() {
+    fn empty_id_token_binding_requires_explicit_unbind_before_api_key_projection() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
@@ -1496,6 +1523,11 @@ supports_websockets = false
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
         let profile_dir = env.home_dir.join("managed-profile");
 
+        let err = write_account_bundle_to_dir(&profile_dir, &api_key_account).unwrap_err();
+        assert!(err.contains("Codex 官方客户端登录"));
+        assert!(!profile_dir.join("auth.json").exists());
+        assert!(!profile_dir.join("config.toml").exists());
+        api_key_account.bound_oauth_account_id = None;
         write_account_bundle_to_dir(&profile_dir, &api_key_account).expect("write account bundle");
 
         let auth_file: serde_json::Value = serde_json::from_str(
@@ -1525,11 +1557,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn api_key_bundle_bound_to_full_oauth_keeps_oauth_auth_file() {
+    fn legacy_api_key_bundle_bound_to_full_oauth_keeps_oauth_auth_file() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-api-key-bound-full-oauth-auth-file-test");
+        let _env = TestEnvGuard::new("codex-api-key-bound-full-oauth-auth-file-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1549,9 +1581,9 @@ supports_websockets = false
             vec![CODEX_IMAGE_MODEL_ID.to_string()],
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("managed-profile");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
 
-        write_account_bundle_to_dir(&profile_dir, &api_key_account).expect("write account bundle");
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
 
         let auth_file: serde_json::Value = serde_json::from_str(
             &fs::read_to_string(profile_dir.join("auth.json")).expect("read auth file"),
@@ -1583,11 +1615,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn api_key_bundle_bound_to_full_oauth_aligns_forced_login_method_to_oauth() {
+    fn legacy_api_key_bundle_bound_to_full_oauth_aligns_forced_login_method_to_oauth() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-api-key-bound-oauth-forced-login-method-test");
+        let _env = TestEnvGuard::new("codex-api-key-bound-oauth-forced-login-method-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1606,7 +1638,7 @@ supports_websockets = false
             Vec::new(),
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("managed-profile");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
         fs::create_dir_all(&profile_dir).expect("create profile dir");
         // 用户此前把官方客户端锁在 api 登录方式。
         fs::write(
@@ -1615,7 +1647,7 @@ supports_websockets = false
         )
         .expect("write config");
 
-        write_account_bundle_to_dir(&profile_dir, &api_key_account).expect("write account bundle");
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
 
         // auth.json 放的是绑定 OAuth 的凭据，登录方式必须跟着变成 chatgpt，否则官方会判未登录。
         let auth_file: serde_json::Value = serde_json::from_str(
@@ -1634,11 +1666,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn api_key_bound_oauth_projection_tracks_runtime_and_credential_owners() {
+    fn legacy_api_key_bound_oauth_projection_tracks_runtime_and_credential_owners() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-api-key-bound-oauth-projection-owner-test");
+        let _env = TestEnvGuard::new("codex-api-key-bound-oauth-projection-owner-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1657,10 +1689,9 @@ supports_websockets = false
             vec!["gpt-5.5".to_string()],
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("bound-profile");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
 
-        write_account_bundle_to_dir(&profile_dir, &api_key_account)
-            .expect("write bound OAuth bundle");
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
 
         let projection =
             read_managed_projection_from_dir(&profile_dir).expect("read managed projection");
@@ -1677,11 +1708,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn bound_oauth_rotation_sync_preserves_api_key_provider_config() {
+    fn legacy_bound_oauth_rotation_sync_preserves_api_key_provider_config() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-bound-oauth-rotation-sync-test");
+        let _env = TestEnvGuard::new("codex-bound-oauth-rotation-sync-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1700,9 +1731,8 @@ supports_websockets = false
             vec!["gpt-5.5".to_string()],
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("rotation-profile");
-        write_account_bundle_to_dir(&profile_dir, &api_key_account)
-            .expect("write bound OAuth bundle");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
         let config_before =
             fs::read_to_string(profile_dir.join("config.toml")).expect("read provider config");
 
@@ -1714,7 +1744,7 @@ supports_websockets = false
             "after-rotation",
             "rt-after-rotation",
         );
-        let rotated_auth = build_auth_file_value(&rotated_account).expect("build rotated auth");
+        let rotated_auth = build_oauth_auth_file(&rotated_account.tokens, "acc-current");
         fs::write(
             profile_dir.join("auth.json"),
             serde_json::to_string_pretty(&rotated_auth).expect("serialize rotated auth"),
@@ -1747,11 +1777,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn managed_bound_oauth_accepts_rotated_rt_without_last_refresh() {
+    fn legacy_managed_bound_oauth_accepts_rotated_rt_without_last_refresh() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-bound-oauth-no-last-refresh-test");
+        let _env = TestEnvGuard::new("codex-bound-oauth-no-last-refresh-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1770,9 +1800,8 @@ supports_websockets = false
             vec!["gpt-5.5".to_string()],
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("authority-profile");
-        write_account_bundle_to_dir(&profile_dir, &api_key_account)
-            .expect("write bound OAuth bundle");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
 
         let mut rotated_account = oauth_account.clone();
         rotated_account.tokens = make_codex_tokens(
@@ -1782,7 +1811,7 @@ supports_websockets = false
             "authority-after",
             "rt-authority-after",
         );
-        let mut rotated_auth = build_auth_file_value(&rotated_account).expect("build rotated auth");
+        let mut rotated_auth = serde_json::to_value(build_oauth_auth_file(&rotated_account.tokens, "acc-current")).unwrap();
         rotated_auth
             .as_object_mut()
             .expect("auth object")
@@ -1794,10 +1823,20 @@ supports_websockets = false
         .expect("write rotated auth");
 
         let mut stored = load_account(&oauth_account.id).expect("load stored OAuth account");
-        let changed = sync_account_from_authority_dir_if_current(&mut stored, &profile_dir)
+        // A combined profile belongs to its runtime provider. Automatic refresh must
+        // never treat that provider as the OAuth owner. Only an explicitly owned
+        // login can adopt the matching rotation without a last_refresh marker.
+        assert!(!sync_account_from_authority_dir_if_current(&mut stored, &profile_dir)
+            .expect("reject implicit sync from combined profile"));
+        assert_eq!(stored.tokens.refresh_token, oauth_account.tokens.refresh_token);
+        let snapshot = super::load_local_oauth_snapshot_from_official_store(&profile_dir).unwrap();
+        assert!(snapshot.last_refresh_at.is_none());
+        assert!(super::should_accept_managed_authority_snapshot(&stored, &snapshot, &profile_dir));
+        let synced = sync_managed_projection_from_auth_dir(&oauth_account.id, &profile_dir)
             .expect("adopt managed authority rotation");
-
+        let changed = stored.tokens.refresh_token != synced.tokens.refresh_token;
         assert!(changed);
+        stored = load_account(&oauth_account.id).expect("reload rotated OAuth account");
         assert_eq!(
             stored.tokens.refresh_token.as_deref(),
             Some("rt-authority-after")
@@ -1806,11 +1845,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn persisted_credential_owner_survives_api_key_unbind_for_later_oauth_sync() {
+    fn legacy_persisted_credential_owner_survives_api_key_unbind_for_later_oauth_sync() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-bound-oauth-unbind-owner-test");
+        let _env = TestEnvGuard::new("codex-bound-oauth-unbind-owner-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1830,9 +1869,8 @@ supports_websockets = false
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
         save_account(&api_key_account).expect("save bound API Key account");
-        let profile_dir = env.home_dir.join("unbound-profile");
-        write_account_bundle_to_dir(&profile_dir, &api_key_account)
-            .expect("write bound OAuth bundle");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
 
         let mut store = InstanceStore::new();
         store.instances.push(InstanceProfile {
@@ -1866,7 +1904,7 @@ supports_websockets = false
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-legacy-bound-oauth-owner-test");
+        let _env = TestEnvGuard::new("codex-legacy-bound-oauth-owner-test");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "demo@example.com",
             "acc-current",
@@ -1886,10 +1924,9 @@ supports_websockets = false
         );
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
         save_account(&api_key_account).expect("save bound API Key account");
-        let profile_dir = env.home_dir.join("legacy-profile");
-        write_account_bundle_to_dir(&profile_dir, &api_key_account)
-            .expect("write bound OAuth bundle");
-
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
+        seed_legacy_bound_profile(&profile_dir, &api_key_account, &oauth_account);
+        write_oauth_auth_file(&profile_dir, &oauth_account.tokens, "acc-current");
         let mut legacy_projection =
             read_managed_projection_from_dir(&profile_dir).expect("read projection");
         legacy_projection.version = 1;
@@ -1924,8 +1961,13 @@ supports_websockets = false
         let mut stored = load_account(&oauth_account.id).expect("load stored OAuth account");
         assert!(
             !sync_account_from_authority_dir_if_current(&mut stored, &profile_dir)
-                .expect("upgrade legacy projection without token delta")
+                .expect("reject implicit sync from a legacy combined profile")
         );
+        assert_eq!(read_managed_projection_from_dir(&profile_dir).unwrap().version, 1);
+        let synced = sync_managed_projection_from_auth_dir(&oauth_account.id, &profile_dir)
+            .expect("upgrade owned legacy projection without token delta");
+        assert_eq!(synced.tokens.refresh_token, stored.tokens.refresh_token);
+        assert_eq!(synced.token_generation, stored.token_generation);
         let upgraded =
             read_managed_projection_from_dir(&profile_dir).expect("read upgraded projection");
         assert_eq!(upgraded.version, CODEX_AUTH_PROJECTION_VERSION);
@@ -1936,11 +1978,11 @@ supports_websockets = false
     }
 
     #[test]
-    fn local_access_runtime_bound_oauth_keeps_oauth_login_and_imagegen() {
+    fn legacy_local_access_runtime_bound_oauth_keeps_oauth_login_and_imagegen() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|err| err.into_inner());
-        let env = TestEnvGuard::new("codex-local-access-bound-oauth-takeover-shape");
+        let _env = TestEnvGuard::new("codex-local-access-bound-oauth-takeover-shape");
         let oauth_account = seed_oauth_account(make_codex_tokens(
             "bound@example.com",
             "acc-bound",
@@ -1960,9 +2002,9 @@ supports_websockets = false
             vec![CODEX_IMAGE_MODEL_ID.to_string()],
         );
         runtime.bound_oauth_account_id = Some(oauth_account.id.clone());
-        let profile_dir = env.home_dir.join("api-service-profile");
+        let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
 
-        write_account_bundle_to_dir(&profile_dir, &runtime).expect("write bound oauth takeover");
+        seed_legacy_bound_profile(&profile_dir, &runtime, &oauth_account);
 
         let config = fs::read_to_string(profile_dir.join("config.toml")).expect("read config");
         assert!(
@@ -2023,9 +2065,8 @@ supports_websockets = false
 
         let config = fs::read_to_string(base_dir.join("config.toml")).expect("read config");
         assert!(config.contains("model_catalog_json = \"juling-model-catalog.json\""));
-        // Catalog sync maps custom display models onto official slugs. HTTP-only relays
-        // must keep their managed provider so supports_websockets=false stays effective.
-        assert!(config.contains("model = \"gpt-5.6-sol\""));
+        // Direct providers receive the upstream slug without a rewriting gateway.
+        assert!(config.contains("model = \"custom-a\""));
         assert!(config.contains("model_provider = \"codex_local_access\""));
         assert!(config.contains("base_url = \"https://relay.example.com/v1\""));
         assert!(config.contains("supports_websockets = false"));
@@ -2040,7 +2081,7 @@ supports_websockets = false
             .and_then(serde_json::Value::as_array)
             .expect("models should be an array");
         assert!(models.iter().any(|model| {
-            model.get("slug").and_then(serde_json::Value::as_str) == Some("gpt-5.6-sol")
+            model.get("slug").and_then(serde_json::Value::as_str) == Some("custom-a")
                 && model
                     .get("display_name")
                     .and_then(serde_json::Value::as_str)
@@ -2048,7 +2089,7 @@ supports_websockets = false
                 && model.get("visibility").and_then(serde_json::Value::as_str) == Some("list")
         }));
         assert!(models.iter().any(|model| {
-            model.get("slug").and_then(serde_json::Value::as_str) == Some("gpt-5.6-terra")
+            model.get("slug").and_then(serde_json::Value::as_str) == Some("custom-b")
                 && model
                     .get("display_name")
                     .and_then(serde_json::Value::as_str)
@@ -2178,9 +2219,8 @@ supports_websockets = false
             .expect("write multi-instance account projection");
         let config = fs::read_to_string(profile_dir.join("config.toml")).expect("read config");
         assert!(config.contains("model_catalog_json = \"juling-model-catalog.json\""));
-        // Catalog sync maps custom display models onto official slugs. HTTP-only relays
-        // must keep their managed provider so supports_websockets=false stays effective.
-        assert!(config.contains("model = \"gpt-5.6-sol\""));
+        // A direct relay must select the newly saved upstream model.
+        assert!(config.contains("model = \"custom-b\""));
         assert!(config.contains("model_provider = \"codex_local_access\""));
         assert!(config.contains("base_url = \"https://relay.example.com/v1\""));
         assert!(config.contains("supports_websockets = false"));

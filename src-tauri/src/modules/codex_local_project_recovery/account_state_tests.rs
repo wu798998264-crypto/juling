@@ -1,16 +1,21 @@
 use super::*;
 
 struct Fixture {
-    temp: tempfile::TempDir,
+    _temp: Option<tempfile::TempDir>,
+    home: std::path::PathBuf,
     root: String,
 }
 impl Fixture {
     fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().join("workspace");
+        Self::at(temp.path().to_path_buf(), Some(temp))
+    }
+    fn at(home: std::path::PathBuf, temp: Option<tempfile::TempDir>) -> Self {
+        let root = home.join("workspace");
         fs::create_dir(&root).unwrap();
         let f = Self {
-            temp,
+            _temp: temp,
+            home,
             root: root.to_string_lossy().into(),
         };
         let db = Connection::open(f.home().join("state_5.sqlite")).unwrap();
@@ -33,7 +38,7 @@ impl Fixture {
         f
     }
     fn home(&self) -> &Path {
-        self.temp.path()
+        &self.home
     }
     fn local(&self, alias: &str) -> Value {
         json!({
@@ -496,7 +501,9 @@ fn ssh_startup_keeps_adopted_entries_and_leaves_unsupported_files_untouched() {
 
 #[test]
 fn desktop_launch_restores_archived_groups_with_large_catalog() {
-    let f = Fixture::new();
+    let _lock = crate::modules::test_support::env_lock().lock().unwrap_or_else(|e| e.into_inner());
+    let _env = crate::modules::codex_temp_login::isolated_test_environment();
+    let f = Fixture::at(crate::modules::codex_temp_login::isolated_test_profile(), None);
     fs::write(f.home().join("config.toml"), "cli_auth_credentials_store = 'file'\n").unwrap();
     let auth = br#"{"auth_mode":"apikey","OPENAI_API_KEY":"fixture-key"}"#;
     fs::write(f.home().join("auth.json"), auth).unwrap();
@@ -559,7 +566,9 @@ fn desktop_launch_rejects_unrestorable_renderer_state_before_history_writes() {
 fn switch_without_launch_preserves_projects_with_large_catalog_and_history() {
     use base64::Engine as _;
 
-    let f = Fixture::new();
+    let _lock = crate::modules::test_support::env_lock().lock().unwrap_or_else(|e| e.into_inner());
+    let _env = crate::modules::codex_temp_login::isolated_test_environment();
+    let f = Fixture::at(crate::modules::codex_temp_login::isolated_test_profile(), None);
     let db = Connection::open(f.home().join("state_5.sqlite")).unwrap();
     db.execute_batch(
         "WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<300)

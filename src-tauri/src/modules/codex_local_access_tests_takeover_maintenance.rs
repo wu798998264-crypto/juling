@@ -511,7 +511,7 @@ fn takeover_restore_oauth_account(label: &str) -> CodexAccount {
                 "email": email, "exp": 4_102_444_800i64,
                 "https://api.openai.com/auth": { "chatgpt_account_id": account_id }
             })),
-            access_token: make_test_jwt(json!({"sub": label, "exp": 4_102_444_800i64})),
+            access_token: make_test_jwt(json!({"sub": account_id, "exp": 4_102_444_800i64})),
             refresh_token: Some(format!("refresh-{label}")),
         },
     );
@@ -532,7 +532,7 @@ async fn passive_takeover_restores_owned_oauth_without_replaying_old_refresh_tok
         "external",
         "unknown-owner",
     ] {
-        let profile = make_temp_dir(&format!("takeover-oauth-{scenario}"));
+        let profile = crate::modules::codex_temp_login::isolated_test_profile();
         let mut original = takeover_restore_oauth_account(&format!("original-{scenario}"));
         let owner = if scenario == "same" {
             original.clone()
@@ -549,7 +549,24 @@ async fn passive_takeover_restores_owned_oauth_without_replaying_old_refresh_tok
             "model = \"gpt-5.5\"\n",
         )
         .unwrap();
-        codex_account::write_account_bundle_to_dir(&profile, &original).unwrap();
+        // Construct a legacy backup without using the current projection writer.
+        // Its access token is newer than the initial account record. Later cases
+        // model rotation after the backup and must never replay that old grant.
+        let legacy_auth = |account: &CodexAccount| json!({
+            "auth_mode":"chatgpt", "last_refresh": chrono::Utc::now().timestamp(),
+            "tokens": {
+                "id_token":account.tokens.id_token, "access_token":account.tokens.access_token,
+                "refresh_token":account.tokens.refresh_token, "account_id":account.account_id
+            }
+        });
+        let auth_path = profile.join(CODEX_PROFILE_AUTH_FILE);
+        let mut original_backup = legacy_auth(&original);
+        original_backup["tokens"]["access_token"] = json!(make_test_jwt(
+            json!({"sub":original.id, "exp":4_102_446_000i64})
+        ));
+        assert!(codex_account::write_account_bundle_to_dir(&profile, &original).is_err());
+        assert!(!auth_path.exists());
+        fs::write(&auth_path, original_backup.to_string()).unwrap();
         let backup = CodexLocalAccessProfileTakeoverBackup {
             config_only: false,
             profile_dir: profile.to_string_lossy().to_string(),
@@ -564,13 +581,27 @@ async fn passive_takeover_restores_owned_oauth_without_replaying_old_refresh_tok
         write_local_access_profile_takeover(&profile, &collection, None, true)
             .await
             .unwrap();
-        let auth_path = profile.join(CODEX_PROFILE_AUTH_FILE);
+        // Modern takeover only changes the connection. Verify this before
+        // constructing the historical combined projection for restore.
+        assert_eq!(fs::read_to_string(&auth_path).unwrap(), original_backup.to_string());
+        let projection_path = profile.join(super::CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE);
+        assert!(!projection_path.exists());
+        let projection = json!({
+            "writer":"juling", "version":2,
+            "account_id":super::CODEX_LOCAL_ACCESS_RUNTIME_ACCOUNT_ID,
+            "email":"runtime@example.invalid", "token_generation":0,
+            "credential_account_id":owner.id, "credential_email":owner.email,
+            "credential_token_generation":owner.token_generation,
+            "written_at":chrono::Utc::now().timestamp()
+        });
+        fs::write(&projection_path, projection.to_string()).unwrap();
+        fs::write(&auth_path, legacy_auth(&owner).to_string()).unwrap();
         let mut live: Value =
             serde_json::from_str(&fs::read_to_string(&auth_path).unwrap()).unwrap();
         if matches!(scenario, "rotated" | "same") {
             live["tokens"]["refresh_token"] = json!("rotated-live-refresh");
             live["tokens"]["access_token"] = json!(make_test_jwt(
-                json!({"sub": "rotated", "exp": 4_102_448_400i64})
+                json!({"sub": owner.id, "exp": 4_102_448_400i64})
             ));
             fs::write(&auth_path, serde_json::to_string_pretty(&live).unwrap()).unwrap();
         }
@@ -588,7 +619,7 @@ async fn passive_takeover_restores_owned_oauth_without_replaying_old_refresh_tok
             original.token_updated_at = Some(chrono::Utc::now().timestamp() + 1);
             original.tokens.refresh_token = Some("newer-stored-refresh".to_string());
             original.tokens.access_token =
-                make_test_jwt(json!({"sub": "newer-original", "exp": 4_102_452_000i64}));
+                make_test_jwt(json!({"sub": original.id, "exp": 4_102_452_000i64}));
             codex_account::save_account(&original).unwrap();
         }
         if scenario == "legacy-marker" {
@@ -619,12 +650,35 @@ async fn passive_takeover_restores_owned_oauth_without_replaying_old_refresh_tok
                 });
             codex_account::save_account_index(&index).unwrap();
         }
+        if scenario == "newer-backup-owner" {
+            // The current grant cannot be exported by the restore path. Require
+            // an explicit desktop login and preserve both the live file and the
+            // recovery marker until that login has completed.
+            let previous = fs::read(&auth_path).unwrap();
+            let err = restore_profile_takeover_backup(&backup, &collection.api_key, true).unwrap_err();
+            assert!(err.contains("Codex 官方客户端登录"), "{err}");
+            assert_eq!(fs::read(&auth_path).unwrap(), previous);
+            assert!(profile.join(super::TAKEOVER_OWNERSHIP_FILE).is_file());
+            assert_eq!(codex_account::load_account(&original.id).unwrap().tokens.refresh_token,
+                original.tokens.refresh_token);
+            // Simulate the user's official sign-in. The next restore must
+            // preserve this newer session byte-for-byte, including extra fields.
+            let mut signed_in = legacy_auth(&original);
+            signed_in["login_source"] = json!("official-fixture");
+            fs::write(&auth_path, signed_in.to_string()).unwrap();
+        }
         let before_restore = fs::read_to_string(&auth_path).unwrap();
-        assert!(restore_profile_takeover_backup(&backup, &collection.api_key, true).unwrap());
+        // A rotation changes the grant and its expiration, never the subject.
+        assert!(restore_profile_takeover_backup(&backup, &collection.api_key, true)
+            .unwrap_or_else(|err| panic!("restore {scenario}: {err}")), "{scenario}");
         let after: Value = serde_json::from_str(&fs::read_to_string(&auth_path).unwrap()).unwrap();
         let expected_refresh = match scenario {
             "same" => "rotated-live-refresh",
-            "newer-backup-owner" => "newer-stored-refresh",
+            "newer-backup-owner" => {
+                assert_eq!(fs::read_to_string(&auth_path).unwrap(), before_restore);
+                assert_eq!(after["login_source"], "official-fixture");
+                "newer-stored-refresh"
+            },
             "external" | "unknown-owner" => {
                 assert_eq!(
                     fs::read_to_string(&auth_path).unwrap(),

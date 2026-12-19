@@ -1044,6 +1044,8 @@ fn build_auth_file_value_uses_real_token_update_time() {
     account.account_id = Some("acc-last-refresh".to_string());
     account.token_updated_at = Some(1_700_000_000);
 
+    assert!(build_auth_file_value(&account).is_err());
+    account.tokens.refresh_token = None;
     let auth_file = build_auth_file_value(&account).expect("build auth file");
     assert_eq!(
         auth_file
@@ -1196,6 +1198,7 @@ fn account_switch_does_not_stop_runtime_when_credential_prepare_fails() {
         "prepare-failure",
         "rt-prepare-failure",
     ));
+    account.tokens.refresh_token = None;
     account.requires_reauth = true;
     account.reauth_reason = Some("known refresh failure".to_string());
     account.tokens.access_token = make_jwt(serde_json::json!({
@@ -1367,7 +1370,9 @@ fn profile_mutation_lock_allows_one_writer_and_rejects_the_concurrent_writer() {
         Ok(_) => panic!("concurrent writer must be rejected"),
         Err(error) => error,
     };
-    assert!(second.contains("另一个 聚灵 环境正在操作"));
+    assert_eq!(second, super::profile_busy_message());
+    assert!(!second.is_empty());
+    assert_ne!(second, "codex.switchAuth.profileBusy");
 
     drop(first);
     super::try_acquire_profile_mutation_lease(&profile, "test-after-release")
@@ -1485,7 +1490,7 @@ fn account_switch_commits_only_after_runtime_stop_hook() {
 }
 
 #[test]
-fn account_switch_bound_provider_does_not_reenter_token_lock_after_runtime_stop() {
+fn account_switch_bound_provider_rejects_before_runtime_stop_or_credential_refresh() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
@@ -1516,35 +1521,26 @@ fn account_switch_bound_provider_does_not_reenter_token_lock_after_runtime_stop(
     assert!(!super::managed_account_tokens_need_refresh(&oauth));
 
     let runtime = tokio::runtime::Runtime::new().unwrap();
-    runtime.block_on(async {
+    let previous = load_account_index().current_account_id;
+    let error = runtime.block_on(async {
         tokio::time::timeout(
             std::time::Duration::from_secs(8),
             super::switch_account_managed_with_before_commit(&provider.id, || async {
-                // Wait until the token reaches the refresh margin after preflight.
-                while !super::managed_account_tokens_need_refresh(&oauth) {
-                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-                }
-                assert!(expiration > chrono::Utc::now().timestamp());
-                Ok(())
+                panic!("a bound provider must be rejected before stopping the desktop")
             }),
-        )
-        .await
-        .expect("provider configuration must not wait on its own OAuth lock")
-        .unwrap();
+        ).await.expect("preflight must not wait on the OAuth lock").unwrap_err()
     });
-    let auth: serde_json::Value =
-        serde_json::from_slice(&fs::read(env.codex_home().join("auth.json")).unwrap()).unwrap();
-    assert_eq!(auth["tokens"]["access_token"], oauth.tokens.access_token);
-    assert_eq!(load_account_index().current_account_id.as_deref(), Some(provider.id.as_str()));
-    let base_url = super::configured_provider_base_url(&env.codex_home()).unwrap();
-    let base_url = url::Url::parse(&base_url).unwrap();
-    assert_eq!(base_url.host_str(), Some("localhost"));
-    assert_eq!(base_url.path(), "/v1");
-    assert!(base_url.port().is_some());
+    assert!(error.contains("Codex 官方客户端登录"));
+    assert!(!env.codex_home().join("auth.json").exists());
+    assert!(!env.codex_home().join("config.toml").exists());
+    assert_eq!(load_account_index().current_account_id, previous);
+    let after = load_account(&oauth.id).unwrap();
+    assert_eq!(after.token_generation, oauth.token_generation);
+    assert_eq!(after.tokens.refresh_token, oauth.tokens.refresh_token);
 }
 
 #[test]
-fn reauth_switch_preserves_new_tokens_and_marks_account_current() {
+fn reauth_switch_keeps_new_tokens_in_juling_without_replacing_the_desktop_session() {
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|err| err.into_inner());
@@ -1561,7 +1557,7 @@ fn reauth_switch_preserves_new_tokens_and_marks_account_current() {
     index.current_account_id = Some(old_account.id.clone());
     save_account_index(&index).expect("save old current account");
 
-    let old_auth = build_auth_file_value(&old_account).expect("build old auth");
+    let old_auth = build_oauth_auth_file(&old_account.tokens, "acc-reauth-switch");
     fs::write(
         env.codex_home().join("auth.json"),
         serde_json::to_string_pretty(&old_auth).expect("serialize old auth"),
@@ -1582,16 +1578,19 @@ fn reauth_switch_preserves_new_tokens_and_marks_account_current() {
     assert_ne!(reauthed.tokens.id_token, old_account.tokens.id_token);
 
     let runtime = tokio::runtime::Runtime::new().expect("create runtime");
-    let switched = runtime
+    let old_desktop = fs::read(env.codex_home().join("auth.json")).unwrap();
+    let error = runtime
         .block_on(
             super::switch_account_managed_after_reauth_with_before_commit_options(
                 &reauthed.id,
                 reauthed.token_generation,
-                || async { Ok(()) },
+                || async { panic!("independent login must not stop the desktop") },
             ),
         )
-        .expect("commit newly authorized tokens");
-
+        .expect_err("independent reauthorization must stay local");
+    assert!(error.contains("Codex 官方客户端登录"));
+    assert_eq!(fs::read(env.codex_home().join("auth.json")).unwrap(), old_desktop);
+    let switched = load_account(&reauthed.id).unwrap();
     assert_eq!(switched.tokens.id_token, reauthed.tokens.id_token);
     assert_eq!(switched.tokens.access_token, reauthed.tokens.access_token);
     assert_eq!(switched.tokens.refresh_token, reauthed.tokens.refresh_token);
@@ -1616,6 +1615,9 @@ fn reauth_switch_rejects_changed_token_generation_before_stop() {
         "new",
         "rt-new",
     ));
+    let mut account = account;
+    account.tokens.refresh_token = None;
+    save_account(&account).unwrap();
     let hook_called = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let called_in_hook = hook_called.clone();
 
@@ -1650,6 +1652,9 @@ fn instance_launch_preflight_uses_local_credentials_without_internal_config_requ
         "launch-local",
         "rt-launch-local",
     ));
+    let mut account = account;
+    account.tokens.refresh_token = None;
+    save_account(&account).unwrap();
     let lock_path = super::codex_token_refresh_file_lock_path(&account.id);
     fs::create_dir_all(&lock_path).expect("occupy refresh lock path");
 
@@ -1676,6 +1681,8 @@ fn build_auth_file_value_matches_official_auth_shapes() {
         },
     );
     oauth.account_id = Some("acc-oauth".to_string());
+    assert!(build_auth_file_value(&oauth).is_err());
+    oauth.tokens.refresh_token = None;
     let oauth_file = build_auth_file_value(&oauth).expect("build oauth auth file");
     assert_eq!(
         oauth_file
@@ -1752,6 +1759,8 @@ fn merge_existing_auth_file_keeps_extra_fields_and_strips_previous_faces() {
         },
     );
     account.account_id = Some("acc-next".to_string());
+    assert!(build_auth_file_value(&account).is_err());
+    account.tokens.refresh_token = None;
     let next = build_auth_file_value(&account).expect("build next auth file");
     let merged = merge_existing_auth_file_value(existing, next);
 
@@ -1783,7 +1792,9 @@ fn merge_existing_auth_file_keeps_extra_fields_and_strips_previous_faces() {
 
 #[test]
 fn write_auth_file_to_dir_merges_existing_official_fields() {
-    let base_dir = make_temp_dir("codex-auth-merge-write-test");
+    let _lock = crate::modules::test_support::env_lock().lock().unwrap();
+    let _env = TestEnvGuard::new("codex-auth-merge-write-test");
+    let base_dir = crate::modules::codex_temp_login::isolated_test_profile();
     fs::write(
         base_dir.join("auth.json"),
         serde_json::json!({
@@ -1806,6 +1817,10 @@ fn write_auth_file_to_dir_merges_existing_official_fields() {
         },
     );
     account.account_id = Some("acc-next".to_string());
+    let before = fs::read(base_dir.join("auth.json")).unwrap();
+    assert!(write_auth_file_to_dir(&base_dir, &account).is_err());
+    assert_eq!(fs::read(base_dir.join("auth.json")).unwrap(), before);
+    account.tokens.refresh_token = None;
     write_auth_file_to_dir(&base_dir, &account).expect("write merged auth.json");
 
     let auth: serde_json::Value = serde_json::from_str(
@@ -1842,7 +1857,9 @@ fn write_auth_file_to_dir_merges_existing_official_fields() {
 fn write_auth_file_to_dir_restricts_credential_file_permissions() {
     use std::os::unix::fs::PermissionsExt;
 
-    let base_dir = make_temp_dir("codex-auth-permissions-test");
+    let _lock = crate::modules::test_support::env_lock().lock().unwrap();
+    let _env = TestEnvGuard::new("codex-auth-permissions-test");
+    let base_dir = crate::modules::codex_temp_login::isolated_test_profile();
     fs::write(
         base_dir.join("auth.json"),
         serde_json::json!({ "OPENAI_API_KEY": null }).to_string(),
@@ -1864,6 +1881,7 @@ fn write_auth_file_to_dir_restricts_credential_file_permissions() {
         },
     );
     account.account_id = Some("acc-permissions".to_string());
+    account.tokens.refresh_token = None;
     write_auth_file_to_dir(&base_dir, &account).expect("write auth.json");
 
     for name in ["auth.json", "auth.json.bak"] {
@@ -2237,13 +2255,15 @@ fn full_token_sub2api_candidate_preserves_explicit_subscription_expiry() {
                 tokens.clone(),
             );
             account.account_id = account_id_hint.clone();
+            assert!(build_auth_file_value(&account).unwrap_err().contains("Codex 官方客户端登录"));
+            account.tokens.refresh_token = None;
             let auth_file = build_auth_file_value(&account).expect("project auth.json");
             assert!(auth_file.get("personal_access_token").is_none());
             assert_eq!(
                 auth_file
                     .pointer("/tokens/refresh_token")
                     .and_then(serde_json::Value::as_str),
-                Some("rt-oauth-expiry")
+                Some("")
             );
             assert_eq!(
                 auth_file
@@ -3723,9 +3743,13 @@ fn runtime_prepare_projects_expired_id_token_when_access_token_is_valid() {
     }));
     tokens.refresh_token = None;
     let account = seed_oauth_account(tokens);
-    let profile_dir = env.home_dir.join("managed-instance");
-    fs::create_dir_all(&profile_dir).expect("create managed instance");
-    fs::write(profile_dir.join("auth.json"), "existing-auth").expect("seed existing auth");
+    let external = env.home_dir.join("managed-instance");
+    fs::create_dir_all(&external).unwrap();
+    fs::write(external.join("auth.json"), "existing-auth").unwrap();
+    assert!(write_auth_file_to_dir(&external, &account).is_err());
+    assert_eq!(fs::read(external.join("auth.json")).unwrap(), b"existing-auth");
+    let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
+    fs::write(profile_dir.join("auth.json"), "{}").unwrap();
 
     let runtime = tokio::runtime::Runtime::new().expect("create runtime");
     let prepared = runtime
@@ -3765,6 +3789,7 @@ fn valid_access_token_is_not_blocked_by_previous_refresh_token_failure() {
             "poid": "org-guard-fallback"
         }
     }));
+    tokens.refresh_token = None;
     let mut account = seed_oauth_account(tokens);
     account.requires_reauth = true;
     account.reauth_reason = Some(format_refresh_error_for_user(
@@ -3772,9 +3797,8 @@ fn valid_access_token_is_not_blocked_by_previous_refresh_token_failure() {
     ));
     save_account(&account).expect("save reused RT account");
 
-    let profile_dir = env.home_dir.join("guarded-instance");
-    fs::create_dir_all(&profile_dir).expect("create guarded instance");
-    fs::write(profile_dir.join("auth.json"), "existing-auth").expect("seed existing auth");
+    let profile_dir = crate::modules::codex_temp_login::isolated_test_profile();
+    fs::write(profile_dir.join("auth.json"), "{}").unwrap();
     let runtime = tokio::runtime::Runtime::new().expect("create runtime");
 
     let prepared = runtime

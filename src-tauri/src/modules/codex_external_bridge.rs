@@ -259,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn oauth_projection_preserves_a_manually_configured_loopback_endpoint() {
+    fn independent_login_keeps_a_manually_configured_loopback_endpoint() {
         use crate::models::codex::CodexTokens;
         let _lock = crate::modules::test_support::env_lock()
             .lock()
@@ -284,18 +284,20 @@ mod tests {
             },
         );
         let preserved = preserved_url_at(&fixture.0, &account, Some(&oauth), None);
-        super::super::write_auth_file_to_dir_with_after_commit_and_bridge(
+        assert_eq!(preserved.as_deref(), Some(endpoint));
+        let error = super::super::write_auth_file_to_dir_with_after_commit_and_bridge(
             &fixture.0,
             &account,
             || {},
             preserved,
         )
-        .unwrap();
+        .unwrap_err();
+        assert!(error.contains("Codex 官方客户端登录"));
         let content = std::fs::read_to_string(&config_path).unwrap();
         let doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&content).unwrap();
         assert_eq!(doc["openai_base_url"].as_str(), Some(endpoint));
         let auth: Value = serde_json::from_slice(&std::fs::read(&auth_path).unwrap()).unwrap();
-        assert_eq!(auth["tokens"]["access_token"], "new-access");
+        assert_eq!(auth, oauth);
 
         let api_auth = json!({"auth_mode":"apikey", "OPENAI_API_KEY":"fixture-key"});
         assert_eq!(preserved_url_at(&fixture.0, &account, Some(&api_auth), None), None);
@@ -308,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn oauth_projections_automatically_preserve_verified_bridge_and_api_projection_clears_it() {
+    fn independent_logins_preserve_verified_bridge_and_api_projection_clears_it() {
         use crate::models::codex::{CodexApiProviderMode, CodexTokens};
         let _lock = crate::modules::test_support::env_lock()
             .lock()
@@ -340,13 +342,14 @@ mod tests {
             .unwrap();
             let bridge = preserved_url_at(&fixture.0, &account, Some(&auth), Some(&journal));
             assert_eq!(bridge.as_deref(), Some(endpoint));
-            super::super::write_auth_file_to_dir_with_after_commit_and_bridge(
+            let error = super::super::write_auth_file_to_dir_with_after_commit_and_bridge(
                 &fixture.0,
                 &account,
                 || {},
                 bridge,
             )
-            .unwrap();
+            .unwrap_err();
+            assert!(error.contains("Codex 官方客户端登录"));
             let config = std::fs::read_to_string(&config_path).unwrap();
             assert!(config.contains(endpoint));
             assert!(config.contains("chatgpt-web/test"));
@@ -355,7 +358,7 @@ mod tests {
                 &std::fs::read_to_string(fixture.0.join("auth.json")).unwrap(),
             )
             .unwrap();
-            assert_eq!(auth["tokens"]["access_token"], format!("{id}-access"));
+            assert_eq!(auth, oauth);
             assert_eq!(
                 std::fs::read_to_string(fixture.0.join("models_cache.json")).unwrap(),
                 "native-and-web-cache"
@@ -391,7 +394,7 @@ mod tests {
             CodexTokens {
                 id_token: "id".into(),
                 access_token: "access".into(),
-                refresh_token: Some("refresh".into()),
+                refresh_token: None,
             },
         );
         assert_eq!(

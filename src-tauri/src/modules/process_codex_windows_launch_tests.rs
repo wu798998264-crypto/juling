@@ -268,7 +268,21 @@ function Get-AppxPackageManifest {{ [xml]'{xml}' }}"#,
         ] {
             let launch = run(&apps, &path, family).unwrap().unwrap();
             assert_eq!(launch.app_id, "App");
-            assert_eq!(Path::new(&launch.executable), exe);
+            // Windows can expand a short TEMP directory (RUNNER~1) in
+            // GetFullPath. Require both paths to exist and name the same file.
+            assert_eq!(launch.family_name, family);
+            assert_eq!(
+                Path::new(&launch.executable).canonicalize().unwrap(),
+                exe.canonicalize().unwrap()
+            );
+            assert!(codex_package_launcher::matches_package_entry(
+                &codex_package_launch_request(
+                    &launch, None, None, &[], &[], dir.path().join("receipt"), "test".into(),
+                ),
+                family,
+                Path::new(&launch.executable).parent().unwrap().parent().unwrap(),
+                &manifest(&apps),
+            ));
         }
         assert!(run(APP, &exe, "OpenAI.Codex_other").unwrap().is_none());
         assert_eq!(
