@@ -226,7 +226,12 @@ fn recovery_of_an_old_snapshot_does_not_replace_a_concurrent_save() {
     save_account(&pending).unwrap();
     fs::write(path.with_extension("json.bak"), &old_backup).unwrap();
     let current = fs::read(&path).unwrap();
-    let loaded = deserialize_account_from_storage(&path, "previously read broken bytes").unwrap();
+    let loaded = deserialize_account_from_storage(
+        &path,
+        "previously read broken bytes",
+        DetailRead::Regular,
+    )
+    .unwrap();
     assert_eq!(loaded.notes, pending.notes);
     assert_eq!(fs::read(&path).unwrap(), current);
     assert_eq!(
@@ -271,4 +276,8 @@ fn oauth_still_accepts_legacy_token_only_encryption_with_a_bom() {
     assert_eq!(authorized.id, pending.id);
     assert_eq!(authorized.notes, pending.notes);
     assert_eq!(authorized.token.refresh_token, "new-refresh");
+    let persisted = load_account(&pending.id).unwrap();
+    assert_eq!(persisted.token.refresh_token, authorized.token.refresh_token);
+    assert_eq!(persisted.notes, pending.notes);
+    assert!(!persisted.pending_oauth);
 }

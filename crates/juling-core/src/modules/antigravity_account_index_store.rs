@@ -1175,7 +1175,16 @@ mod tests {
         if let Some(root) = std::env::var_os(CHILD_ROOT) {
             let root = PathBuf::from(root);
             let store = AccountIndexStore::new(root.clone());
+            // Prove the child cannot acquire the parent's lock. A cold SQLite
+            // initialization on a slow volume can itself take longer than the
+            // ordinary lock timeout, so synchronize on the completed write.
+            assert!(store.try_lock_writes().unwrap().is_none());
             fs::write(root.join("child-ready"), "").unwrap();
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while !root.join("parent-committed").exists() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            assert!(root.join("parent-committed").exists());
             let _lock = store.lock_writes().unwrap();
             let index = active(&store);
             assert!(index
@@ -1188,6 +1197,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = AccountIndexStore::new(dir.path().into());
         let lock = store.lock_writes().unwrap();
+        store.replace(&fixture(2)).unwrap();
         let child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "modules::antigravity_account_index_store::tests::antigravity_index_os_lock_serializes_separate_processes"])
             .env(CHILD_ROOT, dir.path())
@@ -1201,6 +1211,7 @@ mod tests {
         index.accounts.pop();
         index.current_account_id = None;
         store.replace(&index).unwrap();
+        fs::write(dir.path().join("parent-committed"), "").unwrap();
         drop(lock);
         let output = child.wait_with_output().unwrap();
         assert!(output.status.success());

@@ -97,9 +97,16 @@ fn serialize_account_for_storage(account: &Account) -> Result<String, String> {
     crate::modules::secure_account_storage::serialize_account_file("antigravity", account)
 }
 
+#[derive(Clone, Copy)]
+enum DetailRead {
+    Regular,
+    ForUpdate,
+}
+
 fn deserialize_account_from_storage(
     account_path: &PathBuf,
     content: &str,
+    purpose: DetailRead,
 ) -> Result<Account, String> {
     use sha2::{Digest, Sha256};
 
@@ -144,7 +151,10 @@ fn deserialize_account_from_storage(
             }
         }
     };
-    if needs_rewrite {
+    // Upserts already rewrite the selected account in the current format.
+    // Queuing its old snapshot here can take the same file lock just before
+    // the foreground save and cause a spurious Windows sharing violation.
+    if needs_rewrite && matches!(purpose, DetailRead::Regular) {
         let account_for_rewrite = account.clone();
         modules::deferred_account_rewrite::schedule_account_rewrite_if_unchanged(
             "antigravity",
@@ -359,10 +369,19 @@ pub fn schedule_index_migration() -> Result<(), String> {
 
 /// 加载账号数据
 pub fn load_account(account_id: &str) -> Result<Account, String> {
-    load_account_if_present(account_id)?.ok_or_else(|| format!("账号不存在: {}", account_id))
+    load_account_if_present(account_id, DetailRead::Regular)?
+        .ok_or_else(|| format!("账号不存在: {}", account_id))
 }
 
-fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> {
+fn load_account_for_update(account_id: &str) -> Result<Account, String> {
+    load_account_if_present(account_id, DetailRead::ForUpdate)?
+        .ok_or_else(|| format!("账号不存在: {}", account_id))
+}
+
+fn load_account_if_present(
+    account_id: &str,
+    purpose: DetailRead,
+) -> Result<Option<Account>, String> {
     let accounts_dir = get_accounts_dir()?;
     let account_path = accounts_dir.join(format!("{}.json", account_id));
     let content = match fs::read_to_string(&account_path) {
@@ -371,7 +390,7 @@ fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> 
         Err(error) => return Err(format!("读取账号数据失败: {}", error)),
     };
 
-    let mut account = deserialize_account_from_storage(&account_path, &content)
+    let mut account = deserialize_account_from_storage(&account_path, &content, purpose)
         .map_err(|error| format!("{error} (account file: {account_id}.json)"))?;
     if account.token.project_id.as_deref() == Some("aicode-consumers") {
         account.token.project_id = None;
@@ -629,7 +648,7 @@ fn find_matching_account_id(
             return Ok(Some(summary.id.clone()));
         }
 
-        let existing = match load_account(&summary.id) {
+        let existing = match load_account_for_update(&summary.id) {
             Ok(account) => account,
             Err(err) => {
                 modules::logger::log_warn(&format!(
@@ -718,7 +737,7 @@ pub(super) fn create_pending_oauth_account_with_tags(
         .iter()
         .find(|item| item.email.trim().eq_ignore_ascii_case(&email));
     let loaded = existing
-        .map(|item| load_account_if_present(&item.id))
+        .map(|item| load_account_if_present(&item.id, DetailRead::ForUpdate))
         .transpose()?
         .flatten();
     let mut account = match loaded {
@@ -778,7 +797,7 @@ pub fn upsert_account(
     let existing_account_id = index
         .accounts
         .iter()
-        .filter_map(|summary| load_account(&summary.id).ok())
+        .filter_map(|summary| load_account_for_update(&summary.id).ok())
         .find(|account| account.pending_oauth && account.email.trim().eq_ignore_ascii_case(&email))
         .map(|account| account.id)
         .or(find_matching_account_id(&index, &email, &token)?)
@@ -793,7 +812,7 @@ pub fn upsert_account(
     // Existing IDs are referenced by instances, wakeup tasks and groups. Reimport
     // updates credentials in place; deterministic IDs apply only to new accounts.
     let mut account = if let Some(account_id) = existing_account_id {
-        let mut account = match load_account_if_present(&account_id)? {
+        let mut account = match load_account_if_present(&account_id, DetailRead::ForUpdate)? {
             Some(account) => account,
             None => {
                 let mut account = Account::new(account_id.clone(), email.clone(), token.clone());

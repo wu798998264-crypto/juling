@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 
 // Build a Windows portable archive from the files emitted by `tauri build`.
-// The archive mirrors the layout used by the installed Tauri application:
-// the executable and native DLLs are at the root, with Tauri resources in
-// the sibling `resources` directory.
+// Tauri may stage its resources only inside NSIS/MSI. Use the same source
+// mapping for portable builds, even on a clean runner without staged files.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -62,7 +61,7 @@ function listFilesRecursive(rootDir) {
   return result;
 }
 
-function collectPortableFiles({ releaseDir, executablePath }) {
+function collectPortableFiles({ releaseDir, executablePath, tauriDir }) {
   const files = [{ sourcePath: executablePath, archivePath: path.basename(executablePath) }];
 
   // Tauri places externalBin and bundle resources in this directory. Keep the
@@ -70,6 +69,8 @@ function collectPortableFiles({ releaseDir, executablePath }) {
   const resourcesDir = path.join(releaseDir, 'resources');
   if (fs.existsSync(resourcesDir)) {
     for (const sourcePath of listFilesRecursive(resourcesDir)) {
+      // Do not bring back retired helpers from a previously cached build.
+      if (tauriDir && /^scripts[\\/]/i.test(path.relative(resourcesDir, sourcePath))) continue;
       files.push({
         sourcePath,
         archivePath: path.posix.join('resources', path.relative(resourcesDir, sourcePath).split(path.sep).join('/')),
@@ -77,22 +78,32 @@ function collectPortableFiles({ releaseDir, executablePath }) {
     }
   }
 
-  // Current Tauri Windows builds emit mapped resources beside the executable,
-  // not below resources/. Preserve both layouts for runtime path resolution.
-  for (const name of ['native-menu-icons', 'scripts', 'licenses']) {
-    const directory = path.join(releaseDir, name);
-    if (!fs.existsSync(directory)) continue;
-    for (const sourcePath of listFilesRecursive(directory)) {
-      files.push({
-        sourcePath,
-        archivePath: path.relative(releaseDir, sourcePath).split(path.sep).join('/'),
-      });
+  if (tauriDir) {
+    const config = JSON.parse(fs.readFileSync(path.join(tauriDir, 'tauri.conf.json'), 'utf8'));
+    for (const [source, destination] of Object.entries(config.bundle.resources)) {
+      const archivePath = destination.replaceAll('\\', '/');
+      if (/^\/|:|(?:^|\/)\.\.?(?:\/|$)/.test(archivePath) || !archivePath ||
+          files.some(file => file.archivePath.toLowerCase() === archivePath.toLowerCase())) {
+        throw new Error(`Invalid or duplicate portable resource: ${destination}`);
+      }
+      files.push({ sourcePath: path.resolve(tauriDir, source), archivePath });
     }
-  }
-
-  for (const name of ['NOTICE.txt', '升级说明.md']) {
-    const sourcePath = path.join(releaseDir, name);
-    if (fs.existsSync(sourcePath)) files.push({ sourcePath, archivePath: name });
+  } else {
+    // Standalone callers may provide an already staged application directory.
+    for (const name of ['native-menu-icons', 'scripts', 'licenses']) {
+      const directory = path.join(releaseDir, name);
+      if (!fs.existsSync(directory)) continue;
+      for (const sourcePath of listFilesRecursive(directory)) {
+        files.push({
+          sourcePath,
+          archivePath: path.relative(releaseDir, sourcePath).split(path.sep).join('/'),
+        });
+      }
+    }
+    for (const name of ['NOTICE.txt', '升级说明.md']) {
+      const sourcePath = path.join(releaseDir, name);
+      if (fs.existsSync(sourcePath)) files.push({ sourcePath, archivePath: name });
+    }
   }
 
   // Some Windows toolchains emit a loader/runtime DLL beside the executable.
@@ -212,7 +223,11 @@ function createZip(entries) {
 function buildWindowsPortableArchive({ releaseDir, outputDir, version, executable }) {
   const releaseRoot = path.resolve(releaseDir);
   const executablePath = findExecutable(releaseRoot, executable && path.resolve(executable));
-  const files = collectPortableFiles({ releaseDir: releaseRoot, executablePath });
+  const files = collectPortableFiles({
+    releaseDir: releaseRoot,
+    executablePath,
+    tauriDir: path.resolve(__dirname, '../../src-tauri'),
+  });
   const archiveRoot = `Juling_${version}_x64-portable`;
   const entries = files.map((file) => ({
     sourcePath: file.sourcePath,

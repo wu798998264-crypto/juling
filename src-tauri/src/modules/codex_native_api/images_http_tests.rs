@@ -882,6 +882,12 @@ fn oauth_image_completion() -> axum::response::Response {
     ([("content-type", "text/event-stream")], format!("data: {}\n\n", oauth_image_completion_event())).into_response()
 }
 
+// The opening budget also covers identity storage and request preparation.
+// Give real loopback requests time to reach the handler on Windows. Stall
+// the synthetic upstream for much longer so only the header deadline wins.
+const IMAGE_TEST_OPEN: Duration = Duration::from_millis(750);
+const STALLED_IMAGE_HEADERS: Duration = Duration::from_secs(5);
+
 #[tokio::test]
 async fn image_headers_use_image_open_timeout_instead_of_text_timeout() {
     let calls = Arc::new(AtomicUsize::new(0));
@@ -889,8 +895,12 @@ async fn image_headers_use_image_open_timeout_instead_of_text_timeout() {
         .route(
             "/v1/responses",
             post(|State(calls): State<Arc<AtomicUsize>>| async move {
-                calls.fetch_add(1, Ordering::SeqCst);
-                tokio::time::sleep(Duration::from_millis(90)).await;
+                let delay = if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                    Duration::from_millis(100)
+                } else {
+                    STALLED_IMAGE_HEADERS
+                };
+                tokio::time::sleep(delay).await;
                 oauth_image_completion()
             }),
         )
@@ -899,7 +909,7 @@ async fn image_headers_use_image_open_timeout_instead_of_text_timeout() {
     {
         let mut policy = host.policy.lock().unwrap();
         policy.open_timeout = Duration::from_millis(20);
-        policy.image_open_timeout = Duration::from_millis(300);
+        policy.image_open_timeout = Duration::from_secs(2);
     }
     let response = client()
         .post(format!("http://{}/v1/images/generations", handle.addr))
@@ -912,8 +922,8 @@ async fn image_headers_use_image_open_timeout_instead_of_text_timeout() {
     let _: Value = response.json().await.unwrap();
     {
         let mut policy = host.policy.lock().unwrap();
-        policy.open_timeout = Duration::from_secs(1);
-        policy.image_open_timeout = Duration::from_millis(25);
+        policy.open_timeout = Duration::from_secs(10);
+        policy.image_open_timeout = IMAGE_TEST_OPEN;
     }
     let response = client()
         .post(format!("http://{}/v1/images/generations", handle.addr))
@@ -925,6 +935,7 @@ async fn image_headers_use_image_open_timeout_instead_of_text_timeout() {
     assert_eq!(response.status(), 504);
     let error: Value = response.json().await.unwrap();
     assert_eq!(error["error"]["code"], "upstream_connect_timeout");
+    assert!(error["error"]["message"].as_str().unwrap().contains("response headers timed out"));
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     assert_eq!(host.capacity.available_permits(), 1);
     cleanup(handle, upstream, root).await;
@@ -989,7 +1000,7 @@ async fn image_stream_open_attempts_include_first_attempt_and_have_their_own_bud
             "/v1/responses",
             post(|State(calls): State<Arc<AtomicUsize>>| async move {
                 calls.fetch_add(1, Ordering::SeqCst);
-                tokio::time::sleep(Duration::from_millis(200)).await;
+                tokio::time::sleep(STALLED_IMAGE_HEADERS).await;
                 oauth_image_completion()
             }),
         )
@@ -997,7 +1008,7 @@ async fn image_stream_open_attempts_include_first_attempt_and_have_their_own_bud
     let (handle, host, upstream, root) = fixture(app, true, false).await;
     {
         let mut policy = host.policy.lock().unwrap();
-        policy.image_open_timeout = Duration::from_millis(30);
+        policy.image_open_timeout = IMAGE_TEST_OPEN;
         policy.stream_open_max_attempts = 3;
     }
     host.retries.store(5, Ordering::SeqCst);
@@ -1008,8 +1019,11 @@ async fn image_stream_open_attempts_include_first_attempt_and_have_their_own_bud
         .send()
         .await
         .unwrap();
-    assert_eq!(response.status(), 504);
-    let _: Value = response.json().await.unwrap();
+    let status = response.status();
+    let error: Value = response.json().await.unwrap();
+    assert_eq!(status, 504, "{error}");
+    assert_eq!(error["error"]["code"], "upstream_connect_timeout");
+    assert!(error["error"]["message"].as_str().unwrap().contains("response headers timed out"));
     assert_eq!(calls.load(Ordering::SeqCst), 3);
     host.retries.store(0, Ordering::SeqCst);
     let response = client()
@@ -1019,8 +1033,11 @@ async fn image_stream_open_attempts_include_first_attempt_and_have_their_own_bud
         .send()
         .await
         .unwrap();
-    assert_eq!(response.status(), 504);
-    let _: Value = response.json().await.unwrap();
+    let status = response.status();
+    let error: Value = response.json().await.unwrap();
+    assert_eq!(status, 504, "{error}");
+    assert_eq!(error["error"]["code"], "upstream_connect_timeout");
+    assert!(error["error"]["message"].as_str().unwrap().contains("response headers timed out"));
     // OAuth streams upstream even when the caller collects JSON.
     assert_eq!(calls.load(Ordering::SeqCst), 6);
     assert_eq!(host.capacity.available_permits(), 1);
@@ -1127,7 +1144,7 @@ async fn exhausted_image_stream_open_budget_can_retry_an_alternate_before_output
             "/v1/responses",
             post(|State(calls): State<Arc<AtomicUsize>>| async move {
                 if calls.fetch_add(1, Ordering::SeqCst) < 2 {
-                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    tokio::time::sleep(STALLED_IMAGE_HEADERS).await;
                 }
                 oauth_image_completion()
             }),
@@ -1136,7 +1153,7 @@ async fn exhausted_image_stream_open_budget_can_retry_an_alternate_before_output
     let (handle, host, upstream, root) = fixture(app, true, false).await;
     {
         let mut policy = host.policy.lock().unwrap();
-        policy.image_open_timeout = Duration::from_millis(30);
+        policy.image_open_timeout = IMAGE_TEST_OPEN;
         policy.stream_open_max_attempts = 2;
     }
     host.retries.store(5, Ordering::SeqCst);
@@ -1149,12 +1166,10 @@ async fn exhausted_image_stream_open_budget_can_retry_an_alternate_before_output
         .send()
         .await
         .unwrap();
-    assert_eq!(response.status(), 200);
-    assert!(response
-        .text()
-        .await
-        .unwrap()
-        .contains("image_generation.completed"));
+    let status = response.status();
+    let body = response.text().await.unwrap();
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains("image_generation.completed"));
     assert_eq!(calls.load(Ordering::SeqCst), 3);
     assert!(host.failures.lock().unwrap().is_empty());
     let selections = host.selections.lock().unwrap().clone();

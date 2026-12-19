@@ -62,6 +62,33 @@ test('portable includes attribution and upgrade notes without obsolete sidecars'
   assert.ok(!names.includes('juling-cliproxy.exe'));
 });
 
+test('clean Windows build includes all current Tauri resources and excludes cached login helpers', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'juling-portable-resources-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const tauriDir = path.resolve(__dirname, '../../src-tauri');
+  const config = JSON.parse(fs.readFileSync(path.join(tauriDir, 'tauri.conf.json'), 'utf8'));
+  const executablePath = path.join(root, '聚灵.exe');
+  fs.writeFileSync(executablePath, 'test');
+  for (const folder of ['scripts', 'resources/scripts']) {
+    fs.mkdirSync(path.join(root, folder), { recursive: true });
+    fs.writeFileSync(path.join(root, folder, 'retired-login-helper.cjs'), 'stale');
+  }
+  const files = collectPortableFiles({ releaseDir: root, executablePath, tauriDir });
+  const archive = fs.readFileSync(buildWindowsPortableArchive({
+    releaseDir: root, outputDir: path.join(root, 'out'), version: config.version,
+  }));
+  for (const [source, name] of Object.entries(config.bundle.resources)) {
+    const entry = files.filter(file => file.archivePath === name);
+    assert.equal(entry.length, 1, name);
+    assert.equal(entry[0].sourcePath, path.resolve(tauriDir, source));
+    assert.ok(archive.includes(Buffer.from(`Juling_${config.version}_x64-portable/${name}`)), name);
+  }
+  assert.ok(!archive.includes(Buffer.from('retired-login-helper.cjs')));
+  for (const name of ['NOTICE.txt', '升级说明.md', 'native-menu-icons/codex.svg']) {
+    assert.ok(files.some(file => file.archivePath === name), name);
+  }
+});
+
 test('ZIP marks Chinese filenames as UTF-8 in both headers', () => {
   const zip = createZip([{ archivePath: '聚灵.exe', content: Buffer.from('exe') }]);
   assert.equal(zip.readUInt16LE(6) & 0x0800, 0x0800);
