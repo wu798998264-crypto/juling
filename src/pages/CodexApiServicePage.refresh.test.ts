@@ -127,6 +127,14 @@ function controller() {
     },
     t: (key: string) => key, presentWindowsOperationError: () => false,
   };
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  const visibility = loadHookModule(new URL('../utils/mainWindowContentVisibility.ts', import.meta.url), {
+    '@tauri-apps/api/core': { isTauri: () => false },
+    '@tauri-apps/api/window': {},
+    './tauriEventListener': {},
+    './windowsOperationError': {},
+  }, { window: context.window, document: page });
+  context.subscribeVisibleInterval = visibility.exports.subscribeVisibleInterval;
   const source = `${helpers}\n(() => { ${statements.map((node) => node.getText(file)).join('\n')}\nreturn { ${names.join(',')} }; })`;
   const render = vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, context);
   h.render(render);
@@ -134,6 +142,10 @@ function controller() {
     change(patch: object) { Object.assign(server.collection, patch); }, fail(value: boolean) { failure = value; },
     delayStateRead() { pendingStateRead = deferred<any>(); return pendingStateRead; },
     stateReads: () => stateReads,
+    hide(hidden: boolean) {
+      page.hidden = hidden;
+      page.dispatchEvent(new Event('visibilitychange'));
+    },
     firePoll() { for (const poll of intervals.values()) poll(); },
     pollErrors,
     failActivation(error: unknown) { activationError = error; },
@@ -159,6 +171,25 @@ test('official-account notifications refresh accounts without duplicating the pa
   });
   onAccountChanged();
   assert.deepEqual(calls, ['accounts']);
+});
+
+test('status polling follows window visibility while manual reads remain available', async () => {
+  const p = controller();
+  p.change({ enabled: true });
+  await p.refresh();
+  p.hide(true);
+  p.firePoll();
+  assert.equal(p.stateReads(), 1);
+  await p.refresh();
+  assert.equal(p.stateReads(), 2);
+  p.hide(false);
+  p.hide(false);
+  p.firePoll();
+  await settlePromises();
+  assert.equal(p.stateReads(), 3);
+  p.h.unmount();
+  p.firePoll();
+  assert.equal(p.stateReads(), 3);
 });
 
 test('API service polling skips ticks while a state read is pending', async () => {

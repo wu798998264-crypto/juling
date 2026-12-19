@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.4] - 2026-12-19
+
+- Fix Windows Store Codex launches when App and Skydive share ChatGPT.exe. Default, isolated, post-switch and temporary login flows use the desktop entry and stop on unknown conflicts.
+- Handle Windows PID reuse in profile locks, coalesce duplicate window opens and allow a 25, 60 or 120 second desktop resume timeout per instance. Existing profiles default to 25 seconds.
+- Support reference images and masks on /v1/images/generations, with markup on compatible native routes. Preserve image input in eligible mixed pools and keep unrelated tools and attachments when image generation is disabled.
+- Separate Chat progress from final output, preserve paragraph breaks, handle null calls and retain literal JSON tool output. Report reasoning-only completions as errors with usage.
+- Support conditional model list requests and repair legacy GPT-6.3 Astra provider aliases without changing custom catalogs. Prefer earlier expiry among paid accounts tied on priority, plan and remaining quota in automatic mode.
+- Pause UI polls while hidden without stopping the API. Ignore obsolete credit reads. Recognize valid scheduled heartbeats while retaining complete-history and tool-result checks during cooldown failover.
+- Add WorkBuddy AI manual and opt-in scheduled check-ins with history. Respect CodeBuddy CN selection in batch probes and isolate per-account probes. Confirm Google sign-in only after a successful account save.
+- Bind both preferred and fallback plugin WebSocket ports to loopback. Isolate Linux tray icons and remove AppImage library paths from terminal launches.
+
 ## [1.6.3] - 2026-12-16
 
 - Add guided steps to account overviews, with replay beside Add and an opt-out in Help. Copy a per-instance WSL command for Codex on Windows and sign in separately.

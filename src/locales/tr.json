@@ -606,6 +606,9 @@
         "retry": "Yetkilendirme bilgisini yeniden oluştur",
         "timeoutRetry": "Yetkilendirme bağlantısını yenile",
         "waiting": "Yetkilendirme bekleniyor...",
+        "accountSaved": "Hesap kaydedildi",
+        "accountSaveFailed": "Hesap kaydedilemedi",
+        "checkInApp": "Sonucu uygulamada kontrol edin",
         "manualCallbackLabel": "Geri çağrı URL'sini manuel gir",
         "manualCallbackPlaceholder": "Tam geri çağrı URL'sini yapıştırın, örn: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Oturum bakımının bir bölümü tamamlanamadı. Geçmiş korundu; daha sonra oturum yönetiminden yeniden deneyin."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Hesap bağlamadan bir masaüstü örneği oluşturun ve resmi Codex uygulamasında oturum açın. Juling yetkilendirmesi yalnızca hesap yönetimi ve yerel API içindir.",
+      "storeEntryUnavailable": "Codex masaüstü girişi kesin olarak belirlenemedi. Juling ve Microsoft Store’daki Codex’i güncelleyip tekrar deneyin. Sorun sürerse yalnızca iki sürümü ve uygulama kimliklerini bildirin.",
       "sessionRestoreFailed": "Oturum onarımı başarısız oldu ve yedek geri yükleme tamamlanmadı. Başlatma durduruldu; yeniden denemeden önce günlükleri ve yedekleri inceleyin.",
       "bindingFailed": "Hesap bağlantısı doğrulanamadı. Başlatma durduruldu; hesap değiştirmeyi yeniden deneyin.",
       "processScanFailed": "Önceki arka plan işlemleri denetlenemedi. Başlatma durduruldu; yeniden deneyin.",
@@ -3035,6 +3040,7 @@
         "weekly": "Haftalık"
       },
       "sessionResume": {
+        "waitSeconds": "Her oturumun hazır olması için en uzun bekleme süresi (saniye)",
         "title": "Oturumu sürdür",
         "enabled": "Bu örnek başlatıldığında devam istemi gönder",
         "cliHint": "Terminalde çalıştır seçeneği ayarlanan istemi gönderir. Önizleme, kopyalama ve özel komutlar her zamanki gibi çalışır. Geçiş bu örneği başlatacak şekilde ayarlandıysa istem arka planda gönderilir.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "Geçerli ağ bölgesi Codex yetkilendirmesini yenilemeyi desteklemiyor. OpenAI yetkilendirme servisi bu ağ çıkışını reddetti. Desteklenen bir bölgeye geçip yeniden deneyin."
     },
     "switchAuth": {
+      "profileBusy": "Bu Codex profili başka bir işlem tarafından kullanılıyor. İşlem tamamlanınca tekrar deneyin.",
       "reauthorizeTitle": "Codex yetkilendirmesi sona erdi",
       "observationInstance": "Gözlemlenen örnek: {{instance}}",
       "reauthorizeDescription": "Giriş bilgileri yenilenemedi ve access_token artık API hizmetinde kullanılamıyor. Devam etmek için hesabı yeniden yetkilendirin.",

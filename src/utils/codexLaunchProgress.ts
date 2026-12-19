@@ -1,9 +1,14 @@
 import { codexCountryErrorKey } from './codexProxyCountry';
+import { codexStoreEntryIssue } from './windowsOperationError';
 import type { CodexSwitchAuthFailure } from './codexSwitchAuthFailure';
 
 /** Lifecycle failures are retryable setup errors, not requests to reauthorize. */
 export function codexLaunchErrorKey(error: unknown): string | null {
   const code = String(error ?? '').replace(/^Error:\s*/, '');
+  if (codexStoreEntryIssue(code)) return 'codex.launchErrors.storeEntryUnavailable';
+  if (code.includes('请在 Codex 官方客户端登录。聚灵的独立授权仅用于')) {
+    return 'codex.launchErrors.desktopLoginRequired';
+  }
   const countryKey = codexCountryErrorKey(error);
   if (countryKey) return countryKey;
   // Startup repair adds instance/path context around these safe error codes.

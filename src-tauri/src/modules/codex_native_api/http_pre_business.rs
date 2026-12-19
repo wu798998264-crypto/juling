@@ -25,7 +25,10 @@ pub(super) async fn recover(
         let overloaded = ["/error/code", "/response/error/code", "/code"].iter()
             .any(|path| event.pointer(path).and_then(Value::as_str) == Some("server_is_overloaded"));
         if overloaded || super::super::bootstrap::rejection(event).is_some_and(|(status, _)| status == 503) {
-            tracing::info!(target: "codex_api", "[NativeAPI][recovery] request_id={} status=503 fence_active={} pre_execution={} switch_allowed={} rebuild_available={}",
+            tracing::info!(target: "codex_api",
+                event_status = super::super::upstream_errors::explicit_error_status(event),
+                retry_after_ms_hint = super::super::overload::diagnostics::event_hint_ms(event),
+                "[NativeAPI][recovery] request_id={} category=overload fence_active={} pre_execution={} switch_allowed={} rebuild_available={}",
                 tracker.diagnostic_request_id(), fence.active(), super::super::bootstrap::pre_execution(event),
                 super::super::retry::can_switch_account(prepared), prepared.rebuild_plan.is_some());
         }

@@ -16,21 +16,47 @@ pub(crate) enum ResumeTarget {
     Specific,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct ResumeSettings {
     pub enabled: bool,
     pub target: ResumeTarget,
     pub thread_id: Option<Uuid>,
     pub prompt: String,
+    pub wait_seconds: u64,
+}
+
+const DEFAULT_WAIT_SECONDS: u64 = 25;
+
+impl Default for ResumeSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            target: ResumeTarget::default(),
+            thread_id: None,
+            prompt: String::new(),
+            wait_seconds: DEFAULT_WAIT_SECONDS,
+        }
+    }
 }
 
 impl ResumeSettings {
+    pub(crate) fn preparation_timeout(&self) -> Duration {
+        // Bound the wait even when settings were edited outside the app.
+        Duration::from_secs(match self.wait_seconds {
+            60 | 120 => self.wait_seconds,
+            _ => DEFAULT_WAIT_SECONDS,
+        })
+    }
+
     pub(crate) fn uses_previous_desktop_session(&self) -> bool {
         self.enabled && self.target == ResumeTarget::PreviousDesktopSession
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {
+        if !matches!(self.wait_seconds, DEFAULT_WAIT_SECONDS | 60 | 120) {
+            return Err("CODEX_SESSION_RESUME_INVALID_WAIT".into());
+        }
         if self.enabled && self.prompt.trim().is_empty() {
             return Err("CODEX_SESSION_RESUME_PROMPT_REQUIRED".into());
         }
@@ -100,8 +126,11 @@ pub(crate) fn get(instance: &str) -> Result<ResumeSettings, String> {
 
 pub(crate) fn save(instance: &str, settings: &ResumeSettings) -> Result<(), String> {
     settings.validate()?;
+    save_in_db(&mut open()?, instance, settings)
+}
+
+fn save_in_db(db: &mut Connection, instance: &str, settings: &ResumeSettings) -> Result<(), String> {
     let settings_json = serde_json::to_string(settings).map_err(|error| error.to_string())?;
-    let mut db = open()?;
     let transaction = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|error| error.to_string())?;
@@ -273,6 +302,52 @@ pub(crate) fn settle(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preparation_wait_defaults_to_25_and_is_scoped_to_each_instance() {
+        let mut db = Connection::open_in_memory().unwrap();
+        initialize(&db).unwrap();
+        db.execute(
+            "INSERT INTO resume_settings VALUES ('legacy', ?1)",
+            [r#"{"enabled":true,"prompt":"resume"}"#],
+        )
+        .unwrap();
+        let legacy = read_settings(&db, "legacy").unwrap();
+        assert_eq!(legacy.preparation_timeout(), Duration::from_secs(25));
+        assert_eq!(ResumeSettings::default().wait_seconds, 25);
+        for seconds in [25, 60, 120] {
+            let settings = ResumeSettings {
+                wait_seconds: seconds,
+                ..legacy.clone()
+            };
+            settings.validate().unwrap();
+            assert_eq!(
+                serde_json::to_value(&settings).unwrap()["waitSeconds"],
+                seconds
+            );
+            save_in_db(&mut db, "other", &settings).unwrap();
+            let saved = read_settings(&db, "other").unwrap();
+            assert_eq!(saved.preparation_timeout(), Duration::from_secs(seconds));
+            assert_eq!(read_settings(&db, "legacy").unwrap(), legacy);
+        }
+        let id = Uuid::new_v4();
+        assert!(!claim_in_db(&mut db, "other", id, "start", &legacy, 1).unwrap());
+        let current = read_settings(&db, "other").unwrap();
+        assert!(claim_in_db(&mut db, "other", id, "start", &current, 1).unwrap());
+        assert!(!claim_in_db(&mut db, "other", id, "start", &current, 121).unwrap());
+    }
+
+    #[test]
+    fn unsupported_preparation_wait_is_rejected_and_never_used_as_a_timeout() {
+        for wait_seconds in [0, 30, 121, u64::MAX] {
+            let settings = ResumeSettings {
+                wait_seconds,
+                ..Default::default()
+            };
+            assert!(settings.validate().is_err());
+            assert_eq!(settings.preparation_timeout(), Duration::from_secs(25));
+        }
+    }
 
     #[test]
     fn claim_survives_database_reopen_and_checks_profile_settings() {

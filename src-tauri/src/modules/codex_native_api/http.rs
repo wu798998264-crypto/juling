@@ -728,6 +728,13 @@ async fn forward_with_policy(
         }
         tracker.capture_upstream_error(status.as_u16(), value);
         if status.is_success() {
+            if !compact && prepared.source_body["generate"] != false
+                && super::response_product::empty_completion(value) {
+                let error = ServiceError::new(502, super::response_product::CODE, super::response_product::MESSAGE);
+                tracker.capture_usage(&value.get("response").unwrap_or(value).get("usage").cloned());
+                tracker.fail(&error).await;
+                return Err(error);
+            }
             if super::events::silent_incomplete_termination(value) {
                 let error = empty_incomplete_error();
                 tracker.fail(&error).await;
@@ -892,7 +899,7 @@ struct StreamingResponse {
 impl StreamingResponse {
     async fn observe_frames(&mut self, frames: Vec<SseFrame>) -> Result<Bytes, ServiceError> {
         let mut bytes = Vec::new();
-        for frame in frames {
+        for mut frame in frames {
             if let Some(opened)=pre_business::recover(&self.state,&mut self.prepared,&mut self.tracker,
                 &mut self.fence,&frame,self.observation.retry_after,&self.policy,self.deadline,true).await? {
                 self.recovery_generation=self.recovery_generation.saturating_add(1);
@@ -907,6 +914,10 @@ impl StreamingResponse {
             let mut outgoing = frame.bytes.clone();
             if let Some(mut event) = frame.value {
                 self.tracker.first_response_event(&event);
+                let empty_response = !self.prepared.compact && self.observation.check_product(&mut event, &self.prepared.source_body);
+                if empty_response {
+                    frame.identity_event = None;
+                }
                 if self.prepared.route.chatgpt_plan {
                     super::chatgpt_plan_wire::validate_event(frame.identity_event.as_ref().unwrap_or(&event))?;
                 }
@@ -940,7 +951,7 @@ impl StreamingResponse {
                 if self.observation.succeeded {
                     self.tracker.record_response_model(&self.prepared.route, frame.identity_event.as_ref().unwrap_or(&event));
                 }
-                if super::replay_wire::instructions(&self.prepared.source_body, &mut event) | self.wire.stamp_event(&mut event) { outgoing = super::response_wire::rewrite_frame(&frame.bytes, &event); }
+                if empty_response | super::replay_wire::instructions(&self.prepared.source_body, &mut event) | self.wire.stamp_event(&mut event) { outgoing = super::response_wire::rewrite_frame(&frame.bytes, &event); }
                 self.tracker
                     .response_tier(self.observation.service_tier.as_deref());
                 self.tracker.capture_usage(&self.observation.usage);
@@ -1093,7 +1104,7 @@ async fn collect_sse(
                         "Upstream response exceeds the configured size limit",
                     ));
                 }
-                for frame in decoder.push_frames(&chunk)? {
+                for mut frame in decoder.push_frames(&chunk)? {
                     if let Some(opened)=pre_business::recover(state,prepared,tracker,&mut fence,&frame,
                         observation.retry_after,policy,deadline,false).await? {
                         stream=opened.bytes;
@@ -1104,6 +1115,10 @@ async fn collect_sse(
                     }
                     let Some(mut event) = frame.value else { continue };
                     tracker.first_response_event(&event);
+                    if !prepared.compact && observation.check_product(&mut event, &prepared.source_body) {
+                        frame.identity_event = None;
+                        tracker.capture_usage(&event.pointer("/response/usage").cloned());
+                    }
                     if super::events::silent_incomplete_termination(&event) {
                         return Err(empty_incomplete_error());
                     }
@@ -1144,7 +1159,7 @@ async fn collect_sse(
                 ))
             }
             None => {
-                for frame in decoder.finish_frames()? {
+                for mut frame in decoder.finish_frames()? {
                     if let Some(opened)=pre_business::recover(state,prepared,tracker,&mut fence,&frame,
                         observation.retry_after,policy,deadline,false).await? {
                         stream=opened.bytes;
@@ -1155,6 +1170,10 @@ async fn collect_sse(
                     }
                     let Some(mut event) = frame.value else { continue };
                     tracker.first_response_event(&event);
+                    if !prepared.compact && observation.check_product(&mut event, &prepared.source_body) {
+                        frame.identity_event = None;
+                        tracker.capture_usage(&event.pointer("/response/usage").cloned());
+                    }
                     if super::events::silent_incomplete_termination(&event) {
                         return Err(empty_incomplete_error());
                     }

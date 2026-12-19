@@ -24,6 +24,27 @@ jobs:
           target: windows
       - run: npm run test:juling-cooldown
       - run: npm run test:codex-parity
+      - name: Verify Windows Store entry selection and profile isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in codex_windows_managed_launch_tests:: codex_windows_default_launch_tests:: codex_store_gui_exe_tests::; do
+            cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
+            if [[ "$suite" == codex_windows_managed_launch_tests::* ]]; then
+              for case in registered_probe_selects_main_entry_after_store_update main_app_hint_and_helper_validation_agree_for_default_and_isolated_profiles shared_chatgpt_executable_resolves_to_main_app_in_either_order; do
+                grep -Fq "::codex_store_manifest_tests::$case ... ok" suite.log
+              done
+            fi
+          done
+      - name: Check desktop recovery, account routing and local API compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in modules::webview_creation:: modules::oauth_server:: modules::websocket::websocket_tests:: modules::codex_session_resume:: regression_profile_lock_reuse_preserves_live_owner provider_route_upgrade_ auto_expiry_tests:: concurrent_checkins_share_result checkin_does_not_invent_a_streak regression_image_choice_and_nested regression_mixed_vision scheduled_heartbeat_without_call_id automation_heartbeat_ observation_shares_history reasoning_only_ catalog_etag_matches_only codex_native_api::overload::diagnostics:: codex_native_api::images::edit_body_tests:: codex_native_api::images::unified_images_tests:: codex_native_api::chat::phase_tests:: nullable_call_tests:: literal_json_is_never_reinterpreted media_follows_the_complete_tool_batch; do
+            cargo test --locked -p juling --lib "$suite" -- --test-threads=1 | tee suite.log
+            grep -Eq 'test result: ok\. [1-9][0-9]* passed' suite.log
+          done
       - name: Check automatic snapshots, gateway errors and service denial classification
         shell: bash
         run: |

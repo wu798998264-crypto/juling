@@ -611,6 +611,9 @@
         "retry": "Gerar novamente as informações de autorização",
         "timeoutRetry": "Atualizar link de autorização",
         "waiting": "Aguardando autorização...",
+        "accountSaved": "Conta salva",
+        "accountSaveFailed": "Não foi possível salvar a conta",
+        "checkInApp": "Confira o resultado no aplicativo",
         "manualCallbackLabel": "Inserir URL de callback manualmente",
         "manualCallbackPlaceholder": "Cole a URL de callback completa, por exemplo: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Parte da manutenção está pendente. O histórico foi preservado; tente novamente no gerenciamento de sessões."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Crie uma instância de desktop sem vincular uma conta e entre no app oficial do Codex. A autorização do Juling serve apenas para gerenciar contas e usar a API local.",
+      "storeEntryUnavailable": "Não foi possível identificar uma única entrada do Codex. Atualize o Juling e o Codex da Microsoft Store e tente de novo. Se persistir, informe apenas as duas versões e os IDs dos aplicativos.",
       "sessionRestoreFailed": "A reparação das sessões falhou e a restauração está incompleta. Inicialização interrompida; verifique os logs e backups antes de tentar novamente.",
       "bindingFailed": "Não foi possível confirmar a conta vinculada. Inicialização interrompida; tente trocar de conta novamente.",
       "processScanFailed": "Não foi possível verificar os processos anteriores em segundo plano. Inicialização interrompida; tente novamente.",
@@ -3035,6 +3040,7 @@
         "weekly": "Semanal"
       },
       "sessionResume": {
+        "waitSeconds": "Tempo máximo de espera até que cada sessão esteja pronta (segundos)",
         "title": "Retomar sessão",
         "enabled": "Enviar uma instrução de continuação ao iniciar esta instância",
         "cliHint": "Executar no terminal envia a instrução configurada. Prévia, cópia e comandos personalizados mantêm o comportamento habitual. Quando a troca está configurada para iniciar esta instância, a instrução é enviada em segundo plano.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "A região de rede atual não permite atualizar a autorização do Codex. O serviço de autorização da OpenAI recusou esta saída de rede. Mude para uma região compatível e tente novamente."
     },
     "switchAuth": {
+      "profileBusy": "Outra operação está usando este perfil do Codex. Tente novamente quando ela terminar.",
       "reauthorizeTitle": "Autorização do Codex expirada",
       "observationInstance": "Instância observada: {{instance}}",
       "reauthorizeDescription": "As credenciais não puderam ser renovadas e o access_token não está mais disponível para o serviço de API. Reautorize a conta para continuar.",

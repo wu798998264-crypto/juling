@@ -1,6 +1,18 @@
 use super::*;
 use std::cell::Cell;
 
+#[test]
+fn unresolved_store_entry_cannot_fall_through_to_another_installation() {
+    for code in ["CODEX_STORE_GUI_AMBIGUOUS", "CODEX_STORE_GUI_COMPANION_ONLY"] {
+        let result = launch_codex_default_with_path_fallback(
+            Some(PathBuf::from(package().executable)),
+            || panic!("must not try unrelated installations on registration ambiguity"),
+            |_| Err(CodexDefaultLaunchFailure::NotStarted(code.into())),
+        );
+        assert_eq!(result.unwrap_err(), code);
+    }
+}
+
 fn package() -> CodexRegisteredLaunch {
     CodexRegisteredLaunch {
         family_name: "OpenAI.Codex_pub".into(),

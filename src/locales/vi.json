@@ -606,6 +606,9 @@
         "retry": "Tạo lại thông tin ủy quyền",
         "timeoutRetry": "Làm mới liên kết ủy quyền",
         "waiting": "Đang chờ ủy quyền...",
+        "accountSaved": "Đã lưu tài khoản",
+        "accountSaveFailed": "Không thể lưu tài khoản",
+        "checkInApp": "Kiểm tra kết quả trong ứng dụng",
         "manualCallbackLabel": "Nhập URL callback thủ công",
         "manualCallbackPlaceholder": "Dán đầy đủ URL callback, ví dụ: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Một số tác vụ bảo trì chưa hoàn tất. Lịch sử được giữ nguyên; có thể thử lại trong quản lý phiên."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Tạo phiên bản máy tính không liên kết tài khoản rồi đăng nhập trong ứng dụng Codex chính thức. Quyền của Juling chỉ dùng để quản lý tài khoản và API cục bộ.",
+      "storeEntryUnavailable": "Không xác định được mục khởi chạy Codex duy nhất. Hãy cập nhật Juling và Codex từ Microsoft Store rồi thử lại. Nếu vẫn lỗi, chỉ gửi hai số phiên bản và ID ứng dụng.",
       "sessionRestoreFailed": "Sửa phiên thất bại và khôi phục bản sao lưu chưa hoàn tất. Đã dừng khởi chạy; hãy kiểm tra nhật ký và bản sao lưu trước khi thử lại.",
       "bindingFailed": "Không thể xác nhận tài khoản liên kết. Đã dừng khởi động; hãy thử chuyển tài khoản lại.",
       "processScanFailed": "Không thể kiểm tra các tiến trình nền cũ. Đã dừng khởi động; hãy thử lại.",
@@ -3035,6 +3040,7 @@
         "weekly": "Tuần"
       },
       "sessionResume": {
+        "waitSeconds": "Thời gian chờ tối đa để mỗi phiên sẵn sàng (giây)",
         "title": "Tiếp tục phiên",
         "enabled": "Gửi lời nhắc tiếp tục khi phiên bản này khởi động",
         "cliHint": "Chạy trong thiết bị đầu cuối sẽ gửi lời nhắc đã cấu hình. Xem trước, sao chép và lệnh tùy chỉnh vẫn hoạt động như cũ. Nếu thao tác chuyển đổi được đặt để khởi động phiên bản này, lời nhắc sẽ được gửi trong nền.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "Khu vực mạng hiện tại không hỗ trợ làm mới ủy quyền Codex. Dịch vụ ủy quyền OpenAI đã từ chối lối ra mạng này. Hãy chuyển sang khu vực được hỗ trợ rồi thử lại."
     },
     "switchAuth": {
+      "profileBusy": "Một thao tác khác đang dùng hồ sơ Codex này. Hãy thử lại khi thao tác đó hoàn tất.",
       "reauthorizeTitle": "Ủy quyền Codex đã hết hạn",
       "observationInstance": "Phiên bản được kiểm tra: {{instance}}",
       "reauthorizeDescription": "Không thể làm mới thông tin đăng nhập và access_token không còn dùng được cho dịch vụ API. Hãy ủy quyền lại tài khoản để tiếp tục.",

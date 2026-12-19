@@ -1072,6 +1072,7 @@ fn native_catalog(
                     }
                 }
                 native_apply_catalog_account_metadata(model, account, &plan.model, upstream);
+                native_restore_pool_vision(model, collection, key, plan, accounts);
             }
         }
         // A routed Reserve entry uses the Luna template, but must not borrow
@@ -1442,6 +1443,18 @@ async fn native_select_route_once(
             })
     });
     native_filter_capability_backups(&collection, &plan, &request, &mut accounts)?;
+    // A continuation bound to a specific credential cannot move to another account.
+    if request.image_input && plan.automatic && request.preferred_account_id.is_none()
+        && accounts.iter().any(|account| native_official_vision(&plan, account))
+    {
+        // Do not strip attachments on a text-only relay when this request
+        // can use the same official image-capable route advertised above.
+        accounts.retain(|account| {
+            !account.is_api_key_auth() || native_plan_account_model(&plan, account)
+                .is_none_or(|id| native_explicit_vision(account, &id) != Some(false)
+                    || native_catalog_vision(&collection, &plan, account, &id))
+        });
+    }
     // Quota reservation uses a separate coordinator lock. Resolve quota readiness
     // first, then combine it with in-memory cooldowns without nesting those locks.
     let mut reserved_owner_error = None;

@@ -571,6 +571,7 @@ export type CodexSessionResumeTarget = "recentActivity" | "lastCreated" | "previ
 export interface CodexSessionResumeSettings {
   enabled: boolean;
   target: CodexSessionResumeTarget;
+  waitSeconds: 25 | 60 | 120;
   threadId: string | null;
   prompt: string;
 }

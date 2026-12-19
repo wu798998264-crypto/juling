@@ -4,7 +4,7 @@ import * as codexTempLoginService from "../services/codexTempLoginService";
 import type { CodexTempLoginPhase } from "../services/codexTempLoginService";
 import type { CodexAccount } from "../types/codex";
 import { emitAccountsChanged } from "../utils/accountSyncEvents";
-import { parseWindowsOperationError } from "../utils/windowsOperationError";
+import { codexStoreEntryIssue, parseWindowsOperationError } from "../utils/windowsOperationError";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
 
@@ -98,6 +98,7 @@ export function useCodexTempLoginController(
         return t("codex.tempLogin.recovery", { path });
       }
       if (message === "CODEX_TEMP_LOGIN_CLOSED") return t("codex.tempLogin.closedWithoutLogin");
+      if (codexStoreEntryIssue(message)) return t("codex.launchErrors.storeEntryUnavailable");
       const parsed = parseWindowsOperationError(message, {
         operation: "launch_app",
       });

@@ -66,12 +66,16 @@ fn native_gateway_vision_fallback(gateway: &CodexLocalAccessProviderGateway) -> 
     supported.next().is_none().then_some(selected)
 }
 
-fn native_account_model_vision(account: &CodexAccount, model: &str) -> bool {
+fn native_explicit_vision(account: &CodexAccount, model: &str) -> Option<bool> {
     account
         .api_model_vision_support
         .iter()
         .find(|(name, _)| name.trim().eq_ignore_ascii_case(model.trim()))
         .map(|(_, vision)| *vision)
+}
+
+fn native_account_model_vision(account: &CodexAccount, model: &str) -> bool {
+    native_explicit_vision(account, model)
         .unwrap_or_else(|| {
             account.api_supports_vision
                 || automatic_api_service_account_model_vision(account, model)

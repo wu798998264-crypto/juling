@@ -701,7 +701,8 @@ async fn send_inner(
                 Err(error) => return Err(error),
             };
         }
-        let mut status = response.status();
+        let response_status = response.status();
+        let mut status = response_status;
         let mut credential_scope = false;
         let mut body_retry_after = None;
         let mut failure_message = None;
@@ -880,11 +881,6 @@ async fn send_inner(
                 status.as_u16(),
                 401 | 402 | 403 | 408 | 429 | 500 | 502 | 503 | 504
             );
-        if status.as_u16() == 503 {
-            tracing::info!(target: "codex_api", "[NativeAPI][recovery] request_id={} status=503 switch_allowed={} rebuild_available={} credential_attempts={} credential_limit={} status_attempts={} status_limit={}",
-                tracker.diagnostic_request_id(), can_switch_account(prepared), prepared.rebuild_plan.is_some(),
-                credential_attempts, policy.credential_retries, status_attempts, policy.status_retries);
-        }
         let overload = !request_scoped && !compact && raw.is_none()
             && !prepared.route.chatgpt_plan && prepared.route.wire_api == WireApi::Responses
             && (if policy.continuous_overload_retry {
@@ -893,6 +889,13 @@ async fn send_inner(
                 !last_upstream_failure.as_ref().is_some_and(|error| error.transient_rate_limit)
                     && upstream_error_code.as_deref().is_some_and(super::overload::capacity_code)
             });
+        if status.as_u16() == 503 || overload || explicit_capacity {
+            tracing::info!(target: "codex_api",
+                retry_after_ms_hint = super::overload::diagnostics::http_hint_ms(response.headers()),
+                "[NativeAPI][recovery] request_id={} transport=http response_status={} effective_status={} switch_allowed={} rebuild_available={} credential_attempts={} credential_limit={} status_attempts={} status_limit={}",
+                tracker.diagnostic_request_id(), response_status.as_u16(), status.as_u16(), can_switch_account(prepared), prepared.rebuild_plan.is_some(),
+                credential_attempts, policy.credential_retries, status_attempts, policy.status_retries);
+        }
         // Status failures have an independent budget from transport send errors.
         // Authentication refresh is separate; invalid credentials, throttling and
         // forbidden responses are never blindly retried on the same account.

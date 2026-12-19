@@ -50,7 +50,7 @@ async fn resume(
         }),
         json!(previous)
     );
-    let (url, thread) = timeout(Duration::from_secs(25), async {
+    let (url, thread) = timeout(settings.preparation_timeout(), async {
         loop {
             if !process::is_pid_running(pid) {
                 return Err("桌面实例已退出");

@@ -28,7 +28,15 @@ use std::path::{Path, PathBuf};
 /// 16：刷新 GPT-6.1 Sol 的旧默认上下文和压缩阈值。
 /// 17：在自动默认目录中加入 GPT-6.2 Sol 与 Astra。
 /// 18：按官方 Codex 选择器顺序排列默认 GPT 模型。
-pub(crate) const MANAGED_MODEL_CATALOG_GENERATOR_VERSION: u32 = 18;
+/// 19：直连使用真实模型 ID，仅在实例网关下映射别名，并保留 GPT-6.3 Astra。
+pub(crate) const MANAGED_MODEL_CATALOG_GENERATOR_VERSION: u32 = 19;
+
+pub(crate) fn needs_provider_route_check(path: &Path) -> bool {
+    fs::read_to_string(managed_catalog_meta_path(path))
+        .ok()
+        .and_then(|text| serde_json::from_str::<ManagedModelCatalogMeta>(&text).ok())
+        .is_none_or(|meta| meta.generator < MANAGED_MODEL_CATALOG_GENERATOR_VERSION)
+}
 
 const META_FILE_NAME: &str = "juling-model-catalog.meta.json";
 

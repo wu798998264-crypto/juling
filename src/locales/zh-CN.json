@@ -634,6 +634,9 @@
         "retry": "重新生成授权信息",
         "timeoutRetry": "刷新授权链接",
         "waiting": "等待授权完成...",
+        "accountSaved": "账号已保存",
+        "accountSaveFailed": "未能保存账号",
+        "checkInApp": "请返回应用查看结果",
         "manualCallbackLabel": "手动输入回调地址",
         "manualCallbackPlaceholder": "粘贴完整回调地址，例如：http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -3138,6 +3141,8 @@
       "maintenanceDeferred": "部分会话维护暂未完成，已保留历史，稍后可在会话管理中重试。"
     },
     "launchErrors": {
+      "desktopLoginRequired": "请新建不绑定账号的桌面实例，启动后在 Codex 官方客户端登录。聚灵的独立授权仅用于账号管理和本地 API。",
+      "storeEntryUnavailable": "无法确认商店版 Codex 的唯一桌面入口。请更新聚灵和商店版 Codex 后重试。若仍失败，反馈时只需提供两个版本号和应用入口 ID。",
       "sessionRestoreFailed": "会话修复失败，备份恢复未完成，已停止启动。请先检查日志和备份，再重试。",
       "bindingFailed": "无法确认账号绑定，已停止启动，请重试切号。",
       "processScanFailed": "无法检查旧后台进程，已停止启动，请重试。",
@@ -3269,6 +3274,7 @@
         "weekly": "周"
       },
       "sessionResume": {
+        "waitSeconds": "等待每个会话就绪的最长时间（秒）",
         "title": "会话续跑",
         "enabled": "此实例启动时发送续跑提示",
         "cliHint": "点击「在终端中运行」时发送已配置的提示。预览、复制与自定义命令沿用原行为。切换时选择启动此实例，提示将在后台发送。",
@@ -3391,6 +3397,7 @@
       "unsupportedCountryRegion": "当前网络地区不支持刷新 Codex 授权。OpenAI 授权服务拒绝了当前网络出口的刷新请求，请切换到支持的网络地区后重试。"
     },
     "switchAuth": {
+      "profileBusy": "此 Codex 配置正在使用中，请等待当前操作完成后重试。",
       "reauthorizeTitle": "Codex 授权已失效",
       "observationInstance": "检测实例：{{instance}}",
       "reauthorizeDescription": "当前登录凭据无法自动更新，且 access_token 已不可用于 API 服务。请重新授权后继续使用。",

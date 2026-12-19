@@ -2478,7 +2478,7 @@ multi_agent = true
         account.api_wire_api = Some("responses".into());
         account.api_sync_model_catalog_to_codex = true;
 
-        assert!(super::sync_api_key_model_catalog_to_dir(profile.path(), &account).is_err());
+        assert!(super::sync_discovered_provider_catalog_to_dir(profile.path(), &account).is_err());
         assert_eq!(
             fs::read_to_string(legacy_catalog).unwrap(),
             r#"{"models":[{"slug":"old-model"}]}"#
@@ -2518,7 +2518,7 @@ multi_agent = true
                 format!("model_catalog_json = '{reference}'\n"),
             )
             .unwrap();
-            assert!(super::sync_api_key_model_catalog_to_dir(&base_dir, &account).unwrap());
+            assert!(super::sync_discovered_provider_catalog_to_dir(&base_dir, &account).unwrap());
             let text = fs::read_to_string(base_dir.join("config.toml")).unwrap();
             let doc =
                 crate::modules::codex_config_format::read_codex_config_doc_from_str(&text).unwrap();
@@ -2541,7 +2541,7 @@ multi_agent = true
         // A user-owned catalog remains authoritative.
         let config = "model_catalog_json = 'my-models.json'\n";
         fs::write(base_dir.join("config.toml"), config).unwrap();
-        assert!(!super::sync_api_key_model_catalog_to_dir(&base_dir, &account).unwrap());
+        assert!(!super::sync_discovered_provider_catalog_to_dir(&base_dir, &account).unwrap());
         assert_eq!(
             fs::read_to_string(base_dir.join("config.toml")).unwrap(),
             config

@@ -79,6 +79,7 @@ mod request_compat;
 mod encrypted_reasoning;
 mod request_metrics;
 mod response_wire;
+mod response_product;
 mod replay_wire;
 mod responses_custom_results;
 mod responses_host_results;

@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useWindowsOperationDialogStore } from "../stores/useWindowsOperationDialogStore";
-import { parseWindowsOperationError } from "./windowsOperationError";
+import { codexStoreEntryIssue, parseWindowsOperationError } from "./windowsOperationError";
 import type { PresentWindowsOperationErrorOptions } from "../stores/useWindowsOperationDialogStore";
 
 /**
@@ -36,14 +36,15 @@ export function presentWindowsOperationError(
           }
         }
       : undefined;
-  const openTarget =
+  const entryIssue = codexStoreEntryIssue(error.originalReason);
+  const openTarget = entryIssue ? undefined :
     options.openTarget ??
     (error.target
       ? async () => {
           await invoke("open_local_path", { path: error.target });
         }
       : undefined);
-  const repair =
+  const repair = entryIssue ? undefined :
     options.repair ??
     (error.code === "codex_store_launch_blocked"
       ? async () => {

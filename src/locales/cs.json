@@ -606,6 +606,9 @@
         "retry": "Znovu vygenerovat autorizační údaje",
         "timeoutRetry": "Obnovit autorizační odkaz",
         "waiting": "Čekání na autorizaci...",
+        "accountSaved": "Účet byl uložen",
+        "accountSaveFailed": "Účet se nepodařilo uložit",
+        "checkInApp": "Zkontrolujte výsledek v aplikaci",
         "manualCallbackLabel": "Ručně zadat callback URL",
         "manualCallbackPlaceholder": "Vložte celý callback URL, např.: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Část údržby není dokončena. Historie zůstala zachována; zkuste to později ve správě relací."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Vytvořte desktopovou instanci bez propojeného účtu a přihlaste se v oficiálním klientu Codex. Oprávnění Juling slouží pouze ke správě účtů a pro místní API.",
+      "storeEntryUnavailable": "Nelze určit jediný vstup aplikace Codex. Aktualizujte Juling a Codex z Microsoft Store a zkuste to znovu. Pokud potíže trvají, pošlete pouze obě verze a ID aplikací.",
       "sessionRestoreFailed": "Oprava relací selhala a obnova zálohy není dokončena. Spuštění bylo zastaveno; před dalším pokusem zkontrolujte protokoly a zálohy.",
       "bindingFailed": "Nelze potvrdit přiřazení účtu. Spuštění zastaveno. Zkuste účet přepnout znovu.",
       "processScanFailed": "Nelze zkontrolovat předchozí procesy na pozadí. Spuštění zastaveno. Zkuste to znovu.",
@@ -3035,6 +3040,7 @@
         "weekly": "Týdně"
       },
       "sessionResume": {
+        "waitSeconds": "Maximální doba čekání na připravenost každé relace (sekundy)",
         "title": "Obnovení relace",
         "enabled": "Při spuštění této instance odeslat pokyn k pokračování",
         "cliHint": "Spuštění v terminálu odešle nastavený pokyn. Náhled, kopírování a vlastní příkazy se chovají jako obvykle. Pokud má přepnutí spustit tuto instanci, pokyn se odešle na pozadí.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "Aktuální síťová oblast nepodporuje obnovení autorizace Codexu. Autorizační služba OpenAI odmítla tento síťový výstup. Přepněte na podporovanou oblast a zkuste to znovu."
     },
     "switchAuth": {
+      "profileBusy": "Tento profil Codex používá jiná operace. Zkuste to znovu po jejím dokončení.",
       "reauthorizeTitle": "Autorizace Codex vypršela",
       "observationInstance": "Sledovaná instance: {{instance}}",
       "reauthorizeDescription": "Přihlašovací údaje se nepodařilo obnovit a access_token už nelze použít pro službu API. Pokračujte novou autorizací.",

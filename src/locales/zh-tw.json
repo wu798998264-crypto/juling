@@ -611,6 +611,9 @@
         "retry": "重新產生授權資訊",
         "timeoutRetry": "更新授權連結",
         "waiting": "等待授權中...",
+        "accountSaved": "帳號已儲存",
+        "accountSaveFailed": "無法儲存帳號",
+        "checkInApp": "請回到應用程式查看結果",
         "manualCallbackLabel": "手動輸入回呼網址",
         "manualCallbackPlaceholder": "貼上完整回呼網址，例如：http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "部分對話維護尚未完成，已保留歷史記錄，稍後可在對話管理中重試。"
     },
     "launchErrors": {
+      "desktopLoginRequired": "請建立未綁定帳號的桌面執行個體，啟動後在 Codex 官方用戶端登入。聚靈的獨立授權僅用於帳號管理和本機 API。",
+      "storeEntryUnavailable": "無法確認商店版 Codex 的唯一桌面入口。請更新聚靈與商店版 Codex 後重試。若仍失敗，請只回報兩個版本號和應用程式入口 ID。",
       "sessionRestoreFailed": "工作階段修復失敗，備份還原尚未完成，已停止啟動。請先檢查日誌與備份，再重試。",
       "bindingFailed": "無法確認帳號綁定，已停止啟動，請重試切換帳號。",
       "processScanFailed": "無法檢查舊背景程序，已停止啟動，請重試。",
@@ -3035,6 +3040,7 @@
         "weekly": "週"
       },
       "sessionResume": {
+        "waitSeconds": "等待每個工作階段就緒的最長時間（秒）",
         "title": "接續工作階段",
         "enabled": "此執行個體啟動時傳送接續提示",
         "cliHint": "按下「在終端機執行」時傳送設定的提示。預覽、複製與自訂命令沿用原行為。切換時若選擇啟動此執行個體，提示會在背景傳送。",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "目前網路地區不支援刷新 Codex 授權。OpenAI 授權服務拒絕了目前網路出口的刷新請求，請切換到支援的網路地區後重試。"
     },
     "switchAuth": {
+      "profileBusy": "此 Codex 設定檔正在使用中，請等候目前操作完成後再試。",
       "reauthorizeTitle": "Codex 授權已失效",
       "observationInstance": "偵測執行個體：{{instance}}",
       "reauthorizeDescription": "目前登入憑證無法自動更新，且 access_token 已無法用於 API 服務。請重新授權後繼續使用。",

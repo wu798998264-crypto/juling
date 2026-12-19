@@ -12,6 +12,9 @@ use super::{
     server::AppState,
 };
 
+#[path = "overload_diagnostics.rs"]
+pub(super) mod diagnostics;
+
 pub(super) const MAX_RETRIES: u8 = 2;
 static ACTIVE_RECOVERIES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 

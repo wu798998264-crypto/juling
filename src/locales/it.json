@@ -611,6 +611,9 @@
         "retry": "Rigenera le informazioni di autorizzazione",
         "timeoutRetry": "Aggiorna il link di autorizzazione",
         "waiting": "In attesa di autorizzazione...",
+        "accountSaved": "Account salvato",
+        "accountSaveFailed": "Impossibile salvare l’account",
+        "checkInApp": "Controlla il risultato nell’app",
         "manualCallbackLabel": "Inserisci manualmente l'URL di callback",
         "manualCallbackPlaceholder": "Incolla l'URL di callback completo, ad es. http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Parte della manutenzione è ancora in sospeso. La cronologia è conservata; riprova dalla gestione delle sessioni."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Crea un’istanza desktop senza collegare un account e accedi nell’app ufficiale Codex. L’autorizzazione di Juling serve solo per la gestione degli account e l’API locale.",
+      "storeEntryUnavailable": "Non è stato possibile identificare una voce desktop univoca per Codex. Aggiorna Juling e Codex da Microsoft Store e riprova. Se il problema persiste, comunica solo le due versioni e gli ID app.",
       "sessionRestoreFailed": "Riparazione delle sessioni non riuscita e ripristino incompleto. Avvio interrotto; controlla registri e backup prima di riprovare.",
       "bindingFailed": "Impossibile confermare l’account associato. Avvio interrotto; riprova a cambiare account.",
       "processScanFailed": "Impossibile verificare i processi precedenti in background. Avvio interrotto; riprova.",
@@ -3035,6 +3040,7 @@
         "weekly": "Settimanale"
       },
       "sessionResume": {
+        "waitSeconds": "Attesa massima per la disponibilità di ogni sessione (secondi)",
         "title": "Riprendi sessione",
         "enabled": "Invia un messaggio di continuazione all’avvio di questa istanza",
         "cliHint": "L’esecuzione nel terminale invia il messaggio configurato. Anteprima, copia e comandi personalizzati funzionano come sempre. Se il cambio è impostato per avviare questa istanza, il messaggio viene inviato in background.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "La regione di rete attuale non supporta l’aggiornamento dell’autorizzazione Codex. Il servizio di autorizzazione OpenAI ha rifiutato questa uscita di rete. Passa a una regione supportata e riprova."
     },
     "switchAuth": {
+      "profileBusy": "Un’altra operazione sta usando questo profilo Codex. Riprova al termine.",
       "reauthorizeTitle": "Autorizzazione Codex scaduta",
       "observationInstance": "Istanza osservata: {{instance}}",
       "reauthorizeDescription": "Non è stato possibile aggiornare le credenziali e access_token non è più disponibile per il servizio API. Autorizza di nuovo l’account per continuare.",

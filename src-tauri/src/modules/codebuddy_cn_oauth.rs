@@ -1383,6 +1383,8 @@ pub struct CheckinResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub warning: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub reward: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credit: Option<i64>,
@@ -1521,7 +1523,7 @@ fn json_i64(value: &Value, snake: &str, camel: &str) -> Option<i64> {
         .and_then(|v| v.as_i64())
 }
 
-fn parse_checkin_status_data(data: &Value) -> Result<CheckinStatusResponse, String> {
+pub(super) fn parse_checkin_status_data(data: &Value) -> Result<CheckinStatusResponse, String> {
     // 先宽松读 bool（兼容 0/1），再走 serde，避免 active 缺省为 false
     let today_checked_in = json_bool(data, "today_checked_in", "todayCheckedIn").unwrap_or(false);
     let active = json_bool(data, "active", "Active").unwrap_or(true);
@@ -1621,6 +1623,7 @@ pub async fn perform_checkin(
         return Ok(CheckinResponse {
             success: false,
             message: Some(api_msg),
+            warning: None,
             reward: None,
             credit: None,
             streak_days: None,
@@ -1662,6 +1665,7 @@ pub async fn perform_checkin(
     Ok(CheckinResponse {
         success,
         message,
+        warning: None,
         reward,
         credit,
         streak_days,

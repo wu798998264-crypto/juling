@@ -2,6 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { codexLaunchErrorKey, mapCodexSwitchProgressToLaunch } from './codexLaunchProgress.ts';
 
+test('Store entry errors, desktop login and ordinary launch failures stay distinct', () => {
+  for (const detail of [
+    'CODEX_STORE_GUI_COMPANION_ONLY',
+    'PowerShell launch/probe failed: stderr=Ambiguous registered Codex GUI applications',
+    'CODEX_MANAGED_STORE_LAUNCH_UNSAFE:powershell_error=CODEX_STORE_GUI_AMBIGUOUS; launch_stage=registration',
+  ]) {
+    assert.equal(codexLaunchErrorKey(new Error(detail)), 'codex.launchErrors.storeEntryUnavailable');
+  }
+  assert.equal(codexLaunchErrorKey('检查绑定账号: 请在 Codex 官方客户端登录。聚灵的独立授权仅用于聚灵账号管理和本地 API 服务。'), 'codex.launchErrors.desktopLoginRequired');
+  assert.equal(codexLaunchErrorKey('CODEX_MANAGED_STORE_LAUNCH_UNSAFE:launch_stage=confirmation'), null);
+});
+
 test('lifecycle and proxy failures remain distinct from authorization errors', () => {
   assert.equal(codexLaunchErrorKey('CODEX_SWITCH_BINDING_FAILED'), 'codex.launchErrors.bindingFailed');
   assert.equal(codexLaunchErrorKey(new Error('CODEX_PROCESS_SCAN_FAILED')), 'codex.launchErrors.processScanFailed');

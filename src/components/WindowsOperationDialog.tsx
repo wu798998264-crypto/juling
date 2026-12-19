@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useEscClose } from "../hooks/useEscClose";
 import { useWindowsOperationDialogStore } from "../stores/useWindowsOperationDialogStore";
 import {
+  codexStoreEntryIssue,
   parseWindowsOperationError,
   redactWindowsOperationError,
 } from "../utils/windowsOperationError";
@@ -46,6 +47,9 @@ export function WindowsOperationDialog() {
       case "port_denied":
         return t("common.windowsOperation.portDeniedDescription");
       case "codex_store_launch_blocked":
+        if (codexStoreEntryIssue(request.error.originalReason)) {
+          return t("codex.launchErrors.storeEntryUnavailable");
+        }
         return t("common.windowsOperation.storeLaunchBlockedDescription");
       default:
         return t("common.windowsOperation.genericDescription");

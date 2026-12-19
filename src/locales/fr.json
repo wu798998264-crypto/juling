@@ -611,6 +611,9 @@
         "retry": "Régénérer les informations d'autorisation",
         "timeoutRetry": "Actualiser le lien d'autorisation",
         "waiting": "En attente d'autorisation...",
+        "accountSaved": "Compte enregistré",
+        "accountSaveFailed": "Impossible d’enregistrer le compte",
+        "checkInApp": "Vérifiez le résultat dans l’application",
         "manualCallbackLabel": "Saisir l'URL de callback manuellement",
         "manualCallbackPlaceholder": "Collez l'URL de callback complète, par ex. http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Une partie de la maintenance reste à terminer. L’historique est préservé ; réessayez depuis la gestion des conversations."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Créez une instance de bureau sans compte lié et connectez-vous dans le client officiel Codex. L’autorisation Juling sert uniquement à la gestion des comptes et à l’API locale.",
+      "storeEntryUnavailable": "Impossible de confirmer une entrée unique pour Codex. Mettez à jour Juling et Codex du Microsoft Store, puis réessayez. Si le problème persiste, indiquez seulement les deux versions et les identifiants des applications.",
       "sessionRestoreFailed": "La réparation des sessions a échoué et la restauration est incomplète. Démarrage arrêté ; vérifiez les journaux et les sauvegardes avant de réessayer.",
       "bindingFailed": "Impossible de confirmer le compte associé. Démarrage arrêté ; réessayez de changer de compte.",
       "processScanFailed": "Impossible de vérifier les anciens processus en arrière-plan. Démarrage arrêté ; réessayez.",
@@ -3035,6 +3040,7 @@
         "weekly": "Hebdomadaire"
       },
       "sessionResume": {
+        "waitSeconds": "Délai maximal avant que chaque session soit prête (secondes)",
         "title": "Reprendre une session",
         "enabled": "Envoyer une instruction de reprise au démarrage de cette instance",
         "cliHint": "L’exécution dans le terminal envoie l’instruction configurée. L’aperçu, la copie et les commandes personnalisées fonctionnent comme d’habitude. Si le changement est configuré pour lancer cette instance, l’instruction est envoyée en arrière-plan.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "La région réseau actuelle ne permet pas de renouveler l’autorisation Codex. Le service d’autorisation OpenAI a refusé cette sortie réseau. Passez à une région prise en charge puis réessayez."
     },
     "switchAuth": {
+      "profileBusy": "Une autre opération utilise ce profil Codex. Réessayez une fois celle-ci terminée.",
       "reauthorizeTitle": "Autorisation Codex expirée",
       "observationInstance": "Instance observée : {{instance}}",
       "reauthorizeDescription": "Les identifiants n’ont pas pu être renouvelés et le access_token n’est plus utilisable par le service API. Réautorisez le compte pour continuer.",

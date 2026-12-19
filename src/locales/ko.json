@@ -611,6 +611,9 @@
         "retry": "인증 정보 다시 생성",
         "timeoutRetry": "인증 링크 새로고침",
         "waiting": "인증 대기 중...",
+        "accountSaved": "계정이 저장되었습니다",
+        "accountSaveFailed": "계정을 저장하지 못했습니다",
+        "checkInApp": "앱에서 결과를 확인하세요",
         "manualCallbackLabel": "수동으로 콜백 URL 입력",
         "manualCallbackPlaceholder": "전체 콜백 URL을 붙여넣으세요. 예: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "일부 대화 유지 관리가 완료되지 않았습니다. 기록은 유지되며 나중에 대화 관리에서 재시도할 수 있습니다."
     },
     "launchErrors": {
+      "desktopLoginRequired": "계정을 연결하지 않은 데스크톱 인스턴스를 만들고 공식 Codex 앱에서 로그인하세요. Juling 인증은 계정 관리와 로컬 API 전용입니다.",
+      "storeEntryUnavailable": "Codex 데스크톱 시작 항목을 확정할 수 없습니다. Juling과 스토어 버전 Codex를 업데이트하고 다시 시도하세요. 문제가 지속되면 두 버전과 앱 ID만 알려 주세요.",
       "sessionRestoreFailed": "세션 복구에 실패했고 백업 복원이 완료되지 않아 실행을 중단했습니다. 다시 시도하기 전에 로그와 백업을 확인하세요.",
       "bindingFailed": "계정 연결을 확인할 수 없어 시작을 중단했습니다. 계정 전환을 다시 시도하세요.",
       "processScanFailed": "기존 백그라운드 프로세스를 확인할 수 없어 시작을 중단했습니다. 다시 시도하세요.",
@@ -3035,6 +3040,7 @@
         "weekly": "주간"
       },
       "sessionResume": {
+        "waitSeconds": "각 세션이 준비될 때까지 최대 대기 시간(초)",
         "title": "세션 이어서 실행",
         "enabled": "이 인스턴스가 시작될 때 이어서 실행할 프롬프트 보내기",
         "cliHint": "터미널에서 실행하면 설정한 프롬프트를 보냅니다. 미리 보기, 복사, 사용자 지정 명령은 평소처럼 동작합니다. 전환 시 이 인스턴스를 시작하도록 설정하면 프롬프트를 백그라운드에서 보냅니다.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "현재 네트워크 지역에서는 Codex 인증을 새로고침할 수 없습니다. OpenAI 인증 서비스가 이 네트워크 출구를 거부했습니다. 지원되는 지역으로 전환한 뒤 다시 시도하세요."
     },
     "switchAuth": {
+      "profileBusy": "다른 작업에서 이 Codex 프로필을 사용 중입니다. 작업이 끝나면 다시 시도하세요.",
       "reauthorizeTitle": "Codex 인증 만료",
       "observationInstance": "확인된 인스턴스: {{instance}}",
       "reauthorizeDescription": "로그인 정보를 갱신할 수 없고 access_token도 API 서비스에서 사용할 수 없습니다. 계속하려면 다시 인증하세요.",

@@ -611,6 +611,9 @@
         "retry": "認可情報を再生成",
         "timeoutRetry": "認可リンクを更新",
         "waiting": "認可待ち...",
+        "accountSaved": "アカウントを保存しました",
+        "accountSaveFailed": "アカウントを保存できませんでした",
+        "checkInApp": "アプリで結果を確認してください",
         "manualCallbackLabel": "手動でコールバックURLを入力",
         "manualCallbackPlaceholder": "完全なコールバックURLを貼り付けてください。例: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "一部の会話メンテナンスが未完了です。履歴は保持されています。後で会話管理から再試行できます。"
     },
     "launchErrors": {
+      "desktopLoginRequired": "アカウントを紐付けずにデスクトップインスタンスを作成し、Codex 公式アプリでログインしてください。Juling の認証はアカウント管理とローカル API 専用です。",
+      "storeEntryUnavailable": "Codex のデスクトップ起動項目を特定できません。Juling とストア版 Codex を更新し、再試行してください。解決しない場合は両方のバージョンとアプリ ID のみをお知らせください。",
       "sessionRestoreFailed": "セッションの修復に失敗し、バックアップの復元が完了していません。起動を停止しました。再試行する前にログとバックアップを確認してください。",
       "bindingFailed": "アカウントの関連付けを確認できません。起動を中止しました。切り替えを再試行してください。",
       "processScanFailed": "既存のバックグラウンドプロセスを確認できません。起動を中止しました。再試行してください。",
@@ -3035,6 +3040,7 @@
         "weekly": "週間"
       },
       "sessionResume": {
+        "waitSeconds": "各セッションの準備が整うまでの最大待機時間（秒）",
         "title": "セッションの再開",
         "enabled": "起動時に再開プロンプトを送信",
         "cliHint": "ターミナルで実行すると設定済みのプロンプトを送信します。プレビュー、コピー、カスタムコマンドの動作は同じです。切り替え時にこのインスタンスを起動する設定の場合、プロンプトをバックグラウンドで送信します。",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "現在のネットワーク地域では Codex 認証を更新できません。OpenAI 認証サービスがこのネットワーク出口を拒否しました。対応地域に切り替えてから再試行してください。"
     },
     "switchAuth": {
+      "profileBusy": "この Codex プロファイルは別の操作で使用中です。操作が完了してから再試行してください。",
       "reauthorizeTitle": "Codex の認証期限切れ",
       "observationInstance": "確認したインスタンス：{{instance}}",
       "reauthorizeDescription": "ログイン情報を更新できず、access_token も API サービスで利用できません。続行するには再認証してください。",

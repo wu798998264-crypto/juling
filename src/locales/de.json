@@ -611,6 +611,9 @@
         "retry": "Autorisierungsinfos neu generieren",
         "timeoutRetry": "Autorisierungslink aktualisieren",
         "waiting": "Warte auf Autorisierung...",
+        "accountSaved": "Konto gespeichert",
+        "accountSaveFailed": "Konto konnte nicht gespeichert werden",
+        "checkInApp": "Ergebnis in der App prüfen",
         "manualCallbackLabel": "Callback-URL manuell eingeben",
         "manualCallbackPlaceholder": "Vollständige Callback-URL einfügen, z. B. http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2904,6 +2907,8 @@
       "maintenanceDeferred": "Ein Teil der Sitzungswartung ist noch offen. Der Verlauf bleibt erhalten; später in der Sitzungsverwaltung erneut versuchen."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Erstellen Sie eine Desktop-Instanz ohne Kontobindung und melden Sie sich in der offiziellen Codex-App an. Juling nutzt die Autorisierung nur für die Kontoverwaltung und die lokale API.",
+      "storeEntryUnavailable": "Der Desktop-Eintrag von Codex ist nicht eindeutig. Aktualisieren Sie Juling und die Store-Version von Codex. Melden Sie bei erneutem Fehler nur beide Versionen und die App-IDs.",
       "sessionRestoreFailed": "Die Sitzungsreparatur ist fehlgeschlagen, die Sicherung wurde nicht vollständig wiederhergestellt. Start angehalten; vor einem erneuten Versuch Protokolle und Sicherungen prüfen.",
       "bindingFailed": "Die Kontozuordnung konnte nicht bestätigt werden. Start abgebrochen; bitte den Kontowechsel erneut versuchen.",
       "processScanFailed": "Die bisherigen Hintergrundprozesse konnten nicht geprüft werden. Start abgebrochen; bitte erneut versuchen.",
@@ -3035,6 +3040,7 @@
         "weekly": "Wöchentlich"
       },
       "sessionResume": {
+        "waitSeconds": "Maximale Wartezeit, bis die jeweilige Sitzung bereit ist (Sekunden)",
         "title": "Sitzung fortsetzen",
         "enabled": "Beim Start dieser Instanz eine Aufforderung zum Fortsetzen senden",
         "cliHint": "Im Terminal ausführen sendet die konfigurierte Aufforderung. Vorschau, Kopieren und benutzerdefinierte Befehle funktionieren wie gewohnt. Wenn diese Instanz beim Wechsel gestartet werden soll, wird die Aufforderung im Hintergrund gesendet.",
@@ -3157,6 +3163,7 @@
       "unsupportedCountryRegion": "Die aktuelle Netzwerkregion unterstützt das Erneuern der Codex-Autorisierung nicht. Der OpenAI-Autorisierungsdienst hat diesen Netzwerkausgang abgelehnt. Wechseln Sie in eine unterstützte Region und versuchen Sie es erneut."
     },
     "switchAuth": {
+      "profileBusy": "Dieses Codex-Profil wird gerade verwendet. Versuche es nach Abschluss des Vorgangs erneut.",
       "reauthorizeTitle": "Codex-Autorisierung abgelaufen",
       "observationInstance": "Beobachtete Instanz: {{instance}}",
       "reauthorizeDescription": "Die Anmeldedaten konnten nicht erneuert werden und der access_token ist für den API-Dienst nicht mehr verfügbar. Autorisieren Sie das Konto erneut.",

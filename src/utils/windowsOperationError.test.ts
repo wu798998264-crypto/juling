@@ -93,6 +93,22 @@ test("parses the Codex Store launch-blocked error as a repairable case", () => {
   );
 });
 
+test("Store entry ambiguity never suggests elevation or exposes a temporary profile", () => {
+  for (const [raw, code] of [
+    ["CODEX_STORE_GUI_COMPANION_ONLY", "CODEX_STORE_GUI_COMPANION_ONLY"],
+    ["CODEX_MANAGED_STORE_LAUNCH_UNSAFE: powershell_error=CODEX_STORE_GUI_AMBIGUOUS; codex_home=C:\\private", "CODEX_STORE_GUI_AMBIGUOUS"],
+    ["PowerShell launch/probe failed: stderr=Ambiguous registered Codex GUI applications\nC:\\private", "CODEX_STORE_GUI_AMBIGUOUS"],
+  ]) {
+    const parsed = parseWindowsOperationError(raw, { platform: "Win32", target: "C:\\private" });
+    assert.equal(parsed?.code, "codex_store_launch_blocked");
+    assert.equal(parsed?.originalReason, code);
+    assert.equal(parsed?.target, null);
+    assert.equal(parsed?.canElevate, false);
+    assert.equal(parsed?.manualActionAvailable, false);
+    assert.ok(!JSON.stringify(parsed).includes("private"));
+  }
+});
+
 test("does not parse the Store launch error outside Windows", () => {
   assert.equal(
     parseWindowsOperationError(STORE_LAUNCH_ERROR, { platform: "MacIntel" }),

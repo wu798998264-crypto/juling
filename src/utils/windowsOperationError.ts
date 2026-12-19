@@ -7,6 +7,15 @@ const STRUCTURED_PREFIX = "WINDOWS_OPERATION_ERROR:";
 export const CODEX_MANAGED_STORE_LAUNCH_UNSAFE_PREFIX =
   "CODEX_MANAGED_STORE_LAUNCH_UNSAFE:";
 
+/** Both direct and isolated launches can fail while selecting the Store entry. */
+export function codexStoreEntryIssue(raw: string) {
+  if (/\bCODEX_STORE_GUI_AMBIGUOUS\b|Ambiguous registered Codex GUI applications/i.test(raw)) {
+    return "CODEX_STORE_GUI_AMBIGUOUS";
+  }
+  if (/\bCODEX_STORE_GUI_COMPANION_ONLY\b/.test(raw)) return "CODEX_STORE_GUI_COMPANION_ONLY";
+  return null;
+}
+
 export type WindowsOperationKind =
   | "launch_app"
   | "stop_process"
@@ -167,6 +176,24 @@ function parseCodexStoreLaunchBlocked(
   },
 ): WindowsOperationErrorDetail | null {
   const marker = raw.indexOf(CODEX_MANAGED_STORE_LAUNCH_UNSAFE_PREFIX);
+  const entryIssue = codexStoreEntryIssue(raw);
+  if (entryIssue) {
+    // Redetecting a path cannot resolve duplicate application IDs. Avoid exposing
+    // PowerShell diagnostics or offering to open an unverified executable.
+    return {
+      code: "codex_store_launch_blocked",
+      operation: defaults?.operation ?? "launch_app",
+      summary: entryIssue,
+      originalReason: entryIssue,
+      target: null,
+      pids: [],
+      retryable: true,
+      canElevate: false,
+      manualActionAvailable: false,
+      attemptedRecoveries: [],
+      diagnostics: [{ label: "launch_stage", value: "registration" }],
+    };
+  }
   if (marker < 0) return null;
 
   const payload = raw.slice(marker + CODEX_MANAGED_STORE_LAUNCH_UNSAFE_PREFIX.length);

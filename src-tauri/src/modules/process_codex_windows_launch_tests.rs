@@ -163,6 +163,148 @@ fn package() -> CodexRegisteredLaunch {
     }
 }
 
+#[cfg(test)]
+mod codex_store_manifest_tests {
+    use super::*;
+
+    const ROOT: &str =
+        r"C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0";
+    const APP: &str = r#"<Application Id="App" Executable="app/ChatGPT.exe" EntryPoint="Windows.FullTrustApplication"/>"#;
+    const SKYDIVE: &str = r#"<Application Id="Skydive" Executable="app/ChatGPT.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--open-skydive"/>"#;
+
+    const HELPERS: &str = r#"<Application Id="CodexCoreCommandRunner" Executable="app/resources/codex-command-runner.exe"/><Application Id="CodexChromeNativeHost" Executable="app/resources/extension-host.exe"/>"#;
+
+    fn manifest(apps: &str) -> String {
+        format!(
+            r#"<Package xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"><Applications>{HELPERS}{apps}</Applications></Package>"#
+        )
+    }
+
+    fn id(xml: &str) -> Option<String> {
+        codex_manifest_app_id(
+            Path::new(ROOT),
+            &Path::new(ROOT).join("app/ChatGPT.exe"),
+            xml,
+        )
+    }
+
+    #[test]
+    fn shared_chatgpt_executable_resolves_to_main_app_in_either_order() {
+        for apps in [
+            format!("{APP}{SKYDIVE}"),
+            format!("{SKYDIVE}{APP}"),
+            format!("{APP}{}", SKYDIVE.replace("Skydive", " sKyDiVe ")),
+        ] {
+            let xml = manifest(&apps);
+            assert_eq!(
+                appx_manifest_gui_executable_from_text(&xml).as_deref(),
+                Some("app/ChatGPT.exe")
+            );
+            assert_eq!(id(&xml).as_deref(), Some("App"));
+        }
+    }
+
+    #[test]
+    fn main_app_hint_and_helper_validation_agree_for_default_and_isolated_profiles() {
+        let root = Path::new(ROOT);
+        let path = root.join("app/ChatGPT.exe");
+        let xml = manifest(&format!("{SKYDIVE}{APP}"));
+        let hint = codex_package_hint_from_manifest(&path, &xml).unwrap();
+        assert_eq!(hint.app_id, "App");
+        assert_eq!(hint.family_name.to_lowercase(), "openai.codex_2p2nqsd0c76g0");
+        for profile in [None, Some("instance"), Some("temporary-login")] {
+            let mut launch = request(profile, profile.map(Path::new), &[], &[]);
+            launch.executable = hint.executable.clone();
+            launch.app_id = hint.app_id.clone();
+            let validate = |r: &codex_package_launcher::LaunchRequest, family: &str| {
+                codex_package_launcher::matches_package_entry(r, family, root, &xml)
+            };
+            assert!(validate(&launch, &hint.family_name));
+            assert!(!validate(&launch, "OpenAI.Codex_other"));
+            launch.app_id = "Skydive".into();
+            assert!(!validate(&launch, &hint.family_name));
+        }
+    }
+
+    #[test]
+    fn registration_frame_never_allows_an_auxiliary_app_or_unsafe_fallback() {
+        for code in ["CODEX_STORE_GUI_AMBIGUOUS", "CODEX_STORE_GUI_COMPANION_ONLY"] {
+            let frame = format!(r#"{CODEX_REGISTRATION_RESULT_PREFIX}"{code}""#);
+            assert_eq!(parse_codex_registered_launch(&frame).unwrap_err(), code);
+        }
+        let spoof = r#"{"family_name":"OpenAI.Codex_2p2nqsd0c76g0","app_id":"sKyDiVe","executable":"app/ChatGPT.exe"}"#;
+        assert!(parse_codex_registered_launch(&format!("{CODEX_REGISTRATION_RESULT_PREFIX}{spoof}")).is_err());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn registered_probe_selects_main_entry_after_store_update() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("Test O'Brien").join("WindowsApps");
+        let current = store.join("OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0");
+        let old = store.join("OpenAI.Codex_26.1212.5555.0_x64__2p2nqsd0c76g0");
+        let exe = current.join(r"app\ChatGPT.exe");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(&exe, []).unwrap();
+        // Substitute only the two Store cmdlets. Exercise the emitted PowerShell,
+        // including path matching and the ambiguity check, without activating an app.
+        let run = |apps: &str, path: &Path, family: &str| {
+            let fixture = format!(
+                r#"function Get-AppxPackage {{
+  [pscustomobject]@{{ InstallLocation='{root}'; PackageFamilyName='{family}'; Version='26.1215.5372.0' }}
+}}
+function Get-AppxPackageManifest {{ [xml]'{xml}' }}"#,
+                root = escape_powershell_single_quoted(&current.to_string_lossy()),
+                xml = escape_powershell_single_quoted(&manifest(apps)),
+            );
+            let probe = build_codex_registered_launch_probe(path);
+            let output = codex_launch_powershell_output(&format!("{fixture}\n{probe}")).unwrap();
+            parse_codex_registered_launch(&output)
+        };
+        let family = "OpenAI.Codex_2p2nqsd0c76g0";
+        for (path, apps) in [
+            (exe.clone(), format!("{APP}{SKYDIVE}")),
+            (old.join(r"app\ChatGPT.exe"), format!("{SKYDIVE}{APP}")),
+        ] {
+            let launch = run(&apps, &path, family).unwrap().unwrap();
+            assert_eq!(launch.app_id, "App");
+            assert_eq!(Path::new(&launch.executable), exe);
+        }
+        assert!(run(APP, &exe, "OpenAI.Codex_other").unwrap().is_none());
+        assert_eq!(
+            run(&SKYDIVE.replace("Skydive", " skYdive "), &exe, family).unwrap_err(),
+            "CODEX_STORE_GUI_COMPANION_ONLY"
+        );
+        assert_eq!(
+            run(&format!("{APP}{}", APP.replace("App\"", "Other\"")), &exe, family).unwrap_err(),
+            "CODEX_STORE_GUI_AMBIGUOUS"
+        );
+        let traversal = APP.replace("app/", "app/../app/");
+        assert!(run(&traversal, &exe, family).unwrap().is_none());
+    }
+
+    #[test]
+    fn preserves_older_ids_and_rejects_unresolved_duplicates_or_wrong_paths() {
+        let older = r#"<Application Id="Desktop" Executable="App\CHATGPT.EXE"/>"#;
+        assert_eq!(id(&manifest(older)).as_deref(), Some("Desktop"));
+        let conflict = manifest(&format!("{APP}{older}"));
+        assert!(id(&conflict).is_none());
+        assert!(appx_manifest_gui_executable_from_text(&conflict).is_none());
+        for entry in [
+            SKYDIVE,
+            r#"<Application Id="App" Executable="../app/ChatGPT.exe"/>"#,
+            r#"<Application Id="App" Executable="app/resources/codex.exe"/>"#,
+        ] {
+            assert!(id(&manifest(entry)).is_none());
+            assert!(appx_manifest_gui_executable_from_text(&manifest(entry)).is_none());
+        }
+        assert!(id(&manifest(
+            r#"<Application Id="App" Executable="other/ChatGPT.exe"/>"#
+        ))
+        .is_none());
+    }
+}
+
 #[test]
 fn default_registration_probe_uses_selected_path_and_exact_package_identity() {
     let script = build_codex_registered_launch_probe(Path::new(

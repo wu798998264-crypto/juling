@@ -618,6 +618,9 @@
         "retry": "Regenerate authorization info",
         "timeoutRetry": "Refresh authorization link",
         "waiting": "Waiting for authorization...",
+        "accountSaved": "Account saved",
+        "accountSaveFailed": "Could not save account",
+        "checkInApp": "Check the result in the app",
         "manualCallbackLabel": "Manual callback URL",
         "manualCallbackPlaceholder": "Paste the full callback URL, e.g. http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -3138,6 +3141,8 @@
       "maintenanceDeferred": "Some session maintenance could not finish. History was preserved; retry later from Session Management."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Create a desktop instance without an account binding, then sign in through the official Codex app. Juling authorization is for account management and the local API only.",
+      "storeEntryUnavailable": "A unique Codex desktop entry could not be verified. Update Juling and Codex in Microsoft Store, then retry. If it persists, report only both versions and the application IDs.",
       "sessionRestoreFailed": "Session repair failed and backup restoration is incomplete. Launch stopped; inspect the logs and backups before retrying.",
       "bindingFailed": "Account binding could not be confirmed. Launch stopped; retry switching accounts.",
       "processScanFailed": "Could not inspect the old background processes. Launch stopped; retry.",
@@ -3269,6 +3274,7 @@
         "weekly": "Weekly"
       },
       "sessionResume": {
+        "waitSeconds": "Maximum wait for each session to be ready (seconds)",
         "title": "Session resume",
         "enabled": "Send a continuation prompt when this instance starts",
         "cliHint": "Run in Terminal sends the configured prompt. Command previews, copying, and custom commands keep their usual behavior. When a switch is set to start this instance, the prompt is sent in the background.",
@@ -3391,6 +3397,7 @@
       "unsupportedCountryRegion": "The current network region does not support refreshing Codex authorization. OpenAI authorization rejected this network exit. Switch to a supported region and retry."
     },
     "switchAuth": {
+      "profileBusy": "Another operation is using this Codex profile. Try again when it finishes.",
       "reauthorizeTitle": "Codex Authorization Expired",
       "observationInstance": "Observed instance: {{instance}}",
       "reauthorizeDescription": "The login credentials could not be refreshed and the access_token is no longer available to the API service. Reauthorize the account to continue.",

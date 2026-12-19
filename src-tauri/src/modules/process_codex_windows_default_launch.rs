@@ -88,6 +88,14 @@ fn launch_codex_default_with_path_fallback(
             Ok(launched) => Some(Ok(launched)),
             Err(CodexDefaultLaunchFailure::Dispatched(error)) => Some(Err(error)),
             Err(CodexDefaultLaunchFailure::NotStarted(error)) => {
+                // A known Store registration with no unique desktop entry must not
+                // silently open a different installation or a standalone executable.
+                if matches!(
+                    error.as_str(),
+                    "CODEX_STORE_GUI_AMBIGUOUS" | "CODEX_STORE_GUI_COMPANION_ONLY"
+                ) {
+                    return Some(Err(error));
+                }
                 missing_only &= error == app_path_missing_error("codex");
                 crate::modules::logger::log_warn(&format!(
                     "[Codex Start] entry failed before client creation: path={} error={error}",

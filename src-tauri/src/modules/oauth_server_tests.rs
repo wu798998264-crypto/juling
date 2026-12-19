@@ -72,9 +72,18 @@ async fn exercise_callback_listeners(listeners: OAuthCallbackListeners) {
             process_callback_request(&mut stream, listeners.port, "test-state").await,
             Some(Ok("test-code".to_string()))
         );
-        let mut response = [0; 1024];
-        let count = client.read(&mut response).await.unwrap();
-        assert!(String::from_utf8_lossy(&response[..count]).starts_with("HTTP/1.1 200 OK"));
+        let (outcome, rx) = oneshot::channel();
+        let writer = tokio::spawn(respond_to_browser(stream, rx));
+        let mut pending = vec![0; pending_page().len()];
+        client.read_exact(&mut pending).await.unwrap();
+        let pending = String::from_utf8(pending).unwrap();
+        assert!(pending.starts_with("HTTP/1.1 200 OK"));
+        assert!(!pending.contains(&browser_text("common.shared.oauth.success")));
+        assert!(outcome.send(Outcome::Saved).is_ok());
+        let mut result = String::new();
+        client.read_to_string(&mut result).await.unwrap();
+        assert!(result.contains(&browser_text("common.shared.oauth.accountSaved")));
+        writer.await.unwrap();
     }
 }
 

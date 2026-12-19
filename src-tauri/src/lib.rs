@@ -434,6 +434,8 @@ pub fn run() {
         .iter_mut()
         .find(|window| window.label == "main")
         .and_then(modules::main_window_state::apply_state_to_window_config);
+    // Tauri creates the first WebView before setup. Queue repeated opens until it is ready.
+    let startup_creation = modules::webview_creation::begin();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
@@ -514,6 +516,7 @@ pub fn run() {
             std::thread::spawn(|| {
                 modules::webkit_cache_maintenance::checkpoint_webkit_localstorage();
                 modules::workbuddy_auto_checkin::schedule_log_migration();
+                modules::workbuddy_ai_auto_checkin::schedule_log_migration();
                 modules::trae_auto_checkin::schedule_log_migration();
                 modules::minimax_code_auto_checkin::schedule_log_migration();
                 for result in [
@@ -833,7 +836,9 @@ pub fn run() {
                 modules::floating_card_window::watch_main_webview(&main);
             }
             apply_startup_minimized(&app.handle());
+            drop(startup_creation);
             modules::workbuddy_auto_checkin::start_auto_checkin_scheduler(app.handle().clone());
+            modules::workbuddy_ai_auto_checkin::start_auto_checkin_scheduler(app.handle().clone());
             modules::trae_auto_checkin::start_trae_auto_checkin_scheduler(app.handle().clone());
             modules::minimax_code_auto_checkin::start_auto_checkin_scheduler(app.handle().clone());
 
@@ -1614,6 +1619,14 @@ pub fn run() {
             commands::workbuddy_ai::update_workbuddy_ai_account_tags,
             commands::workbuddy_ai::switch_workbuddy_ai_account,
             commands::workbuddy_ai::workbuddy_ai_launch_current,
+            commands::workbuddy_ai::get_checkin_status_workbuddy_ai,
+            commands::workbuddy_ai::checkin_workbuddy_ai,
+            commands::workbuddy_ai::get_workbuddy_ai_auto_checkin_config,
+            commands::workbuddy_ai::migrate_workbuddy_ai_auto_checkin_config,
+            commands::workbuddy_ai::save_workbuddy_ai_auto_checkin_config,
+            commands::workbuddy_ai::get_workbuddy_ai_auto_checkin_logs,
+            commands::workbuddy_ai::clear_workbuddy_ai_auto_checkin_logs,
+            commands::workbuddy_ai::run_workbuddy_ai_auto_checkin_now,
             commands::workbuddy::list_workbuddy_accounts,
             commands::workbuddy::get_workbuddy_credit_packages,
             commands::workbuddy::get_workbuddy_recent_credit_usage,

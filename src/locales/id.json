@@ -618,6 +618,9 @@
         "retry": "Buat ulang informasi otorisasi",
         "timeoutRetry": "Segarkan tautan otorisasi",
         "waiting": "Menunggu otorisasi...",
+        "accountSaved": "Akun tersimpan",
+        "accountSaveFailed": "Gagal menyimpan akun",
+        "checkInApp": "Periksa hasilnya di aplikasi",
         "manualCallbackLabel": "URL callback manual",
         "manualCallbackPlaceholder": "Tempel URL callback lengkap, contoh: http://localhost:1455/auth/callback?code=...&state=..."
       },
@@ -2951,6 +2954,8 @@
       "maintenanceDeferred": "Sebagian pemeliharaan belum selesai. Riwayat tetap terjaga; coba lagi melalui pengelolaan sesi."
     },
     "launchErrors": {
+      "desktopLoginRequired": "Buat instans desktop tanpa menautkan akun lalu masuk di aplikasi resmi Codex. Otorisasi Juling hanya untuk mengelola akun dan API lokal.",
+      "storeEntryUnavailable": "Entri desktop Codex tidak dapat dipastikan. Perbarui Juling dan Codex dari Microsoft Store lalu coba lagi. Jika tetap gagal, laporkan kedua versi dan ID aplikasi saja.",
       "sessionRestoreFailed": "Perbaikan sesi gagal dan pemulihan cadangan belum selesai. Peluncuran dihentikan; periksa log dan cadangan sebelum mencoba lagi.",
       "bindingFailed": "Tidak dapat memastikan akun yang terhubung. Proses mulai dihentikan; coba beralih akun lagi.",
       "processScanFailed": "Tidak dapat memeriksa proses latar belakang sebelumnya. Proses mulai dihentikan; coba lagi.",
@@ -3082,6 +3087,7 @@
         "weekly": "Weekly​"
       },
       "sessionResume": {
+        "waitSeconds": "Waktu tunggu maksimum hingga setiap sesi siap (detik)",
         "title": "Lanjutkan sesi",
         "enabled": "Kirim perintah untuk melanjutkan saat instans ini dimulai",
         "cliHint": "Menjalankan di terminal akan mengirim perintah yang telah disetel. Pratinjau, penyalinan, dan perintah khusus berfungsi seperti biasa. Jika peralihan diatur untuk memulai instans ini, perintah dikirim di latar belakang.",
@@ -3204,6 +3210,7 @@
       "unsupportedCountryRegion": "Wilayah jaringan saat ini tidak mendukung penyegaran otorisasi Codex. Layanan otorisasi OpenAI menolak jalur keluar jaringan ini. Beralih ke wilayah yang didukung lalu coba lagi."
     },
     "switchAuth": {
+      "profileBusy": "Profil Codex ini sedang digunakan oleh operasi lain. Coba lagi setelah selesai.",
       "reauthorizeTitle": "Otorisasi Codex kedaluwarsa",
       "observationInstance": "Instans yang diamati: {{instance}}",
       "reauthorizeDescription": "Kredensial masuk tidak dapat diperbarui dan access_token tidak lagi tersedia untuk layanan API. Otorisasi ulang akun untuk melanjutkan.",

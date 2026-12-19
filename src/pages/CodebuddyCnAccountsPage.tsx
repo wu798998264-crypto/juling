@@ -103,6 +103,7 @@ const codebuddyCnPlatformConfig: CodebuddySuiteAccountsPlatformConfig<CodebuddyA
 
 export function CodebuddyCnAccountsPage() {
   const [activeTab, setActiveTab] = useState<PlatformOverviewTab>('overview');
+  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [probeOpen, setProbeOpen] = useState(false);
   const [probeAccountId, setProbeAccountId] = useState<string | null>(null);
   const [probeVersion, setProbeVersion] = useState(0);
@@ -209,19 +210,21 @@ export function CodebuddyCnAccountsPage() {
 
   return (
     <div className={`ghcp-accounts-page ${codebuddyCnPlatformConfig.pageClassName}`}>
-      <div className="page-toolbar workbuddy-probe-toolbar">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => {
-            setProbeAccountId(null);
-            setProbeOpen(true);
-          }}
-        >
-          <Crosshair size={14} aria-hidden="true" />
-          {page.t('workbuddy.modelProbe.open', '批量探测模型')}
-        </button>
-      </div>
+      {activeTab === 'overview' && (
+        <div className="page-toolbar workbuddy-probe-toolbar">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setProbeAccountId(null);
+              setProbeOpen(true);
+            }}
+          >
+            <Crosshair size={14} aria-hidden="true" />
+            {page.t('workbuddy.modelProbe.open', '批量探测模型')}
+          </button>
+        </div>
+      )}
       <PlatformOverviewTabsHeader
         platform="codebuddy_cn"
         active={activeTab}
@@ -238,6 +241,7 @@ export function CodebuddyCnAccountsPage() {
           loading={store.loading}
           page={page}
           platformConfig={platformConfig}
+          onSelectionChange={setSelectedAccountIds}
           onLaunchAccount={(account) => setLaunchAccountId(account.id)}
           onRefreshAccounts={() => { store.fetchAccounts(); }}
         />
@@ -247,7 +251,13 @@ export function CodebuddyCnAccountsPage() {
           platform="codebuddy_cn"
           accounts={store.accounts}
           currentAccountId={probeAccountId ?? store.currentAccountId}
-          onClose={() => setProbeOpen(false)}
+          selectedAccountIds={selectedAccountIds}
+          initialScope={probeAccountId ? 'current' : undefined}
+          lockedAccountId={probeAccountId}
+          onClose={() => {
+            setProbeOpen(false);
+            setProbeAccountId(null);
+          }}
         />
       )}
       {launchAccount && (

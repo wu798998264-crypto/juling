@@ -98,6 +98,7 @@ esac
         let settings = ResumeSettings {
             enabled: true, target: ResumeTarget::Specific, thread_id: Some(thread),
             prompt: "继续处理\nfixture".into(),
+            ..Default::default()
         };
         let profile_lease = modules::codex_account::try_acquire_profile_mutation_lease(
             &profile, "test-prepared-cli-switch",
