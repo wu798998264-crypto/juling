@@ -208,6 +208,11 @@ fn run_isolated(root: &Path, test: &str, phase: &str) {
     }
     let status = command
         .env(CHILD, phase)
+        // With a cleared environment, Windows may use the read-only system
+        // directory for the native test host's temporary identity database.
+        .env("TEMP", root)
+        .env("TMP", root)
+        .env("TMPDIR", root)
         // The unoptimized scheduler and HTTP futures share this test thread.
         .env("RUST_MIN_STACK", "16777216")
         .env("JULING_TOOLS_DATA_DIR", root)

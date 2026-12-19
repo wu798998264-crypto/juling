@@ -1408,6 +1408,35 @@ fn remove_if_symlink(path: &Path) {
     }
 }
 
+#[cfg(windows)]
+fn link_codex_shared_directory(target: &Path, link: &Path) -> std::io::Result<()> {
+    use std::os::windows::fs::MetadataExt;
+    use std::path::{Component, Prefix};
+    const ERROR_PRIVILEGE_NOT_HELD: i32 = 1314;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+
+    // Standard Windows accounts without Developer Mode can use an NTFS
+    // junction for a local directory. Never copy files or replace a link.
+    match std::os::windows::fs::symlink_dir(target, link) {
+        Err(error) if error.raw_os_error() == Some(ERROR_PRIVILEGE_NOT_HELD) => {
+            let meta = fs::symlink_metadata(target)?;
+            if !meta.is_dir() || meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                return Err(error);
+            }
+            let local = target.canonicalize()?;
+            match local.components().next() {
+                Some(Component::Prefix(p))
+                    if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)) =>
+                {
+                    junction::create(&local, link)
+                }
+                _ => Err(error),
+            }
+        }
+        result => result,
+    }
+}
+
 /// 为 T3 Code 的 Codex Provider 实例准备完全隔离 config.toml 与 auth.json 的目录，
 /// 仅共享 sessions/skills/plugins 等非凭据目录，防止默认 ~/.codex 的网关配置串号。
 fn prepare_isolated_codex_home(
@@ -1432,7 +1461,7 @@ fn prepare_isolated_codex_home(
             let _ = fs::create_dir_all(&target);
         }
         let link = target_home.join(entry_name);
-        if link.exists() || link.is_symlink() {
+        if !target.is_dir() || fs::symlink_metadata(&link).is_ok() {
             continue;
         }
         #[cfg(unix)]
@@ -1441,7 +1470,11 @@ fn prepare_isolated_codex_home(
         }
         #[cfg(windows)]
         {
-            let _ = std::os::windows::fs::symlink_dir(&target, &link);
+            if let Err(error) = link_codex_shared_directory(&target, &link) {
+                crate::modules::logger::log_warn(&format!(
+                    "[T3 Code] Codex 共享目录 {} 链接失败: {}", entry_name, error
+                ));
+            }
         }
     }
     Ok(())
@@ -3022,11 +3055,27 @@ mod tests {
         #[cfg(unix)]
         std::os::unix::fs::symlink(shared.join("config.toml"), isolated.join("config.toml"))
             .unwrap();
+        fs::write(shared.join("auth.json"), "shared fixture").unwrap();
+        fs::write(shared.join("auth.lock"), "shared lock").unwrap();
+        fs::create_dir(isolated.join("skills")).unwrap();
+        fs::write(isolated.join("skills/local"), "private").unwrap();
+        fs::write(isolated.join("cache"), "existing file").unwrap();
 
         prepare_isolated_codex_home(Some(&shared), &isolated).unwrap();
         assert!(!isolated.join("config.toml").exists());
         assert!(!isolated.join("config.toml").is_symlink());
         assert!(isolated.join("sessions").exists());
+        fs::write(shared.join("sessions/check"), "shared").unwrap();
+        assert_eq!(fs::read_to_string(isolated.join("sessions/check")).unwrap(), "shared");
+        assert!(!isolated.join("auth.json").exists());
+        assert!(!isolated.join("auth.lock").exists());
+        fs::write(isolated.join("auth.json"), "local fixture").unwrap();
+        prepare_isolated_codex_home(Some(&shared), &isolated).unwrap();
+        assert_eq!(fs::read_to_string(shared.join("auth.json")).unwrap(), "shared fixture");
+        assert_eq!(fs::read_to_string(isolated.join("auth.json")).unwrap(), "local fixture");
+        assert_eq!(fs::read_to_string(isolated.join("skills/local")).unwrap(), "private");
+        assert!(!shared.join("skills/local").exists());
+        assert_eq!(fs::read_to_string(isolated.join("cache")).unwrap(), "existing file");
     }
 
     #[test]
