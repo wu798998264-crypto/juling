@@ -72,9 +72,9 @@ fn activate_codex_default_package_with_refresh(
 /// Discovery is lazy and runs once. Never try another entry after dispatch:
 /// an absent receipt/PID is not proof that the client was not created.
 #[cfg(any(test, target_os = "windows"))]
-fn launch_codex_default_with_path_fallback(
+fn launch_codex_default_with_path_fallback<I: IntoIterator<Item = PathBuf>>(
     configured: Option<PathBuf>,
-    discover: impl FnOnce() -> Vec<PathBuf>,
+    discover: impl FnOnce() -> I,
     mut attempt: impl FnMut(&Path) -> Result<(u32, PathBuf), CodexDefaultLaunchFailure>,
 ) -> Result<(u32, PathBuf), String> {
     let mut seen = HashSet::new();
@@ -149,10 +149,8 @@ fn start_windows_codex_default(
             // Same registered-package discovery as path resolution. Do not use
             // StartApps aliases or guess an Application Id such as '!App'.
             codex_store_packages()
-                .into_iter()
                 .filter_map(|package| codex_store_gui_exe_in(&package.install_location))
                 .filter(|path| is_usable_codex_windows_gui_path(path))
-                .collect()
         },
         |path| {
             try_windows_codex_default_path(

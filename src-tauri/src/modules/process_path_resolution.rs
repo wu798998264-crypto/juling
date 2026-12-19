@@ -2424,12 +2424,84 @@ struct CodexStorePackage {
     install_location: std::path::PathBuf,
 }
 
+#[cfg(target_os = "windows")]
+const CODEX_STABLE_FAMILY: &str = "OpenAI.Codex_2p2nqsd0c76g0";
+
+#[cfg(target_os = "windows")]
+fn native_codex_store_package() -> Option<CodexStorePackage> {
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::Storage::Packaging::Appx::{
+        FindPackagesByPackageFamily, GetPackagePathByFullName, PACKAGE_FILTER_HEAD,
+        PACKAGE_FULL_NAME_MAX_LENGTH,
+    };
+
+    // Only a single registered main package for this user's stable Codex
+    // family is eligible. The manifest still decides which GUI to activate.
+    let mut name = [0u16; PACKAGE_FULL_NAME_MAX_LENGTH as usize + 1];
+    let mut full_name = PWSTR::null();
+    let mut count = 1u32;
+    let mut size = name.len() as u32;
+    // SAFETY: a one-element pointer array and an owned UTF-16 buffer of the
+    // given size. More than one match fails closed with insufficient buffer.
+    let result = unsafe {
+        FindPackagesByPackageFamily(
+            &HSTRING::from(CODEX_STABLE_FAMILY),
+            PACKAGE_FILTER_HEAD,
+            &mut count,
+            Some(&mut full_name),
+            &mut size,
+            PWSTR(name.as_mut_ptr()),
+            None,
+        )
+    };
+    if result != ERROR_SUCCESS || count != 1 || full_name.0 != name.as_mut_ptr() {
+        return None;
+    }
+    let end = name.iter().position(|&c| c == 0)?;
+    let package = String::from_utf16(&name[..end]).ok()?;
+    let mut path = vec![0u16; 32768];
+    let mut len = path.len() as u32;
+    // SAFETY: name contains a terminator and path has len writable UTF-16 units.
+    let result = unsafe {
+        GetPackagePathByFullName(PCWSTR(name.as_ptr()), &mut len, PWSTR(path.as_mut_ptr()))
+    };
+    if result != ERROR_SUCCESS {
+        return None;
+    }
+    let path = path.get(..len as usize)?.strip_suffix(&[0])?;
+    let install_location = PathBuf::from(String::from_utf16(path).ok()?);
+    if !install_location.is_absolute()
+        || !install_location
+            .file_name()?
+            .to_str()?
+            .eq_ignore_ascii_case(&package)
+        || !codex_store_package_family_from_path(&install_location)?
+            .eq_ignore_ascii_case(CODEX_STABLE_FAMILY)
+    {
+        return None;
+    }
+    Some(CodexStorePackage {
+        family_name: CODEX_STABLE_FAMILY.to_owned(),
+        install_location,
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn codex_store_packages() -> impl Iterator<Item = CodexStorePackage> {
+    // Keep PowerShell for other channels and older installations. A slow
+    // shell must not turn a registered stable client into APP_PATH_NOT_FOUND.
+    native_codex_store_package()
+        .into_iter()
+        .chain(std::iter::once_with(codex_store_packages_from_powershell).flatten())
+}
+
 /// 列出当前用户已注册的商店版 Codex 包（稳定版优先，同渠道按版本排序）。
 ///
 /// 只读包注册信息：不扫描 WindowsApps 目录（普通用户会被拒，且带 `-Filter` 时可能
 /// 静默返回空），也不依赖客户端是否正在运行。PFN 一并输出，便于日志和后续匹配。
 #[cfg(target_os = "windows")]
-fn codex_store_packages() -> Vec<CodexStorePackage> {
+fn codex_store_packages_from_powershell() -> Vec<CodexStorePackage> {
     let script = r#"$names = @('OpenAI.Codex', 'OpenAI.ChatGPT', 'OpenAI.ChatGPT-Desktop', 'OpenAI.CodexBeta')
 $pkgs = @()
 foreach ($name in $names) {

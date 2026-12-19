@@ -925,6 +925,21 @@ fn local_manifest_preparation_matches_real_registration() {
     let started = Instant::now();
     let hint = codex_package_hint_from_path(&path).unwrap();
     let manifest_us = started.elapsed().as_micros();
+    if hint.family_name.eq_ignore_ascii_case(CODEX_STABLE_FAMILY) {
+        let started = Instant::now();
+        let native = native_codex_store_package().expect("native stable Store registration");
+        let discovered = codex_store_gui_exe_in(&native.install_location).unwrap();
+        assert_eq!(
+            normalized_windows_path_text(&discovered),
+            normalized_windows_path_text(&path)
+        );
+        assert!(native.family_name.eq_ignore_ascii_case(&hint.family_name));
+        println!(
+            "native_discovery_us={} app_id={}",
+            started.elapsed().as_micros(),
+            hint.app_id
+        );
+    }
     let registered = query_codex_registered_launch(&path).unwrap().unwrap();
     assert_eq!(hint.app_id, registered.app_id);
     assert!(hint

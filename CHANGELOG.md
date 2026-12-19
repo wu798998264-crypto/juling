@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [1.6.4] - 2026-12-19
 
 - Fix Windows Store Codex launches when App and Skydive share ChatGPT.exe. Default, isolated, post-switch and temporary login flows use the desktop entry and stop on unknown conflicts.
+- Resolve the stable Codex Store path through the current user's Windows package registration to avoid false missing-app errors when PowerShell is slow. Keep discovery for other channels.
 - Restore session sharing for T3 Code's Codex profiles on Windows without Developer Mode. Local NTFS junctions preserve existing directories and leave login files and settings isolated.
 - When Antigravity quota reset wakeup is active, quick and general settings both show the effective refresh interval. Keep existing one-minute schedules and cap longer intervals at two minutes.
 - Handle Windows PID reuse in profile locks, coalesce duplicate window opens and allow a 25, 60 or 120 second desktop resume timeout per instance. Existing profiles default to 25 seconds.

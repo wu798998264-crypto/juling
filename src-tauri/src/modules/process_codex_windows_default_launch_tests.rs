@@ -6,7 +6,9 @@ fn unresolved_store_entry_cannot_fall_through_to_another_installation() {
     for code in ["CODEX_STORE_GUI_AMBIGUOUS", "CODEX_STORE_GUI_COMPANION_ONLY"] {
         let result = launch_codex_default_with_path_fallback(
             Some(PathBuf::from(package().executable)),
-            || panic!("must not try unrelated installations on registration ambiguity"),
+            || -> Vec<PathBuf> {
+                panic!("must not try unrelated installations on registration ambiguity")
+            },
             |_| Err(CodexDefaultLaunchFailure::NotStarted(code.into())),
         );
         assert_eq!(result.unwrap_err(), code);
@@ -55,7 +57,9 @@ fn configured_path_success_never_runs_automatic_discovery() {
     let selected = PathBuf::from(r"D:\Custom\ChatGPT.exe");
     let result = launch_codex_default_with_path_fallback(
         Some(selected.clone()),
-        || panic!("A configured client must be attempted before any discovery"),
+        || -> Vec<PathBuf> {
+            panic!("A configured client must be attempted before any discovery")
+        },
         |path| {
             assert_eq!(path, selected);
             Ok((123, path.to_path_buf()))
@@ -63,6 +67,29 @@ fn configured_path_success_never_runs_automatic_discovery() {
     )
     .unwrap();
     assert_eq!(result, (123, selected));
+}
+
+#[test]
+fn registered_stable_client_avoids_shell_discovery_after_a_store_update() {
+    let stale = PathBuf::from(r"C:\WindowsApps\Old\app\ChatGPT.exe");
+    let current = PathBuf::from(package().executable);
+    let result = launch_codex_default_with_path_fallback(
+        Some(stale.clone()),
+        || {
+            std::iter::once(current.clone()).chain(std::iter::once_with(|| -> PathBuf {
+                panic!("a successful native candidate must not wait for PowerShell")
+            }))
+        },
+        |path| {
+            if path == stale {
+                return Err(CodexDefaultLaunchFailure::NotStarted(app_path_missing_error(
+                    "codex",
+                )));
+            }
+            Ok((456, path.to_path_buf()))
+        },
+    );
+    assert_eq!(result.unwrap(), (456, current));
 }
 
 #[test]
@@ -114,7 +141,7 @@ fn configured_dispatch_or_confirmation_failure_never_discovers_another_entry() {
     for error in ["activation failed", "confirmation timed out"] {
         let result = launch_codex_default_with_path_fallback(
             Some(PathBuf::from(r"D:\Custom\ChatGPT.exe")),
-            || panic!("Do not risk launching a second client after dispatch"),
+            || -> Vec<PathBuf> { panic!("Do not risk launching a second client after dispatch") },
             |_| Err(CodexDefaultLaunchFailure::Dispatched(error.into())),
         );
         assert_eq!(result.unwrap_err(), error);
