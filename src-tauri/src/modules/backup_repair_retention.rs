@@ -10,6 +10,35 @@ const COMPLETE: &str = "auto-quick-complete.json";
 type PendingSnapshots = std::collections::BTreeMap<PathBuf, Vec<(PathBuf, Stamp)>>;
 static QUEUE: Mutex<Option<PendingSnapshots>> = Mutex::new(None);
 
+// The worker owns a batch even after popping it from the map. Only None
+// signals that it finished writing markers and scanning the backup scope.
+#[cfg(test)]
+static WORKER_IDLE: std::sync::Condvar = std::sync::Condvar::new();
+
+#[cfg(test)]
+fn wait_for_worker_for_test() {
+    let (queue, _) = WORKER_IDLE
+        .wait_timeout_while(
+            QUEUE.lock().unwrap(),
+            std::time::Duration::from_secs(5),
+            |pending| pending.is_some(),
+        )
+        .unwrap();
+    let idle = queue.is_none();
+    drop(queue);
+    assert!(idle, "repair backup worker did not finish before fixture cleanup");
+}
+
+#[cfg(test)]
+pub(crate) fn assert_snapshot_ready_for_test(path: &Path) {
+    wait_for_worker_for_test();
+    assert!(
+        completed(path).is_some(),
+        "automatic repair snapshot is missing a valid completion marker: {}",
+        path.display()
+    );
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Stamp {
     completed_at: i64,
@@ -206,6 +235,8 @@ pub(crate) fn finish(path: &Path, home: &Path) {
             let mut queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             let Some(batch) = queue.as_mut().and_then(PendingSnapshots::pop_first) else {
                 *queue = None;
+                #[cfg(test)]
+                WORKER_IDLE.notify_all();
                 return;
             };
             batch
@@ -336,13 +367,7 @@ mod tests {
             finish(&path, &home);
             paths.push(path);
         }
-        for _ in 0..500 {
-            if QUEUE.lock().unwrap().is_none() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        assert!(QUEUE.lock().unwrap().is_none());
+        wait_for_worker_for_test();
         assert!(truncated.is_dir());
         assert!(manual.is_dir());
         for (i, path) in paths.iter().enumerate() {

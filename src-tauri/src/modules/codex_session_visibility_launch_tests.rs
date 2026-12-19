@@ -16,6 +16,9 @@ fn automatic_session_repair_modes_apply_distinct_changes_to_the_selected_profile
             assert!(summary.backup_dirs.is_empty());
         }
         for backup in summary.backup_dirs {
+            if mode == Quick {
+                modules::backup_storage::repair_retention::assert_snapshot_ready_for_test(Path::new(&backup));
+            }
             fs::remove_dir_all(backup).unwrap();
         }
     }
@@ -71,6 +74,7 @@ fn launch_repairs_rollout_with_large_metadata_without_changing_contents() {
     assert_eq!(read_thread_provider(&fixture.dir, "mtime-thread"), "relay");
     fixture.assert_hash(&rollout);
     for backup in result.backup_dirs {
+        modules::backup_storage::repair_retention::assert_snapshot_ready_for_test(Path::new(&backup));
         fs::remove_dir_all(backup).unwrap();
     }
 }
@@ -204,6 +208,7 @@ fn launch_repairs_a_verbatim_rollout_reference_under_a_regular_drive_path() {
     assert_eq!(fixture.time(), fixture.target_time);
     fixture.assert_hash(&fixture.original);
     for backup in summary.backup_dirs {
+        modules::backup_storage::repair_retention::assert_snapshot_ready_for_test(Path::new(&backup));
         fs::remove_dir_all(backup).unwrap();
     }
 }

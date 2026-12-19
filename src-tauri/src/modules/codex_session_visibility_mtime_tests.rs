@@ -46,7 +46,7 @@ impl VisibilityMtimeFixture {
         &self,
         reporter: ProgressReporter<'_>,
     ) -> Result<CodexSessionVisibilityRepairSummary, String> {
-        repair_session_visibility_for_instances_with_options(
+        let summary = repair_session_visibility_for_instances_with_options(
             CodexSessionVisibilityRepairOptions::for_auto_repair_mode(
                 CodexSessionVisibilityAutoRepairMode::Current,
             ),
@@ -60,7 +60,11 @@ impl VisibilityMtimeFixture {
                 last_pid: None,
             }],
             false,
-        )
+        )?;
+        for backup in &summary.backup_dirs {
+            modules::backup_storage::repair_retention::assert_snapshot_ready_for_test(Path::new(backup));
+        }
+        Ok(summary)
     }
 
     fn time(&self) -> SystemTime {
@@ -102,6 +106,7 @@ fn quick_entry_applies_actual_mtime_once_and_metadata_backup_restores_without_co
     );
     fixture.assert_hash(&fixture.original);
     let backup = PathBuf::from(&first.backup_dirs[0]);
+    modules::backup_storage::repair_retention::assert_snapshot_ready_for_test(&backup);
     let manifest: JsonValue =
         serde_json::from_slice(&fs::read(backup.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(manifest["rolloutTimestamps"].as_array().unwrap().len(), 1);
