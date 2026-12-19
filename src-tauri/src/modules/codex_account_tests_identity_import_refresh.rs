@@ -938,9 +938,33 @@ fn load_account_clears_bound_oauth_local_gateway_flag() {
     account.bound_oauth_use_local_gateway = true;
     save_account(&account).expect("save account");
 
+    let path = get_accounts_dir().join(format!("{}.json", account.id));
+    let read_snapshot = || -> CodexAccount {
+        let content = fs::read_to_string(&path).expect("read stored test account");
+        crate::modules::secure_account_storage::deserialize_encrypted_snapshot(&content)
+            .expect("decode stored test account")
+    };
+    assert!(read_snapshot().bound_oauth_use_local_gateway);
+
     let loaded = load_account(&account.id).expect("load account");
     assert_eq!(loaded.bound_oauth_account_id.as_deref(), Some("oauth-1"));
     assert!(!loaded.bound_oauth_use_local_gateway);
+
+    // load_account 会在内存中清除标志并安排异步写回。保持测试目录有效，
+    // 直接读取已保存的快照，避免再次触发迁移或让写回跨入下一个用例。
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    loop {
+        let persisted = read_snapshot();
+        assert_eq!(persisted.bound_oauth_account_id.as_deref(), Some("oauth-1"));
+        if !persisted.bound_oauth_use_local_gateway {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "background migration should persist the cleared gateway flag"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
 }
 
 #[test]
