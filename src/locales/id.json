@@ -1372,7 +1372,7 @@
       "every30min": "Setiap 30 menit",
       "every1hour": "Setiap jam",
       "minutes": "mnt",
-      "refreshIntervalLimited": "Bangun reset kuota diaktifkan, interval penyegaran minimum adalah 2 menit",
+      "refreshIntervalLimited": "Saat fitur bangun setelah kuota direset aktif, interval penyegaran maksimal adalah 2 menit.",
       "currentAccountRefreshTitle": "Penyegaran Akun Saat Ini",
       "currentAccountRefreshItemDesc": "Segarkan hanya akun saat ini. Bawaan adalah 1 menit.",
       "closeBehavior": "Perilaku penutupan",

@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [1.6.4] - 2026-12-19
 
 - Fix Windows Store Codex launches when App and Skydive share ChatGPT.exe. Default, isolated, post-switch and temporary login flows use the desktop entry and stop on unknown conflicts.
+- When Antigravity quota reset wakeup is active, quick and general settings both show the effective refresh interval. Keep existing one-minute schedules and cap longer intervals at two minutes.
 - Handle Windows PID reuse in profile locks, coalesce duplicate window opens and allow a 25, 60 or 120 second desktop resume timeout per instance. Existing profiles default to 25 seconds.
 - Support reference images and masks on /v1/images/generations, with markup on compatible native routes. Preserve image input in eligible mixed pools and keep unrelated tools and attachments when image generation is disabled.
 - Separate Chat progress from final output, preserve paragraph breaks, handle null calls and retain literal JSON tool output. Report reasoning-only completions as errors with usage.

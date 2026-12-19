@@ -42,6 +42,7 @@ interface SettingsRefreshPresetDropdownProps {
   isPreset: boolean;
   setValue: (value: string) => void;
   setCustomMode: (enabled: boolean) => void;
+  disabled?: boolean;
   disabledNonPreset?: boolean;
   ariaLabel?: string;
 }
@@ -52,6 +53,7 @@ export function SettingsRefreshPresetDropdown({
   isPreset,
   setValue,
   setCustomMode,
+  disabled = false,
   disabledNonPreset = false,
   ariaLabel,
 }: SettingsRefreshPresetDropdownProps) {
@@ -69,6 +71,7 @@ export function SettingsRefreshPresetDropdown({
 
   return (
     <SettingsDropdown
+      disabled={disabled}
       value={value}
       options={options}
       ariaLabel={ariaLabel}

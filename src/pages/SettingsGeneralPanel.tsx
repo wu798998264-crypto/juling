@@ -129,6 +129,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     handleSelectClaudeLaunchCandidate,
     handleSelectTraeLaunchCandidate,
     hasActiveResetTasks,
+    checkingResetTasks,
     hideDockIcon,
     isAppPathResetDetecting,
     isMacOS,
@@ -991,7 +992,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                 </div>
                 <div className="row-control">
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    {autoRefreshCustomMode ? (
+                    {autoRefreshCustomMode && !hasActiveResetTasks && !checkingResetTasks ? (
                       <div className="settings-inline-input" style={{ minWidth: '120px', width: 'auto' }}>
                         <input
                           type="number"
@@ -1023,6 +1024,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                         isPreset={autoRefreshIsPreset}
                         setValue={setAutoRefresh}
                         setCustomMode={setAutoRefreshCustomMode}
+                        disabled={checkingResetTasks}
                         disabledNonPreset={hasActiveResetTasks}
                         ariaLabel={t('settings.general.autoRefresh')}
                       />

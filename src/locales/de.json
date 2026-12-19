@@ -1325,7 +1325,7 @@
       "every30min": "Alle 30 Minuten",
       "every1hour": "Jede Stunde",
       "minutes": "Min.",
-      "refreshIntervalLimited": "Das Aufwachen beim Zurücksetzen des Kontingents ist aktiviert, daher beträgt das minimale Aktualisierungsintervall 2 Minuten.",
+      "refreshIntervalLimited": "Bei aktivierter Aufweckfunktion nach dem Zurücksetzen des Kontingents beträgt das Aktualisierungsintervall höchstens 2 Minuten.",
       "closeBehavior": "Verhalten beim Schließen",
       "closeBehaviorDesc": "Aktion beim Schließen des Fensters wählen",
       "closeBehaviorAsk": "Jedes Mal fragen",

@@ -1325,7 +1325,7 @@
       "every30min": "A cada 30 minutos",
       "every1hour": "A cada hora",
       "minutes": "min​",
-      "refreshIntervalLimited": "O despertar ao redefinir a cota está ativado, portanto, o intervalo mínimo de atualização é de 2 minutos.",
+      "refreshIntervalLimited": "Com o despertar ao redefinir a cota ativado, o intervalo máximo de atualização é de 2 minutos.",
       "closeBehavior": "Comportamento ao fechar",
       "closeBehaviorDesc": "Escolha a ação ao fechar a janela",
       "closeBehaviorAsk": "Perguntar sempre",

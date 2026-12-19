@@ -186,7 +186,7 @@ fn partial_history_invalid_terminal_never_becomes_a_recovery_anchor() {
             "missing"=>{binding.note_partial_content(&json!({"type":"response.output_text.delta","delta":"seen"}));event["response"]["output"]=json!([]);},
             "invalid_tool"=>event["response"]["output"]=json!([{"type":"function_call","call_id":"unfinished","name":"write","arguments":"{","status":"in_progress"}]),
             "error"=>event["response"]["error"]=json!({"code":"unknown"}),
-            "unknown_input"=>binding.generation.as_mut().unwrap().input=None,
+            "unknown_input"=>std::sync::Arc::make_mut(binding.generation.as_mut().unwrap()).input=None,
             _=>unreachable!(),
         }
         store.observe_event(&binding, &event).unwrap();
@@ -316,7 +316,7 @@ fn partial_history_upgrade_preserves_existing_completed_history() {
 #[test]
 fn partial_history_large_input_round_trips_and_string_continuations_work() {
     let (_root, store, mut binding, _) = fixture();
-    binding.generation.as_mut().unwrap().input =
+    std::sync::Arc::make_mut(binding.generation.as_mut().unwrap()).input =
         Some(vec![json!({"role":"user","content":"x".repeat(1_000_000)})]);
     store.observe_event(&binding, &partial(output())).unwrap();
     let mut request = next();

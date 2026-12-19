@@ -1,3 +1,4 @@
+import * as refreshInterval from '../utils/antigravityRefreshInterval';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -11,6 +12,7 @@ import { createCodexAutomaticQuotaRefreshPredicate } from '../utils/codexAutoRef
 const hookFile = new URL('./useAutoRefresh.ts', import.meta.url);
 
 function fillAutoRefreshImports(imports: Record<string, unknown>, fallbackStore: unknown) {
+  imports['../utils/antigravityRefreshInterval'] = refreshInterval;
   const source = ts.createSourceFile(hookFile.pathname, readFileSync(hookFile, 'utf8'), ts.ScriptTarget.Latest);
   const fallback = new Proxy({}, { get: (_, key) => String(key).endsWith('Store') ? fallbackStore : () => {} });
   for (const statement of source.statements) {

@@ -1321,7 +1321,7 @@
       "every30min": "Cada 30 minutos",
       "every1hour": "Cada hora",
       "minutes": "mín.",
-      "refreshIntervalLimited": "El despertar al restablecer la cuota está habilitado, por lo que el intervalo mínimo de actualización es de 2 minutos.",
+      "refreshIntervalLimited": "Con la activación al restablecer la cuota, el intervalo máximo de actualización es de 2 minutos.",
       "closeBehavior": "Comportamiento al cerrar",
       "closeBehaviorDesc": "Elegir acción al cerrar la ventana",
       "closeBehaviorAsk": "Preguntar siempre",

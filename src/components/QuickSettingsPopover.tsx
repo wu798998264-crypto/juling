@@ -1,3 +1,5 @@
+import { useAntigravityResetWakeup } from '../hooks/useAntigravityResetWakeup';
+import { isAntigravityRefreshOptionAllowed, normalizeAntigravityRefreshMinutes } from '../utils/antigravityRefreshInterval';
 import { PlatformLaunchPathField } from './PlatformLaunchPathField';
 import { T3codeNativeSettingsPanel } from './t3code/T3codeNativeSettings';
 import { CodexAppEnhancementSettings } from './codex/CodexAppEnhancementSettings';
@@ -1366,9 +1368,17 @@ export function QuickSettingsPopover({
     }
   };
 
-  const refreshValue = config ? (config[getRefreshKey()] as number) : 10;
+  const { active: resetWakeup, checking: checkingWakeup } =
+    useAntigravityResetWakeup(isOpen && type === 'antigravity');
+  useEffect(() => {
+    if (resetWakeup) setRefreshEditing(false);
+  }, [resetWakeup]);
+  const refreshValue = normalizeAntigravityRefreshMinutes(
+    config ? (config[getRefreshKey()] as number) : 10,
+    resetWakeup,
+  );
   const isPreset = refreshPresets.includes(String(refreshValue));
-  const showRefreshInput = refreshEditing;
+  const showRefreshInput = refreshEditing && !resetWakeup && !checkingWakeup;
   const currentAccountRefreshPlatform = getCurrentAccountRefreshPlatformForType(type);
   const currentAccountRefreshValue = currentAccountRefreshMap[currentAccountRefreshPlatform] ?? 1;
   const isCurrentAccountRefreshAllowed = refreshValue > 0;
@@ -1455,6 +1465,7 @@ export function QuickSettingsPopover({
   ]);
 
   const handleRefreshSelectChange = (val: string) => {
+    if (checkingWakeup || !isAntigravityRefreshOptionAllowed(val, resetWakeup)) return;
     if (val === 'custom') {
       setCustomRefresh(String(refreshValue > 0 ? refreshValue : 1));
       setRefreshEditing(true);
@@ -1466,6 +1477,7 @@ export function QuickSettingsPopover({
   };
 
   const handleCustomRefreshApply = () => {
+    if (checkingWakeup || resetWakeup) return;
     const parsed = parseInt(customRefresh, 10);
     if (!isNaN(parsed) && parsed >= 1) {
       saveConfig({ [getRefreshKey()]: type === 'workbuddy' ? Math.min(parsed, refreshLimit(type)) : parsed });
@@ -2281,6 +2293,7 @@ export function QuickSettingsPopover({
                   <SingleSelectDropdown
                     className="qs-dropdown"
                     value={String(refreshValue)}
+                    disabled={checkingWakeup}
                     ariaLabel={getRefreshLabel()}
                     options={[
                       ...(!isPreset
@@ -2292,9 +2305,15 @@ export function QuickSettingsPopover({
                       { value: '10', label: `10 ${t('settings.general.minutes')}` },
                       { value: '15', label: `15 ${t('settings.general.minutes')}` },
                       { value: 'custom', label: t('quickSettings.customInput', '自定义') },
-                    ]}
+                    ].map((option) => ({
+                      ...option,
+                      disabled: !isAntigravityRefreshOptionAllowed(option.value, resetWakeup),
+                    }))}
                     onChange={handleRefreshSelectChange}
                   />
+                )}
+                {resetWakeup && (
+                  <div className="qs-hint">{t('settings.general.refreshIntervalLimited')}</div>
                 )}
               </div>
             </div>

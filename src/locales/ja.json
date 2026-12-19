@@ -1325,7 +1325,7 @@
       "every30min": "30分ごと",
       "every1hour": "1時間ごと",
       "minutes": "分",
-      "refreshIntervalLimited": "クォータリセット時の起動が有効になっているため、リフレッシュ間隔の最小値は2分です。",
+      "refreshIntervalLimited": "クォータのリセット時に起動する設定のため、更新間隔は最長 2 分です。",
       "closeBehavior": "閉じる時の動作",
       "closeBehaviorDesc": "ウィンドウを閉じる時の動作を選択",
       "closeBehaviorAsk": "毎回確認する",

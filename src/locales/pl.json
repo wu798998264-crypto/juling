@@ -1325,7 +1325,7 @@
       "every30min": "Co 30 minut",
       "every1hour": "Co godzinę",
       "minutes": "min​",
-      "refreshIntervalLimited": "Budzenie przy resetowaniu limitu jest włączone, dlatego minimalny interwał odświeżania wynosi 2 minuty.",
+      "refreshIntervalLimited": "Przy włączonym wybudzaniu po zresetowaniu limitu maksymalny odstęp między odświeżeniami wynosi 2 minuty.",
       "closeBehavior": "Zachowanie przy zamykaniu",
       "closeBehaviorDesc": "Wybierz akcję przy zamykaniu okna",
       "closeBehaviorAsk": "Zawsze pytaj",

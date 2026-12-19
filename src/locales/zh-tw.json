@@ -1321,7 +1321,7 @@
       "every30min": "每 30 分鐘",
       "every1hour": "每 1 小時",
       "minutes": "分",
-      "refreshIntervalLimited": "配額重置喚醒已啟用，刷新間隔最小值為 2 分鐘",
+      "refreshIntervalLimited": "已啟用配額重設喚醒，重新整理間隔最長為 2 分鐘。",
       "closeBehavior": "視窗關閉行為",
       "closeBehaviorDesc": "選擇關閉視窗時的預設行為",
       "closeBehaviorAsk": "每次詢問",

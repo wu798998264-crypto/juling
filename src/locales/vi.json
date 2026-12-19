@@ -1325,7 +1325,7 @@
       "every30min": "Mỗi 30 phút",
       "every1hour": "Mỗi 1 giờ",
       "minutes": "phút",
-      "refreshIntervalLimited": "Chức năng đánh thức khi đặt lại hạn mức đang được bật, vì vậy khoảng thời gian làm mới tối thiểu là 2 phút.",
+      "refreshIntervalLimited": "Khi bật đánh thức lúc đặt lại hạn mức, khoảng thời gian làm mới tối đa là 2 phút.",
       "closeBehavior": "Hành động khi đóng",
       "closeBehaviorDesc": "Chọn hành động khi đóng cửa sổ",
       "closeBehaviorAsk": "Hỏi mỗi lần",

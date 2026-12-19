@@ -1325,7 +1325,7 @@
       "every30min": "30분마다",
       "every1hour": "1시간마다",
       "minutes": "분",
-      "refreshIntervalLimited": "할당량 재설정 시 깨우기가 활성화되어 있으므로 새로고침 간격의 최소값은 2분입니다.",
+      "refreshIntervalLimited": "할당량 초기화 시 깨우기가 켜져 있어 새로고침 간격은 최대 2분입니다.",
       "closeBehavior": "닫기 동작",
       "closeBehaviorDesc": "창을 닫을 때의 동작 선택",
       "closeBehaviorAsk": "항상 묻기",

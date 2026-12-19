@@ -1557,7 +1557,7 @@
       "every30min": "Every 30 minutes",
       "every1hour": "Every hour",
       "minutes": "min",
-      "refreshIntervalLimited": "Quota reset wakeup enabled, minimum refresh interval is 2 minutes",
+      "refreshIntervalLimited": "Quota reset wakeup is enabled. The maximum refresh interval is 2 minutes.",
       "currentAccountRefreshTitle": "Current Account Refresh",
       "currentAccountRefreshItemDesc": "Refresh current account only. Default is 1 minute.",
       "currentAccountRefreshRequiresAutoRefresh": "Enable \"Quota Auto Refresh\" first to configure current account refresh.",

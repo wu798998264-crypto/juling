@@ -1321,7 +1321,7 @@
       "every30min": "Toutes les 30 minutes",
       "every1hour": "Toutes les heures",
       "minutes": "min​",
-      "refreshIntervalLimited": "Le réveil lors de la réinitialisation du quota est activé, l'intervalle d'actualisation est donc de 2 minutes minimum.",
+      "refreshIntervalLimited": "Lorsque le réveil à la réinitialisation du quota est activé, l’intervalle d’actualisation est de 2 minutes maximum.",
       "closeBehavior": "Comportement à la fermeture",
       "closeBehaviorDesc": "Action à la fermeture de la fenêtre",
       "closeBehaviorAsk": "Demander à chaque fois",

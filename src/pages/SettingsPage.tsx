@@ -1,8 +1,5 @@
-import {
-  hasActiveWakeupQuotaReset,
-  loadAntigravityWakeupState,
-  WAKEUP_TASKS_UPDATED,
-} from '../services/antigravityWakeupStateService';
+import { useAntigravityResetWakeup } from '../hooks/useAntigravityResetWakeup';
+import { normalizeAntigravityRefreshMinutes } from '../utils/antigravityRefreshInterval';
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import { ALL_CODEX_AUTO_REFRESH_PLAN_KEYS, sanitizeCodexAutoRefreshPlanKeys } from '../utils/codexAutoRefreshPlanScope';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -568,7 +565,7 @@ export function useSettingsPageController() {
   const [webdavAllowedDomains, setWebdavAllowedDomains] = useState('');
   const [reducedMotionEnabled, setReducedMotionEnabled] = useState(false);
   const [uiScale, setUiScale] = useState('1');
-  const [autoRefresh, setAutoRefresh] = useState('5');
+  const [storedAutoRefresh, setAutoRefresh] = useState('5');
   const [codexAutoRefresh, setCodexAutoRefresh] = useState('10');
   const [codexAutoRefreshPlanTypes, setCodexAutoRefreshPlanTypes] = useState<string[]>([...ALL_CODEX_AUTO_REFRESH_PLAN_KEYS]);
   const [claudeAutoRefresh, setClaudeAutoRefresh] = useState('10');
@@ -1028,7 +1025,11 @@ export function useSettingsPageController() {
   const [networkSaving, setNetworkSaving] = useState(false);
   
   // 检测配额重置任务状态
-  const [hasActiveResetTasks, setHasActiveResetTasks] = useState(false);
+  const { active: hasActiveResetTasks, checking: checkingResetTasks } =
+    useAntigravityResetWakeup(true);
+  const autoRefresh = hasActiveResetTasks
+    ? String(normalizeAntigravityRefreshMinutes(Number(storedAutoRefresh), true))
+    : storedAutoRefresh;
   
   // 加载配置
   useEffect(() => {
@@ -1650,19 +1651,8 @@ export function useSettingsPageController() {
   ]);
 
   useEffect(() => {
-    let disposed = false;
-    const checkResetTasks = () => {
-      void loadAntigravityWakeupState().then((state) => {
-        if (!disposed) setHasActiveResetTasks(hasActiveWakeupQuotaReset(state));
-      }).catch((error) => console.error('检测配额重置任务失败:', error));
-    };
-    checkResetTasks();
-    window.addEventListener(WAKEUP_TASKS_UPDATED, checkResetTasks);
-    return () => {
-      disposed = true;
-      window.removeEventListener(WAKEUP_TASKS_UPDATED, checkResetTasks);
-    };
-  }, []);
+    if (hasActiveResetTasks) setAutoRefreshCustomMode(false);
+  }, [hasActiveResetTasks]);
 
   const applyTheme = (newTheme: string) => {
     if (newTheme === 'system') {
@@ -3447,6 +3437,7 @@ export function useSettingsPageController() {
     handleSelectCodexLaunchCandidate,
     handleSelectTraeLaunchCandidate,
     hasActiveResetTasks,
+    checkingResetTasks,
     hermesAuthOverwriteOnSwitch,
     hideDockIcon,
     isAppPathResetDetecting,

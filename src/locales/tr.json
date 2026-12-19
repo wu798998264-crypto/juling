@@ -1325,7 +1325,7 @@
       "every30min": "30 dakikada bir",
       "every1hour": "Her saat",
       "minutes": "dk",
-      "refreshIntervalLimited": "Kota sıfırlama uyandırma özelliği etkin olduğundan, minimum yenileme aralığı 2 dakikadır.",
+      "refreshIntervalLimited": "Kota sıfırlanınca uyandırma açıkken yenileme aralığı en fazla 2 dakikadır.",
       "closeBehavior": "Kapanış Davranışı",
       "closeBehaviorDesc": "Pencere kapatıldığında yapılacak işlem",
       "closeBehaviorAsk": "Her seferinde sor",

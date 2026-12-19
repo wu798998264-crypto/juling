@@ -1,3 +1,4 @@
+import { normalizeAntigravityRefreshMinutes } from '../utils/antigravityRefreshInterval';
 import { hydrateDurableUiSettings } from '../utils/durableUiSettings';
 import {
   hasActiveWakeupQuotaReset,
@@ -355,9 +356,13 @@ export function useAutoRefresh() {
 
           try {
             const wakeup = await loadAntigravityWakeupState();
-            if (hasActiveWakeupQuotaReset(wakeup) && (config.auto_refresh_minutes === -1 || config.auto_refresh_minutes > 2)) {
-              await invoke('save_refresh_interval_config', { autoRefreshMinutes: 2 });
-              config.auto_refresh_minutes = 2;
+            const minutes = normalizeAntigravityRefreshMinutes(
+              config.auto_refresh_minutes,
+              hasActiveWakeupQuotaReset(wakeup),
+            );
+            if (minutes !== config.auto_refresh_minutes) {
+              await invoke('save_refresh_interval_config', { autoRefreshMinutes: minutes });
+              config.auto_refresh_minutes = minutes;
             }
           } catch (error) {
             console.error('[AutoRefresh] 读取唤醒配置或更新刷新间隔失败:', error);

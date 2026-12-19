@@ -1321,7 +1321,7 @@
       "every30min": "Ogni 30 minuti",
       "every1hour": "Ogni ora",
       "minutes": "min​",
-      "refreshIntervalLimited": "Il risveglio al ripristino della quota è abilitato, quindi l'intervallo minimo di aggiornamento è di 2 minuti.",
+      "refreshIntervalLimited": "Con il risveglio al ripristino della quota attivo, l’intervallo di aggiornamento massimo è di 2 minuti.",
       "closeBehavior": "Comportamento alla chiusura",
       "closeBehaviorDesc": "Scegli azione alla chiusura della finestra",
       "closeBehaviorAsk": "Chiedi ogni volta",

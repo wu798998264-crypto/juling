@@ -1321,7 +1321,7 @@
       "every30min": "Každých 30 minut",
       "every1hour": "Každou hodinu",
       "minutes": "min​",
-      "refreshIntervalLimited": "Probuzení při resetu kvóty je povoleno, proto je minimální interval obnovení 2 minuty.",
+      "refreshIntervalLimited": "Při aktivním probuzení po resetu kvóty je maximální interval obnovení 2 minuty.",
       "closeBehavior": "Chování při zavírání",
       "closeBehaviorDesc": "Vyberte akci při zavření okna",
       "closeBehaviorAsk": "Vždy se zeptat",
