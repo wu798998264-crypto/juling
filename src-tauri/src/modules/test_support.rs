@@ -23,6 +23,11 @@ pub fn env_lock() -> &'static Mutex<()> {
     LOCK.get_or_init(|| Mutex::new(()))
 }
 
+tokio::task_local! {
+    // Only the reader for the scoped provider test can release its mock stream.
+    pub(crate) static PROVIDER_FIRST_TEXT: std::sync::Arc<tokio::sync::Notify>;
+}
+
 /// Audit fixture declarations in test source without modifying process env.
 /// A single holder must precede the data guard and use lexical RAII cleanup.
 /// TestCacheGuard owns this same mutex; taking both holders would deadlock.

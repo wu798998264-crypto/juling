@@ -2277,13 +2277,38 @@ mod new_api_usage_tests {
 
     #[tokio::test]
     async fn provider_test_selected_model_and_visible_text_timing_through_gateway() {
-        use axum::{body::Body, routing::post, Json, Router};
+        use crate::modules::test_support::PROVIDER_FIRST_TEXT;
+        use axum::{body::Body, extract::State, routing::post, Json, Router};
         use futures_util::{stream, StreamExt};
         use serde_json::Value;
+        use std::sync::Arc;
+        use tokio::sync::Notify;
+
+        // Start the final delay at the reader, not at the first socket write.
+        // Scheduling or buffering can otherwise consume the 80 ms on either hop.
+        // A gateway that buffers the text until completion must still fail.
+        fn fixture_stream<const N: usize>(
+            observed: Arc<Notify>,
+            events: [(u64, Value); N],
+        ) -> impl futures_util::Stream<Item = Result<String, std::io::Error>> {
+            stream::iter(events.into_iter().enumerate()).then(move |(index, (delay, event))| {
+                let observed = observed.clone();
+                async move {
+                    if index + 1 == N {
+                        tokio::time::timeout(Duration::from_secs(10), observed.notified())
+                            .await
+                            .map_err(std::io::Error::other)?;
+                    }
+                    tokio::time::sleep(Duration::from_millis(delay)).await;
+                    Ok(format!("data: {event}\n\n"))
+                }
+            })
+        }
 
         let _env = crate::modules::test_support::env_lock().lock().unwrap();
+        let observed = Arc::new(Notify::new());
         let app = Router::new()
-            .route("/v1/responses", post(|Json(body): Json<Value>| async move {
+            .route("/v1/responses", post(|State(signal): State<Arc<Notify>>, Json(body): Json<Value>| async move {
                 assert_eq!(body["model"], "selected-model");
                 assert_eq!(body["stream"], true);
                 let message = json!({"type":"message","role":"assistant","content":[{"type":"output_text","text":"Ready"}]});
@@ -2292,33 +2317,28 @@ mod new_api_usage_tests {
                     (15, json!({"type":"response.output_text.delta","delta":"Ready","output_index":0,"content_index":0})),
                     (80, json!({"type":"response.completed","response":{"id":"fixture","status":"completed","output":[message]}})),
                 ];
-                let stream = stream::iter(events).then(|(delay, event)| async move {
-                    tokio::time::sleep(Duration::from_millis(delay)).await;
-                    Ok::<_, std::io::Error>(format!("data: {event}\n\n"))
-                });
+                let stream = fixture_stream(signal, events);
                 ([(reqwest::header::CONTENT_TYPE, "text/event-stream")], Body::from_stream(stream))
             }))
-            .route("/v1/chat/completions", post(|Json(body): Json<Value>| async move {
+            .route("/v1/chat/completions", post(|State(signal): State<Arc<Notify>>, Json(body): Json<Value>| async move {
                 assert_eq!(body["model"], "selected-model");
                 assert_eq!(body["stream"], true);
                 let chunk = json!({"id":"fixture","object":"chat.completion.chunk","model":"selected-model",
                     "choices":[{"index":0,"delta":{"role":"assistant","content":"Ready"},"finish_reason":null}]});
                 let end = json!({"id":"fixture","object":"chat.completion.chunk","model":"selected-model",
                     "choices":[{"index":0,"delta":{},"finish_reason":"stop"}]});
-                let stream = stream::iter([(15, chunk), (80, end)]).then(|(delay, event)| async move {
-                    tokio::time::sleep(Duration::from_millis(delay)).await;
-                    Ok::<_, std::io::Error>(format!("data: {event}\n\n"))
-                }).chain(stream::once(async {
+                let stream = fixture_stream(signal, [(15, chunk), (80, end)]).chain(stream::once(async {
                     Ok::<_, std::io::Error>("data: [DONE]\n\n".to_string())
                 }));
                 ([(reqwest::header::CONTENT_TYPE, "text/event-stream")], Body::from_stream(stream))
-            }));
+            }))
+            .with_state(observed.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
         let upstream = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
         for protocol in ["responses", "chat_completions"] {
-            let record = run_single_model_provider_chat_test(
+            let test = run_single_model_provider_chat_test(
                 &client,
                 CodexModelProviderChatTestTarget {
                     provider_id: protocol.to_string(),
@@ -2334,7 +2354,8 @@ mod new_api_usage_tests {
                 "ping",
                 Some("selected-model"),
                 "fixture-provider-chat-test",
-            ).await;
+            );
+            let record = PROVIDER_FIRST_TEXT.scope(observed.clone(), test).await;
             assert!(record.success, "{protocol}: {:?}", record.error);
             assert_eq!(record.model_id.as_deref(), Some("selected-model"));
             assert_eq!(record.reply.as_deref(), Some("Ready"));

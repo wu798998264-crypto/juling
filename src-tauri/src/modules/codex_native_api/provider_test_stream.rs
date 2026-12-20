@@ -37,6 +37,11 @@ pub(crate) async fn read(
                         .and_then(Value::as_str)
                         .is_some_and(|text| !text.trim().is_empty())
                     {
+                        #[cfg(test)]
+                        if first_text_ms.is_none() {
+                            let _ = crate::modules::test_support::PROVIDER_FIRST_TEXT
+                                .try_with(|observed| observed.notify_one());
+                        }
                         first_text_ms.get_or_insert(arrived);
                     }
                 }
