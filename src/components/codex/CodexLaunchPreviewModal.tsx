@@ -281,7 +281,7 @@ export function CodexLaunchPreviewModal({
   const [changingInstance, setChangingInstance] = useState(false);
   const [runningActionId, setRunningActionId] = useState<string | null>(null);
   const [executing, setExecuting] = useState<"switch" | "launch" | null>(null);
-  const executePending = useRef(false);
+  const executePending = useRef<number | null>(null);
   const [repairOpen, setRepairOpen] = useState(false);
   const [repairKind, setRepairKind] = useState<"visibility" | "history">("visibility");
   const [modelConfigOpen, setModelConfigOpen] = useState(false);
@@ -517,6 +517,7 @@ export function CodexLaunchPreviewModal({
     contextReloadPending.current = false;
     setContextConfigReloading(false);
     configWritePending.current = false;
+    setExecuting(null);
     setCheckingConfig(false);
     setLoading(true);
     setConfigLoadError(null);
@@ -982,7 +983,7 @@ export function CodexLaunchPreviewModal({
 
   const handleExecute = useCallback(
     async (launchAfterSwitch: boolean, cliAction?: CodexLaunchPreviewAction) => {
-      if (configBusy || executePending.current) return;
+      if (configBusy || executePending.current === configSession.current) return;
       if (account && isDeepSeekAccount(account) && imageGenEnabled && !imageModelConfig.loaded && imageGenAccountIds.length > 0) {
         setError(t("codex.localAccess.imageAccounts.loadFailed"));
         setImageGenPickerOpen(true);
@@ -998,7 +999,7 @@ export function CodexLaunchPreviewModal({
         return;
       }
       const session = configSession.current;
-      executePending.current = true;
+      executePending.current = session;
       try {
         const saved = await persistDraft(true);
         if (!saved || session !== configSession.current) return;
@@ -1022,20 +1023,20 @@ export function CodexLaunchPreviewModal({
         if (cliAction?.onAction) {
           // CLI 入口复用配置校验与保存，随后直接进入 CLI 弹框。
           await cliAction.onAction(launchOptions ?? {});
-          onClose();
+          if (session === configSession.current) onClose();
         } else {
           const result = await onExecute(launchAfterSwitch, launchOptions);
-          if (typeof result === "object" && result.projectStateDeferred) {
+          if (session === configSession.current && typeof result === "object" && result.projectStateDeferred) {
             setError(t("codex.sessionManager.repairModal.switchProjectsDeferred"));
           }
         }
       } catch (executeError) {
-        if (isCodexLaunchCancelled(executeError)) return;
+        if (session !== configSession.current || isCodexLaunchCancelled(executeError)) return;
         const message = String(executeError).replace(/^Error:\s*/, "");
         setError(message.startsWith("codex.localAccess.") ? t(message) : message);
       } finally {
-        executePending.current = false;
-        setExecuting(null);
+        if (executePending.current === session) executePending.current = null;
+        if (session === configSession.current) setExecuting(null);
       }
     },
     [

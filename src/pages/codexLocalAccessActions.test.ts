@@ -32,13 +32,20 @@ function harness(file: string, name: string, enabled: boolean, confirmResult = t
   const state: { value: unknown } = { value: null };
   const context = {
     collection: { enabled }, localAccessCollection: { enabled },
+    DEFAULT_CODEX_INSTANCE_ID: '__default__', CODEX_API_SERVICE_BIND_ID: '__api_service__',
+    codexInstanceStore: { updateInstance: async (input: any) => {
+      assert.equal(input.instanceId, 'instance-a');
+      assert.equal(input.deferBindAccountApplication, true);
+    } },
     mountedRef: { current: true },
     t: (key: string) => key,
     console: { info() {}, error() {} }, performance: { now: () => 0 },
     confirmDialog: async (message: string) => { calls.confirm.push(message); return confirmResult; },
     codexLocalAccessService: {
       setCodexLocalAccessEnabled: async (value: boolean) => { calls.enabled.push(value); return next; },
-      activateCodexLocalAccess: async (instanceId?: unknown) => { calls.activate.push(instanceId); return next; },
+      activateCodexLocalAccess: async (instanceId?: unknown, launch?: boolean) => {
+        calls.activate.push([instanceId, launch]); return next;
+      },
     },
     setState: (value: unknown) => { state.value = value; },
     setLocalAccessState: (value: unknown) => { state.value = value; },
@@ -69,8 +76,9 @@ for (const [file, toggleName, activateName] of [
 
   test(`${file}: activating an enabled service proceeds without risk acknowledgement`, async () => {
     const h = harness(file, activateName, true, false);
-    await h.action({ instanceId: 'instance-a' });
-    assert.equal(h.calls.activate.length, 1);
+    await h.action('instance-a', true);
+    assert.deepEqual(h.calls.activate, [activateName === 'handleActivateLocalAccess'
+      ? ['instance-a', true] : [undefined, undefined]]);
     assert.deepEqual(h.calls.confirm, []);
     assert.equal(h.state.value, h.next);
     assert.deepEqual(h.calls.busy, [true, false]);
@@ -78,7 +86,7 @@ for (const [file, toggleName, activateName] of [
 
   test(`${file}: declining enable-and-switch still prevents activation`, async () => {
     const h = harness(file, activateName, false, false);
-    await h.action();
+    await h.action('instance-a', true);
     assert.deepEqual(h.calls.confirm, ['codex.localAccess.enableBeforeActivateMessage']);
     assert.deepEqual(h.calls.activate, []);
     assert.deepEqual(h.calls.busy, []);
@@ -86,9 +94,10 @@ for (const [file, toggleName, activateName] of [
 
   test(`${file}: accepting enable-and-switch activates without a second prompt`, async () => {
     const h = harness(file, activateName, false);
-    await h.action();
+    await h.action('__default__', false);
     assert.deepEqual(h.calls.confirm, ['codex.localAccess.enableBeforeActivateMessage']);
-    assert.equal(h.calls.activate.length, 1);
+    assert.deepEqual(h.calls.activate, [activateName === 'handleActivateLocalAccess'
+      ? ['__default__', false] : [undefined, undefined]]);
     assert.equal(h.state.value, h.next);
     assert.deepEqual(h.calls.busy, [true, false]);
   });

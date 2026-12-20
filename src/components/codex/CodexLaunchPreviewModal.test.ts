@@ -58,7 +58,7 @@ function harness(routing = false, overlay = "global-progress-overlay") {
   const savedInstance = { id: "synthetic", saved: true };
   const c: Record<string, any> = {
     isCodexLaunchCancelled,
-    configSession: { current: 1 }, configWritePending: { current: false },
+    configSession: { current: 1 }, configWritePending: { current: false }, executePending: { current: null },
     contextReloadRequest: { current: 0 }, contextReloadPending: { current: false },
     loading: false, contextConfigSnapshot: null,
     busy: false, checkingConfig: false, configReady: true, configBusy: false, contextConfigSaving: false,
@@ -97,6 +97,25 @@ function harness(routing = false, overlay = "global-progress-overlay") {
     completeWrite(context: boolean) { write.resolve(routing && !context ? { quickConfig: saved, instance: savedInstance } : saved); },
   };
 }
+
+test('a late launch result cannot change a closed preview or release a new session gate', async () => {
+  for (const reject of [false, true]) {
+    const h = harness();
+    const native = deferred<any>();
+    h.c.dirty = false;
+    h.c.onExecute = () => native.promise;
+    const pending = h.c.handlers.handleExecute(true);
+    await settlePromises();
+    assert.equal(h.c.executePending.current, 1);
+    h.c.handlers.requestClose();
+    h.c.executePending.current = 2;
+    if (reject) native.reject(new Error("late"));
+    else native.resolve({ projectStateDeferred: true });
+    await pending;
+    assert.equal(h.c.executePending.current, 2);
+    assert.deepEqual(h.lateUpdates, []);
+  }
+});
 
 test('CLI action saves the preview before opening the CLI dialog and closes the preview afterwards', async () => {
   const h = harness();
