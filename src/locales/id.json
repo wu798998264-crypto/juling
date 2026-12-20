@@ -5057,6 +5057,7 @@
         "running": "Diproses",
         "completed": "Selesai",
         "warning": "Perlu diperbarui",
+        "resumeIncomplete": "Sesi CLI belum dilanjutkan",
         "skipped": "Dilewati",
         "error": "Gagal"
       },

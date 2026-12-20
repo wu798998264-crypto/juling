@@ -5057,6 +5057,7 @@
         "running": "قيد التنفيذ",
         "completed": "مكتمل",
         "warning": "يلزم تحديث",
+        "resumeIncomplete": "لم يكتمل استئناف CLI",
         "skipped": "تم التخطي",
         "error": "فشل"
       },

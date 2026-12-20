@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { codexLaunchErrorKey, mapCodexSwitchProgressToLaunch } from './codexLaunchProgress.ts';
+import { codexLaunchErrorKey, codexProgressStatusKey, mapCodexSwitchProgressToLaunch } from './codexLaunchProgress.ts';
+
+test('account and instance progress reserve the refresh label for a credential refresh', () => {
+  const status = 'warning';
+  const refresh = 'codex.switchProgress.status.warning';
+  const attention = 'codex.switchProgress.needsAttention';
+  const step = { id: 'accessToken', status, details: { refreshDue: true } } as const;
+  assert.equal(codexProgressStatusKey(step, 'running'), refresh);
+  const mapped = mapCodexSwitchProgressToLaunch({
+    accountId: 'example', step: step.id, stepStatus: step.status, details: step.details,
+  });
+  assert.equal(codexProgressStatusKey({
+    id: mapped!.step!, status: mapped!.stepStatus!, details: mapped!.details,
+  }, 'running'), refresh);
+  assert.equal(codexProgressStatusKey({
+    id: 'checkAccount', status, details: { refreshRequired: true },
+  }, 'running'), refresh);
+  for (const id of ['startClient', 'checkOccupancy', 'writeProfile', 'accessToken', 'checkAccount']) {
+    assert.equal(codexProgressStatusKey({ id, status, details: {} }, 'running'), attention);
+  }
+  for (const next of ['pending', 'running', 'completed', 'error', 'skipped'] as const) {
+    assert.equal(codexProgressStatusKey({ id: 'startClient', status: next, details: {} }, 'completed'),
+      `codex.switchProgress.status.${next}`);
+  }
+});
 
 test('Store entry errors, desktop login and ordinary launch failures stay distinct', () => {
   for (const detail of [

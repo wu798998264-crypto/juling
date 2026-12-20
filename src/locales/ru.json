@@ -5010,6 +5010,7 @@
         "running": "Выполняется",
         "completed": "Готово",
         "warning": "Нужно обновить",
+        "resumeIncomplete": "Сеанс CLI не возобновлён",
         "skipped": "Пропущено",
         "error": "Ошибка"
       },

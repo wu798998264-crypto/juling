@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { codexLaunchExcludedPids, isCodexLaunchUnconfirmed } from '../utils/codexLaunchConfirmation.ts';
 import { codexCountryErrorKey, codexCountryErrorValues } from '../utils/codexProxyCountry';
-import { codexLaunchErrorKey } from '../utils/codexLaunchProgress.ts';
+import { codexLaunchErrorKey, codexProgressStatusKey } from '../utils/codexLaunchProgress.ts';
 
 // Execute the production event reducer without opening an application or dialog.
 const source = ts.createSourceFile('modal.tsx', readFileSync(new URL('./CodexInstanceLaunchProgressModal.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -43,6 +43,8 @@ test('uncertain confirmation becomes a warning and keeps the launch baseline', (
   assert.equal(h.state().status, 'unconfirmed');
   assert.equal(h.state().error, undefined);
   assert.equal(h.state().steps.find((step: any) => step.id === 'startClient').status, 'warning');
+  assert.equal(codexProgressStatusKey(h.state().steps.find((step: any) => step.id === 'startClient'),
+    h.state().status), 'codex.launchConfirmation.title');
   assert.equal(h.state().excludedPids[0], 19);
 });
 
@@ -74,6 +76,7 @@ test('successful launch retains project recovery deferral details', () => {
   assert.equal(h.state().status, 'completed');
   assert.equal(step.status, 'warning');
   assert.equal(step.details.projectRecoveryDeferredMessage, message);
+  assert.equal(codexProgressStatusKey(step, h.state().status), 'codex.switchProgress.needsAttention');
 });
 
 test('retrying the same account starts clean instead of carrying failed steps forward', () => {
@@ -102,6 +105,7 @@ test('a committed switch retains its separate CLI resume warning', () => {
   assert.equal(h.state().status, 'completed');
   assert.equal(step.status, 'warning');
   assert.equal(step.details.cliResumeError, 'Profile already owns a CLI process');
+  assert.equal(codexProgressStatusKey(step, h.state().status), 'codex.switchProgress.status.resumeIncomplete');
 });
 
 test('the launch error retains the expected CLI binding for retry', () => {

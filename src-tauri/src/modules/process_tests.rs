@@ -406,18 +406,15 @@ mod windows_powershell_probe_regression_tests {
 #[cfg(all(test, target_os = "windows"))]
 mod windows_passive_exec_scan_tests {
     use super::{
-        build_windows_exec_path_scan_script, parse_windows_exec_candidates, powershell_quote,
-        WINDOWS_EXEC_CANDIDATE_FUNCTIONS,
+        build_windows_exec_path_scan_script, parse_windows_exec_candidates,
+        powershell_output_with_timeout, powershell_quote, WINDOWS_EXEC_CANDIDATE_FUNCTIONS,
     };
-    use std::process::Command;
 
     fn run_scan_script(script: &str) -> std::process::Output {
-        use std::os::windows::process::CommandExt;
-        let mut command = Command::new("powershell.exe");
-        command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
-        command.creation_flags(super::CREATE_NO_WINDOW);
-        crate::modules::process_timeout::output_with_timeout(
-            &mut command,
+        // Use the same UTF-8 pipe as the application, including on non-UTF-8
+        // Windows installations. Never decode paths using the console code page.
+        powershell_output_with_timeout(
+            &["-Command", script],
             std::time::Duration::from_secs(10),
         )
         .expect("PowerShell scan must finish within its timeout")
@@ -511,25 +508,33 @@ Emit-Candidate '\\wsl.localhost\Ubuntu-22.04\Antigravity IDE.exe'
         let scan = build_windows_exec_path_scan_script(
             &["juling-regression-ide.exe"],
             &["juling-regression-command-not-found"],
-            &["juling-regression-protocol-not-found"],
+            &[
+                "juling-missing-protocol-a",
+                "juling-missing-protocol-b",
+                "juling-missing-protocol-c",
+                "juling-missing-protocol-d",
+            ],
             &["juling-regression-product-not-found"],
         );
-        let root = std::env::temp_dir().join(format!(
-            "juling-wsl-shortcut-scan-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let temp = tempfile::Builder::new()
+            .prefix("聚灵 shortcut O'Brien ")
+            .tempdir()
+            .unwrap();
+        let root = temp.path();
         let root_literal = powershell_quote(&root.to_string_lossy());
-        let setup = format!(
+        let environment = format!(
             r#"$ErrorActionPreference = 'Stop'
 $root = {root_literal}
 $env:APPDATA = $root
 $env:ProgramData = $root
 $env:USERPROFILE = $root
 $env:PUBLIC = $root
+"#
+        );
+        // Create the .lnk only once. COM's Save can be slow on a cold start
+        // and is not part of scanning an existing shortcut.
+        let setup = format!(
+            r#"{environment}
 $desktop = Join-Path $root 'Desktop'
 [void][System.IO.Directory]::CreateDirectory($desktop)
 $shell = New-Object -ComObject WScript.Shell
@@ -539,18 +544,25 @@ $shortcut.TargetPath = $wslTarget
 $shortcut.Save()
 if (-not [System.IO.File]::Exists((Join-Path $desktop 'wsl.lnk'))) {{ throw 'WSL shortcut was not saved' }}
 if ($shell.CreateShortcut((Join-Path $desktop 'wsl.lnk')).TargetPath -ne $wslTarget) {{ throw 'WSL shortcut target changed' }}
-
-function Test-Path([string]$LiteralPath) {{
-  Write-Host "VISIT:$LiteralPath"
-  return $true
-}}
 "#
         );
+        let created = run_scan_script(&setup);
+        assert!(
+            created.status.success(),
+            "{}",
+            String::from_utf8_lossy(&created.stderr)
+        );
+        let trace = r#"
+function Test-Path([string]$LiteralPath) {
+  Write-Host "VISIT:$LiteralPath"
+  return $true
+}
+"#;
         let stubbed_scan = scan.replace(
             "function Get-RunningWslNames {",
             "function Get-RunningWslNames { return @{ Success = $true; Names = @() };",
         );
-        let script = format!("{setup}\n{stubbed_scan}");
+        let script = format!("{environment}\n{trace}\n{stubbed_scan}");
         let output = run_scan_script(&script);
         assert!(
             output.status.success(),
@@ -578,7 +590,7 @@ function Test-Path([string]$LiteralPath) {{
         std::fs::write(&local_exe, []).unwrap();
         let local_literal = powershell_quote(&local_exe.to_string_lossy());
         let add_local_shortcut = format!(
-            r#"$ErrorActionPreference = 'Stop'
+            r#"{environment}
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut((Join-Path {root_literal} 'Desktop\local.lnk'))
 $shortcut.TargetPath = {local_literal}
@@ -597,14 +609,20 @@ $shortcut.Save()
             "{}",
             String::from_utf8_lossy(&output.stderr)
         );
+        let stdout = std::str::from_utf8(&output.stdout).expect("UTF-8 shortcut path");
+        assert!(stdout.contains("STAGE:END"), "{stdout}");
+        assert!(!stdout.contains("VISIT:\\\\wsl.localhost"), "{stdout}");
+        assert!(stdout.lines().any(|line| line == local_exe.to_string_lossy()), "{stdout}");
         let detected = parse_windows_exec_candidates(
             "antigravity",
             &["juling-regression-ide.exe"],
             &[],
             output,
         );
-        assert_eq!(detected.as_ref().map(|path| path.canonicalize().unwrap()), Some(local_exe.canonicalize().unwrap()));
-        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(
+            detected.as_ref().map(|path| path.canonicalize().unwrap()),
+            Some(local_exe.canonicalize().unwrap())
+        );
     }
 }
 

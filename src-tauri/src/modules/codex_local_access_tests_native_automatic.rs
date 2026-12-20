@@ -237,6 +237,91 @@ async fn text_only_responses_pool_handles_both_endpoints_and_service_probe() {
 }
 
 #[tokio::test]
+async fn managed_chat_direct_image_function_reaches_local_responses_provider() {
+    use axum::{routing::post, Json, Router};
+
+    let _env = crate::modules::test_support::env_lock()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let _data = super::native_capability_integration_tests::NativeInstallationTestData::new();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let upstream = listener.local_addr().unwrap();
+    let (send, mut received) = tokio::sync::mpsc::unbounded_channel();
+    let router = Router::new().route("/v1/responses", post(move |Json(body): Json<Value>| {
+        let send = send.clone();
+        async move {
+            send.send(body).unwrap();
+            Json(json!({"id":"resp-direct","object":"response","status":"completed","output":[]}))
+        }
+    }));
+    let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+    let direct = json!({"type":"namespace","name":"image_gen","tools":[
+        {"type":"function","name":"imagegen","parameters":{"type":"object","properties":{}}}
+    ]});
+    let picture = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
+    for disabled in [false, true] {
+        let directory = tempfile::tempdir().unwrap();
+        let mut account = native_automatic_fixture();
+        account.api_wire_api = Some("responses".into());
+        account.api_base_url = Some(format!("http://{upstream}/v1"));
+        let mut collection = native_test_collection();
+        collection.account_ids = vec![account.id.clone()];
+        if disabled {
+            collection.image_generation_account_policies.insert(
+                account.id.clone(),
+                CodexLocalAccessImageGenerationPolicy::Disabled,
+            );
+        }
+        let key = collection.api_key.clone();
+        let mut host = NativeHostBridge::for_collection(collection);
+        host.account_overrides.insert(account.id.clone(), account);
+        let mut gateway = native_api::start(
+            "127.0.0.1:0".parse().unwrap(),
+            Arc::new(host),
+            directory.path().join("identity.sqlite"),
+            native_api::Options::default(),
+        )
+        .await
+        .unwrap();
+        let result = client.post(format!("http://{}/v1/responses", gateway.addr))
+            .bearer_auth(key)
+            .header("x-agtools-disable-image-generation", "chat")
+            .json(&json!({
+                "model":"client-vision",
+                "input":[{"role":"user","content":[
+                    {"type":"input_text","text":"edit reference"},{"type":"input_image","image_url":picture}
+                ]}],
+                "tools":[direct,{"type":"function","name":"inspect","parameters":{"type":"object","properties":{}}}]
+            })).send().await.unwrap();
+        let status = result.status();
+        let reply = result.text().await.unwrap();
+        gateway.shutdown(Duration::from_secs(2)).await.unwrap();
+        assert_eq!(status, 200, "{reply}");
+        let observed = received.try_recv().expect("a single upstream text request");
+        assert!(received.try_recv().is_err());
+        assert_eq!(observed["model"], "upstream-vision");
+        assert_eq!(observed["input"][0]["content"][1]["image_url"], picture);
+        assert!(!native_contains_image_tool(&observed));
+        assert_eq!(
+            native_image_tool_conflict(&observed),
+            !disabled,
+            "{observed}"
+        );
+        assert!(observed["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|tool| tool["name"] == "inspect"));
+    }
+    task.abort();
+}
+
+#[tokio::test]
 async fn provider_profile_catalog_sync_keeps_responses_image_input_and_client_tools() {
     use axum::{extract::Json, http::StatusCode, response::IntoResponse, routing::post, Router};
 

@@ -5010,6 +5010,7 @@
         "running": "처리 중",
         "completed": "완료",
         "warning": "갱신 필요",
+        "resumeIncomplete": "CLI 재개 미완료",
         "skipped": "건너뜀",
         "error": "실패"
       },

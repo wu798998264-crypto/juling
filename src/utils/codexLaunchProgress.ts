@@ -68,6 +68,24 @@ export type CodexLaunchStepStatus =
   | 'skipped'
   | 'error';
 
+/** Only the credential check can mean that a refresh is due. */
+export function codexProgressStatusKey(
+  step: { id: string; status: CodexLaunchStepStatus; details: Record<string, unknown> },
+  operationStatus: string,
+): string {
+  if (step.status !== 'warning') return `codex.switchProgress.status.${step.status}`;
+  if (step.id === 'startClient') {
+    if (operationStatus === 'unconfirmed') return 'codex.launchConfirmation.title';
+    if (step.details.cliResumeError) return 'codex.switchProgress.status.resumeIncomplete';
+  }
+  if ((step.id === 'accessToken' && step.details.refreshDue === true)
+    || (step.id === 'checkAccount'
+      && (step.details.accessTokenRefreshDue === true || step.details.refreshRequired === true))) {
+    return 'codex.switchProgress.status.warning';
+  }
+  return 'codex.switchProgress.needsAttention';
+}
+
 export interface CodexMappedLaunchProgress {
   type?: 'start' | 'complete' | 'cancelled' | 'error';
   instanceId: string;

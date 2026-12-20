@@ -1656,12 +1656,18 @@ foreach ($root in $uninstallRoots) {{
 }}
 
 Write-Output 'STAGE:CLASSES'
-$classRoots=@('HKCU:\Software\Classes','HKLM:\Software\Classes')
+# Resolve only the named protocol key. The PowerShell registry provider can
+# enumerate thousands of siblings when a protocol is absent, exhausting the
+# shared probe deadline before we even get to the local shortcuts.
+$classRoots=@('HKEY_CURRENT_USER\Software\Classes','HKEY_LOCAL_MACHINE\Software\Classes')
 foreach ($protocol in $protocolNames) {{
   if ([string]::IsNullOrWhiteSpace($protocol)) {{ continue }}
   foreach ($classRoot in $classRoots) {{
-    $commandPath = Join-Path (Join-Path $classRoot $protocol) 'shell\open\command'
-    Emit-Candidate ((Get-ItemProperty -Path $commandPath -ErrorAction SilentlyContinue).'(default)')
+    $commandPath = $classRoot + '\' + $protocol + '\shell\open\command'
+    try {{
+      $commandValue = [Microsoft.Win32.Registry]::GetValue($commandPath, '', $null)
+    }} catch {{ continue }}
+    if ($commandValue -is [string]) {{ Emit-Candidate $commandValue }}
   }}
 }}
 

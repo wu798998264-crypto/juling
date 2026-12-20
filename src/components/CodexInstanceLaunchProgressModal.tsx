@@ -38,6 +38,7 @@ import { parseWindowsOperationError } from "../utils/windowsOperationError";
 import {
   mapCodexSwitchProgressToLaunch,
   codexLaunchErrorKey,
+  codexProgressStatusKey,
   type CodexLaunchOperation,
   type CodexLaunchStepId,
   type CodexLaunchStepStatus,
@@ -517,9 +518,9 @@ export function CodexInstanceLaunchProgressModal() {
           ] : [])];
       case "startClient":
         if (state.status === "unconfirmed") return [t("codex.launchConfirmation.description")];
-        if (step.details.cliResumeStarted) return [t("instances.accountLease.detail.cliResumeStarted")];
         if (typeof step.details.cliResumeError === "string")
-          return [t("codex.switchProgress.detail.clientStartWarning"), step.details.cliResumeError];
+          return [step.details.cliResumeError];
+        if (step.details.cliResumeStarted) return [t("instances.accountLease.detail.cliResumeStarted")];
         return step.details.launchMode === "cli"
           ? [t("instances.accountLease.detail.cliPrepared")]
           : [t("instances.accountLease.detail.startingClient")];
@@ -897,7 +898,7 @@ export function CodexInstanceLaunchProgressModal() {
                         {t(`instances.accountLease.steps.${step.id}`)}
                       </strong>
                       <span>
-                        {t(`codex.switchProgress.status.${step.status}`)}
+                        {t(codexProgressStatusKey(step, state.status))}
                       </span>
                     </div>
                     <div className="codex-switch-step-details">

@@ -22,7 +22,7 @@ Windows 和 macOS 安装包可从[聚灵最新正式版](https://github.com/wu79
 
 **验证范围**：构建、自动化回归、安装及第三方服务的验收边界见对应发行说明。
 
-聚灵 S1.0.15（1.6.4）修复 Windows 商店版 Codex 更新后无法启动的问题，并改进图片输入、会话续跑和用量显示。详见[发行说明](docs/releases/v1.6.4.md)和[来源与许可](NOTICE.txt)。
+聚灵 S1.0.16（1.6.5）修复本地 API 对话中的生图工具丢失问题，加快 Windows 启动路径检测，并改进 Codex 续跑提示。详见[发行说明](docs/releases/v1.6.5.md)和[来源与许可](NOTICE.txt)。
 
 ---
 

@@ -18,7 +18,7 @@ import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { requestCodexOpenAddAccount } from "../utils/codexAddAccountRequest";
 import { conciseCodexCredentialFailure } from "../utils/codexCredentialProgress";
 import { proxyEnginePrerequisiteKey } from "../utils/codexProxyEnginePrerequisite";
-import { codexLaunchErrorKey } from "../utils/codexLaunchProgress";
+import { codexLaunchErrorKey, codexProgressStatusKey } from "../utils/codexLaunchProgress";
 import type { CodexSwitchAuthFailure } from "../utils/codexSwitchAuthFailure";
 import { parseWindowsOperationError } from "../utils/windowsOperationError";
 import "./CodexSwitchProgressModal.css";
@@ -627,7 +627,7 @@ export function CodexSwitchProgressModal() {
                     <div className="codex-switch-step-title-row">
                       <strong>{stepLabel(step.id)}</strong>
                       <span>
-                        {t(`codex.switchProgress.status.${step.status}`)}
+                        {t(codexProgressStatusKey(step, state.status))}
                       </span>
                     </div>
                     {step.status !== "pending" && (

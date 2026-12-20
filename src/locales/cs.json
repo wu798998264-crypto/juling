@@ -5010,6 +5010,7 @@
         "running": "Probíhá",
         "completed": "Hotovo",
         "warning": "Nutná aktualizace",
+        "resumeIncomplete": "Obnovení CLI nedokončeno",
         "skipped": "Přeskočeno",
         "error": "Selhalo"
       },

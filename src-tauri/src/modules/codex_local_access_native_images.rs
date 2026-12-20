@@ -486,31 +486,30 @@ fn native_prepare_image_body(
         .to_ascii_lowercase();
     let disabled = collection.image_generation_mode
         == CodexLocalAccessImageGenerationMode::Disabled
+        || collection.image_generation_account_policies.get(&account.id)
+            == Some(&CodexLocalAccessImageGenerationPolicy::Disabled)
         || matches!(override_mode.as_str(), "true" | "all" | "disabled");
+    // The managed loopback provider sends "chat" even with images enabled.
+    // It suppresses hosted generation in the text request. Direct-mode clients
+    // still need image_gen.imagegen to call the separate Images endpoint.
+    // A selected model may also appear in a Lite catalog. Match the actual
+    // HTTP or WebSocket request here, independently of hosted auto-injection.
     let images_only = collection.image_generation_mode
         == CodexLocalAccessImageGenerationMode::ImagesOnly
-        || matches!(
-            override_mode.as_str(),
-            "chat" | "images_only" | "images-only"
-        )
-        || headers.contains_key("x-openai-internal-codex-responses-lite");
+        || matches!(override_mode.as_str(), "images_only" | "images-only")
+        || headers.contains_key("x-openai-internal-codex-responses-lite")
+        || codex_protocol::responses_lite_metadata_enabled(&body);
     let allowed = if dedicated_image {
         !disabled
-            && collection
-                .image_generation_account_policies
-                .get(&account.id)
-                != Some(&CodexLocalAccessImageGenerationPolicy::Disabled)
     } else {
         !disabled
             && !images_only
+            && override_mode != "chat"
             && native_image_allows(collection, account)
             && !is_free_plan_type(account.plan_type.as_deref())
     };
     if !allowed || native_image_tool_conflict(&body) {
-        let strip_functions = disabled || images_only
-            || collection.image_generation_account_policies.get(&account.id)
-                == Some(&CodexLocalAccessImageGenerationPolicy::Disabled);
-        native_strip_image_tools(&mut body, strip_functions);
+        native_strip_image_tools(&mut body, disabled || images_only);
     } else if !compact && !dedicated_image && !account.is_api_key_auth() {
         let model = body
             .get("model")
@@ -592,7 +591,7 @@ fn native_image_tool_conflict(body: &Value) -> bool {
 // function unless generation itself is disabled for the selected route.
 fn native_keep_non_image_tool(tool: &mut Value, disabled: bool) -> bool {
     if tool["type"] == "image_generation"
-        || (disabled && tool["type"] == "tool" && tool["name"] == "image_generation")
+        || (tool["type"] == "tool" && tool["name"] == "image_generation")
     {
         return false;
     }
@@ -1045,6 +1044,172 @@ mod native_image_policy_tests {
         assert_eq!(result["tools"].as_array().unwrap().len(), 1);
         assert_eq!(result["tools"][0]["type"], "function");
     }
+    #[test]
+    fn managed_chat_keeps_direct_image_tools_without_enabling_hosted_images() {
+        let collection = collection();
+        let mut account = account();
+        let direct = json!({"type":"namespace","name":"image_gen","tools":[
+            {"type":"function","name":"imagegen"},{"type":"function","name":"inspect"}
+        ]});
+        let choice = json!({"type":"function","name":"imagegen","namespace":"image_gen"});
+        let body = json!({
+            "model":"gpt-6.3-astra",
+            "tools":[{"type":"image_generation"},direct,{"type":"function","name":"read"}],
+            "tool_choice":choice,
+            "input":[{"type":"additional_tools","tools":[
+                {"type":"function","function":{"name":"image_gen.imagegen"}}
+            ]}],
+            "response":{"tools":[{"type":"function","name":"image_gen.imagegen"}]}
+        });
+        for auth in [
+            account.auth_mode.clone(),
+            crate::models::codex::CodexAuthMode::Apikey,
+        ] {
+            account.auth_mode = auth;
+            for mode in [None, Some("chat"), Some(" ChAt ")] {
+                let mut headers = axum::http::HeaderMap::new();
+                if let Some(value) = mode {
+                    headers.insert("x-agtools-disable-image-generation", value.parse().unwrap());
+                }
+                let output = native_prepare_image_body(
+                    &collection,
+                    &account,
+                    &headers,
+                    body.clone(),
+                    false,
+                    false,
+                );
+                assert_eq!(
+                    output["tools"],
+                    json!([direct,{"type":"function","name":"read"}])
+                );
+                assert_eq!(output["tool_choice"], choice);
+                assert_eq!(output["input"], body["input"]);
+                assert_eq!(output["response"], body["response"]);
+                assert!(!native_contains_image_tool(&output));
+            }
+        }
+    }
+
+    #[test]
+    fn managed_chat_respects_image_restrictions_and_lite_tool_choices() {
+        let account = account();
+        for mode in [
+            "disabled",
+            "all",
+            "true",
+            "images_only",
+            "images-only",
+            "global",
+            "account",
+            "service-images-only",
+            "lite",
+            "lite-ws",
+            "lite-reserve",
+        ] {
+            let mut collection = collection();
+            let mut headers = axum::http::HeaderMap::new();
+            let mut header = "chat";
+            match mode {
+                "global" => {
+                    collection.image_generation_mode = CodexLocalAccessImageGenerationMode::Disabled
+                }
+                "service-images-only" => {
+                    collection.image_generation_mode =
+                        CodexLocalAccessImageGenerationMode::ImagesOnly
+                }
+                "account" => {
+                    collection.image_generation_account_policies.insert(
+                        account.id.clone(),
+                        CodexLocalAccessImageGenerationPolicy::Disabled,
+                    );
+                }
+                "lite" | "lite-reserve" => {
+                    headers.insert(
+                        "x-openai-internal-codex-responses-lite",
+                        "true".parse().unwrap(),
+                    );
+                }
+                "lite-ws" => {}
+                other => header = other,
+            }
+            headers.insert(
+                "x-agtools-disable-image-generation",
+                header.parse().unwrap(),
+            );
+            let ordinary = json!({"type":"function","name":"inspect"});
+            let mut body = json!({
+                "model":if mode == "lite-reserve" { "gpt-reserve" } else { "gpt-6.3-astra" },
+                "tools":[{"type":"image_generation"},{"type":"namespace","name":"image_gen","tools":[
+                    {"type":"function","name":"imagegen"},ordinary
+                ]}],
+                "tool_choice":{"type":"allowed_tools","tools":[
+                    {"type":"tool","name":"image_generation"},
+                    {"type":"function","name":"image_gen.imagegen"},ordinary
+                ]},
+                "input":[{"type":"additional_tools","tools":[
+                    {"type":"function","name":"image_gen.imagegen"}
+                ]},{"type":"input_image","image_url":"fixture"}],
+                "response":{"tools":[{"type":"function","function":{"name":"image_gen.imagegen"}}],
+                    "tool_choice":{"type":"function","namespace":"image_gen","name":"imagegen"}}
+            });
+            if mode == "lite-ws" {
+                body["client_metadata"] = json!({
+                    "ws_request_header_x_openai_internal_codex_responses_lite":" True "
+                });
+            }
+            let output =
+                native_prepare_image_body(&collection, &account, &headers, body, false, false);
+            assert_eq!(
+                output["tools"],
+                json!([{"type":"namespace","name":"image_gen","tools":[ordinary]}]),
+                "{mode}"
+            );
+            assert_eq!(output["tool_choice"]["tools"], json!([ordinary]), "{mode}");
+            assert_eq!(
+                output["input"],
+                json!([{"type":"input_image","image_url":"fixture"}]),
+                "{mode}"
+            );
+            assert_eq!(output["response"], json!({"tools":[]}), "{mode}");
+        }
+    }
+
+    #[test]
+    fn managed_chat_keeps_dedicated_images_separate_from_text_tools() {
+        let mut collection = collection();
+        let account = account();
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            "x-agtools-disable-image-generation",
+            "chat".parse().unwrap(),
+        );
+        let body = json!({
+            "model":"gpt-6.3-astra",
+            "tools":[{"type":"image_generation"}],
+            "tool_choice":{"type":"image_generation"}
+        });
+        let prepare = |collection: &CodexLocalAccessCollection, dedicated| {
+            native_prepare_image_body(
+                collection,
+                &account,
+                &headers,
+                body.clone(),
+                dedicated,
+                false,
+            )
+        };
+        let text = prepare(&collection, false);
+        assert_eq!(text["tools"], json!([]));
+        assert!(text.get("tool_choice").is_none());
+        assert_eq!(prepare(&collection, true), body);
+        collection.image_generation_account_policies.insert(
+            account.id.clone(),
+            CodexLocalAccessImageGenerationPolicy::Disabled,
+        );
+        assert_eq!(prepare(&collection, true), text);
+    }
+
     #[test]
     fn native_tool_filter_preserves_custom_declarations_and_valid_choices() {
         let mut collection = collection();

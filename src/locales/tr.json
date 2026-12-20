@@ -5010,6 +5010,7 @@
         "running": "İşleniyor",
         "completed": "Tamamlandı",
         "warning": "Güncelleme gerekli",
+        "resumeIncomplete": "CLI oturumu sürdürülemedi",
         "skipped": "Atlandı",
         "error": "Başarısız"
       },

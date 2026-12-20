@@ -5010,6 +5010,7 @@
         "running": "処理中",
         "completed": "完了",
         "warning": "更新が必要",
+        "resumeIncomplete": "CLI の再開未完了",
         "skipped": "スキップ",
         "error": "失敗"
       },

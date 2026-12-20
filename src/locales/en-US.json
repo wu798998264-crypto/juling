@@ -3433,6 +3433,7 @@
         "running": "In progress",
         "completed": "Done",
         "warning": "Update needed",
+        "resumeIncomplete": "CLI resume incomplete",
         "skipped": "Skipped",
         "error": "Failed"
       },

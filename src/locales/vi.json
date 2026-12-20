@@ -5010,6 +5010,7 @@
         "running": "Đang xử lý",
         "completed": "Hoàn tất",
         "warning": "Cần cập nhật",
+        "resumeIncomplete": "Chưa tiếp tục phiên CLI",
         "skipped": "Đã bỏ qua",
         "error": "Thất bại"
       },

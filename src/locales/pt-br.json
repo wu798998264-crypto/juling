@@ -5010,6 +5010,7 @@
         "running": "Em andamento",
         "completed": "Concluído",
         "warning": "Atualização necessária",
+        "resumeIncomplete": "Retomada da CLI incompleta",
         "skipped": "Ignorado",
         "error": "Falhou"
       },

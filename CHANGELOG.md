@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.5] - 2026-12-20
+
+- Restore the Codex client image tool in Direct mode when the local API uses the default chat header. Reference images and other tools remain available. Global and per-account restrictions, Images Only mode and Responses Lite still apply.
+- Look up Windows protocol registrations directly so missing protocols no longer delay local shortcut discovery.
+- Distinguish an unconfirmed Codex launch and an incomplete CLI resume from a pending credential refresh. These messages do not trigger a retry.
+
 ## [1.6.4] - 2026-12-19
 
 - Fix Windows Store Codex launches when App and Skydive share ChatGPT.exe. Default, isolated, post-switch and temporary login flows use the desktop entry and stop on unknown conflicts.
