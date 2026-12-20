@@ -36,7 +36,6 @@ import type { MultiSelectFilterOption } from "../components/MultiSelectFilterDro
 import type { SingleSelectFilterOption } from "../components/SingleSelectFilterDropdown";
 import type { CodexAccount } from "../types/codex";
 import type { CodexInstanceGatewayView, CodexLocalAccessAddressKind, CodexLocalAccessCustomRoutingRule, CodexLocalAccessImageGenerationPolicy, CodexLocalAccessRoutingStrategy, CodexLocalAccessScope } from "../types/codexLocalAccess";
-import { CODEX_API_SERVICE_BIND_ID } from "../types/instance";
 import { buildCodexOverviewGroupFilterOptions, buildCodexOverviewSortOptions, buildCodexPlanFilterOptions, createCodexOverviewAccountComparator, createCodexPlanFilterCounts, filterAndSortCodexOverviewAccounts, incrementCodexPlanFilterCount, isCodexOverviewAccountAbnormal, isCodexOverviewAccountSubscriptionExpired, isCodexOverviewAccountZeroQuota } from "../utils/codexAccountOverview";
 import { summarizeCodexQuotaPool } from "../utils/codexQuotaPool";
 import { buildValidAccountsFilterOption } from "../utils/accountValidityFilter";
@@ -1719,54 +1718,44 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       }
     }, [localAccessCollection, setMessage, t]);
   
+    const confirmLocalAccessActivation = useCallback(async () => {
+      if (!localAccessCollection) {
+        throw new Error(t("codex.localAccess.testUnavailable", "当前 API 服务地址不可用"));
+      }
+      if (localAccessCollection.enabled) return true;
+      return confirmDialog(
+        t(
+          "codex.localAccess.enableBeforeActivateMessage",
+          "API 服务当前未启用，需要先启用服务。是否启用并切号？",
+        ),
+        {
+          title: t("codex.localAccess.enableBeforeActivateTitle", "服务未启用"),
+          kind: "warning",
+          okLabel: t("codex.localAccess.enableAndActivateAction", "启用并切号"),
+          cancelLabel: t("common.cancel", "取消"),
+        },
+      );
+    }, [localAccessCollection, t]);
+
     const handleActivateLocalAccess = useCallback(
       async (instanceId: string, launchAfterSwitch: boolean) => {
-        if (!localAccessCollection) {
-          throw new Error(
-            t("codex.localAccess.testUnavailable", "当前 API 服务地址不可用"),
-          );
-        }
-        if (!localAccessCollection.enabled) {
-          const confirmedEnableAndSwitch = await confirmDialog(
-            t(
-              "codex.localAccess.enableBeforeActivateMessage",
-              "API 服务当前未启用，需要先启用服务。是否启用并切号？",
-            ),
-            {
-              title: t(
-                "codex.localAccess.enableBeforeActivateTitle",
-                "服务未启用",
-              ),
-              kind: "warning",
-              okLabel: t(
-                "codex.localAccess.enableAndActivateAction",
-                "启用并切号",
-              ),
-              cancelLabel: t("common.cancel", "取消"),
-            },
-          );
-          if (!confirmedEnableAndSwitch) return;
-        }
         const flowStartedAt = performance.now();
         console.info("[Codex API Service Switch][UI] button loading started");
         setLocalAccessStarting(true);
         try {
-          // Do not change a managed binding when the user declines enabling the service.
-          if (instanceId !== DEFAULT_CODEX_INSTANCE_ID) {
-            await codexInstanceStore.updateInstance({
-              instanceId,
-              bindAccountId: CODEX_API_SERVICE_BIND_ID,
-              deferBindAccountApplication: true,
-            });
-          }
           const nextState =
             await codexLocalAccessService.activateCodexLocalAccess(
               instanceId,
               launchAfterSwitch,
             );
           setLocalAccessState(nextState);
-          await fetchCurrentAccount();
-          setLocalAccessLaunchCurrent(true);
+          if (instanceId === DEFAULT_CODEX_INSTANCE_ID) {
+            await fetchCurrentAccount();
+            setLocalAccessLaunchCurrent(true);
+          } else {
+            // Native activation commits only the selected instance's binding.
+            void codexInstanceStore.fetchInstances();
+          }
           if (!nextState.projectStateDeferred) {
             setMessage({
               text: t("codex.localAccess.activateSuccess", "已切换到 API 服务"),
@@ -1785,7 +1774,9 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       [
         codexInstanceStore,
         fetchCurrentAccount,
-        localAccessCollection,
+        setLocalAccessLaunchCurrent,
+        setLocalAccessStarting,
+        setLocalAccessState,
         setMessage,
         t,
       ],
@@ -1949,6 +1940,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
     handleClearLocalAccessStats,
     handleCopyLocalAccessValue,
     handleEnterGroup,
+    confirmLocalAccessActivation,
     handleExecuteLocalAccessLaunchPreview,
     handleHideLocalAccessEntry,
     openLocalAccessPortRecovery,

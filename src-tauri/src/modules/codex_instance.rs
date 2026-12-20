@@ -210,9 +210,59 @@ pub(crate) fn bind_default_account_for_switch(account_id: &str) -> Result<(), St
 
 /// Persist and verify the API Service binding before returning the expected launch identity.
 /// The caller's pre-activation account snapshot is no longer valid after this switch.
-pub(crate) fn bind_default_api_service_for_launch() -> Result<&'static str, String> {
-    bind_default_account_for_switch(CODEX_API_SERVICE_BIND_ACCOUNT_ID)?;
+pub(crate) fn bind_default_api_service_for_launch(
+    previous: &DefaultInstanceSettings,
+) -> Result<&'static str, String> {
+    let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "无法获取实例锁")?;
+    let mut store = load_instance_store().map_err(|_| "CODEX_SWITCH_BINDING_FAILED")?;
+    let settings = &mut store.default_settings;
+    if settings.bind_account_id != previous.bind_account_id
+        || settings.follow_local_account != previous.follow_local_account
+        || settings.launch_mode != previous.launch_mode
+    {
+        return Err("CODEX_SWITCH_BINDING_FAILED".into());
+    }
+    settings.follow_local_account = false;
+    apply_api_service_binding(&mut settings.bind_account_id, &mut settings.model_routing);
+    save_instance_store(&store).map_err(|_| "CODEX_SWITCH_BINDING_FAILED")?;
+    let persisted = load_default_settings().map_err(|_| "CODEX_SWITCH_BINDING_FAILED")?;
+    verify_prepared_launch_binding(
+        Some(CODEX_API_SERVICE_BIND_ACCOUNT_ID), persisted.bind_account_id.as_deref(),
+    )?;
     Ok(CODEX_API_SERVICE_BIND_ACCOUNT_ID)
+}
+
+fn apply_api_service_binding(
+    binding: &mut Option<String>,
+    routing: &mut Option<CodexInstanceModelRouting>,
+) {
+    *binding = Some(CODEX_API_SERVICE_BIND_ACCOUNT_ID.to_owned());
+    if let Some(routing) = routing {
+        routing.enabled = false;
+    }
+}
+
+/// Merge into the latest store. Never overwrite another instance or an edit
+/// made to the launch target while its profile was being prepared.
+pub(crate) fn bind_instance_api_service_for_launch(
+    instance_id: &str,
+    profile: &Path,
+    previous: Option<&str>,
+    mode: &InstanceLaunchMode,
+) -> Result<(), String> {
+    let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "无法获取实例锁")?;
+    let mut store = load_instance_store()?;
+    let instance = store.instances.iter_mut()
+        .find(|instance| instance.id == instance_id)
+        .ok_or("CODEX_SWITCH_BINDING_FAILED")?;
+    if Path::new(&instance.user_data_dir) != profile
+        || instance.bind_account_id.as_deref() != previous
+        || &instance.launch_mode != mode
+    {
+        return Err("CODEX_SWITCH_BINDING_FAILED".into());
+    }
+    apply_api_service_binding(&mut instance.bind_account_id, &mut instance.model_routing);
+    save_instance_store(&store)
 }
 
 pub fn update_default_settings(

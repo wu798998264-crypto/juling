@@ -193,6 +193,7 @@ interface CodexLaunchPreviewModalProps {
   mode?: "account" | "instance" | "apiService";
   serviceUpdating?: boolean;
   onClose: () => void;
+  onBeforeExecute?: () => Promise<boolean>;
   onExecute: (
     launchAfterSwitch: boolean,
     launchOptions?: CodexLaunchPreviewLaunchOptions,
@@ -228,6 +229,7 @@ export function CodexLaunchPreviewModal({
   mode = "account",
   serviceUpdating = false,
   onClose,
+  onBeforeExecute,
   onExecute,
 }: CodexLaunchPreviewModalProps) {
   const { t, i18n } = useTranslation();
@@ -692,12 +694,16 @@ export function CodexLaunchPreviewModal({
       ),
     [normalizedRoutingRoutes, routingEnabledForSave],
   );
+  // API activation disables mixed routing together with its native binding.
+  // The preview has no routing editor in this mode and must not clear it early.
   const routingDirty = useMemo(
-    () =>
+    () => mode !== "apiService" && (
       !areCodexModelRoutingsEqual(selectedInstance?.modelRouting, nextModelRouting) ||
       routingBindingNeedsRepair ||
-      mixedRoutingBindAccountId !== undefined,
+      mixedRoutingBindAccountId !== undefined
+    ),
     [
+      mode,
       mixedRoutingBindAccountId,
       nextModelRouting,
       routingBindingNeedsRepair,
@@ -1001,6 +1007,10 @@ export function CodexLaunchPreviewModal({
       const session = configSession.current;
       executePending.current = session;
       try {
+        if (mode === "apiService" && !cliAction?.onAction && onBeforeExecute) {
+          const confirmed = await onBeforeExecute();
+          if (!confirmed || session !== configSession.current) return;
+        }
         const saved = await persistDraft(true);
         if (!saved || session !== configSession.current) return;
         setExecuting(launchAfterSwitch ? "launch" : "switch");
@@ -1051,7 +1061,9 @@ export function CodexLaunchPreviewModal({
       account,
       t,
       imageGenEnabled,
+      mode,
       onClose,
+      onBeforeExecute,
       onExecute,
       persistDraft,
       setError,

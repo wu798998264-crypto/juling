@@ -96,6 +96,7 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
     handleCopyExternalImportErrors,
     handleExecuteCodexCli,
     handleExecuteLaunchPreview,
+    confirmLocalAccessActivation,
     handleExecuteLocalAccessLaunchPreview,
     handleResumeBatchImport,
     handleSyncImportedToApiServiceChange,
@@ -1066,6 +1067,7 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
                   : undefined
               }
               onClose={() => setLocalAccessLaunchPreviewOpen(false)}
+              onBeforeExecute={confirmLocalAccessActivation}
               onExecute={handleExecuteLocalAccessLaunchPreview}
             />
           )}

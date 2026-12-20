@@ -570,6 +570,33 @@ pub async fn codex_local_access_set_enabled(
     codex_local_access::set_local_access_enabled(false).await
 }
 
+fn preflight_api_service_runtime(
+    launch: bool,
+    desktop: bool,
+    check_desktop: impl FnOnce() -> Result<(), String>,
+    check_cli: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    if !launch {
+        return Ok(());
+    }
+    if desktop { check_desktop() } else { check_cli() }
+}
+
+fn recheck_api_service_target(
+    target: &crate::commands::codex_instance::CodexInstanceStartTarget,
+) -> Result<(), String> {
+    let current = crate::commands::codex_instance::resolve_codex_instance_start_target(
+        &target.instance_id,
+    )?;
+    if current.user_data_dir != target.user_data_dir
+        || current.bind_account_id != target.bind_account_id
+        || current.launch_mode != target.launch_mode
+    {
+        return Err("CODEX_SWITCH_BINDING_FAILED".into());
+    }
+    Ok(())
+}
+
 async fn codex_local_access_activate_internal(
     app: AppHandle,
     auto_repair_mode: Option<codex_session_visibility::CodexSessionVisibilityAutoRepairMode>,
@@ -593,9 +620,35 @@ async fn codex_local_access_activate_internal(
     let codex_home = launch_target.user_data_dir.clone();
     let _profile_lease =
         codex_account::try_acquire_profile_mutation_lease(&codex_home, "api-service-activate")?;
+    // Missing executables must reach path recovery before we close a working client.
+    let launch_after_switch = launch_after_switch
+        .unwrap_or_else(|| config::get_user_config().codex_launch_on_switch);
+    let desktop = launch_target.launch_mode == crate::models::InstanceLaunchMode::App;
+    let api_service_speed = tauri::async_runtime::spawn_blocking(move || {
+        preflight_api_service_runtime(
+            launch_after_switch,
+            desktop,
+            process::ensure_codex_launch_path_configured,
+            || codex_wakeup::resolve_cli_runtime().map(|_| ()),
+        )?;
+        codex_speed::get_api_service_app_speed_config().map(|config| config.speed)
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    if desktop && launch_after_switch {
+        crate::modules::codex_instance::preflight_egress_proxy_for_bind_account(Some(
+            crate::modules::codex_instance::CODEX_API_SERVICE_BIND_ACCOUNT_ID,
+        )).await?;
+    }
+    let default_settings = launch_target.is_default
+        .then(crate::modules::codex_instance::load_default_settings)
+        .transpose()?;
+    recheck_api_service_target(&launch_target)?;
     let previous_provider = codex_session_visibility::read_target_provider(&codex_home).ok();
-    // 先停止目标 profile 的官方客户端，再写入 API Service 凭据。
-    if launch_target.is_default {
+    if !desktop {
+        // A CLI switch must leave existing desktop windows alone.
+        codex_local_access::stop_provider_gateways_for_profile(&codex_home).await;
+    } else if launch_target.is_default {
         let selected = crate::modules::codex_app_injection::capture_before_desktop_stop(
             &target_instance_id,
         ).await;
@@ -603,6 +656,7 @@ async fn codex_local_access_activate_internal(
     } else {
         crate::commands::codex_instance::codex_stop_instance(target_instance_id.clone()).await?;
     }
+    recheck_api_service_target(&launch_target)?;
     let previous_credential = read_codex_launch_credential_snapshot_for_dir(
         &codex_home,
         launch_target.bind_account_id.as_deref(),
@@ -619,14 +673,35 @@ async fn codex_local_access_activate_internal(
         activate_started.elapsed().as_millis(),
         flow_started.elapsed().as_millis()
     ));
-    let user_config = config::get_user_config();
-    let launch_after_switch = launch_after_switch.unwrap_or(user_config.codex_launch_on_switch);
-    state.project_state_deferred = !launch_after_switch
+    // Commit the binding only after the API profile is ready, before optional
+    // follow-up work. A failed activation must not rebind a managed instance.
+    let settings_started = Instant::now();
+    let expected_prepared_binding = if let Some(previous) = &default_settings {
+        let binding = crate::modules::codex_instance::bind_default_api_service_for_launch(previous)?;
+        if let Err(e) =
+            crate::modules::codex_instance::update_default_app_speed(api_service_speed.clone())
+        {
+            logger::log_warn(&format!("更新 Codex 默认实例 API 服务速度失败: {}", e));
+        }
+        Some(binding)
+    } else {
+        crate::modules::codex_instance::bind_instance_api_service_for_launch(
+            &target_instance_id,
+            &codex_home,
+            launch_target.bind_account_id.as_deref(),
+            &launch_target.launch_mode,
+        )?;
+        None
+    };
+    logger::log_info(&format!(
+        "[Codex API Service Switch][Backend] binding committed: instance_id={}, elapsed_ms={}",
+        target_instance_id,
+        settings_started.elapsed().as_millis()
+    ));
+    state.project_state_deferred = !launch_after_switch && desktop
         && crate::commands::codex_instance::profile_switch::prepare_desktop_state_after_switch(
-            target_instance_id.clone(), codex_home.clone(),
-            previous_provider.filter(|_| launch_target.launch_mode == crate::models::InstanceLaunchMode::App),
+            target_instance_id.clone(), codex_home.clone(), previous_provider,
         ).await;
-    let api_service_speed = codex_speed::get_api_service_app_speed_config()?.speed;
     let speed_started = Instant::now();
     if launch_target.is_default {
         codex_speed::write_official_app_speed(api_service_speed.clone())?;
@@ -657,28 +732,6 @@ async fn codex_local_access_activate_internal(
         flow_started.elapsed().as_millis()
     ));
 
-    let default_settings_started = Instant::now();
-    let expected_prepared_binding = if launch_target.is_default {
-        let binding = crate::modules::codex_instance::bind_default_api_service_for_launch()?;
-        logger::log_info("已同步更新 Codex 默认实例为 API 服务模式");
-        if let Err(e) =
-            crate::modules::codex_instance::update_default_app_speed(api_service_speed.clone())
-        {
-            logger::log_warn(&format!("更新 Codex 默认实例 API 服务速度失败: {}", e));
-        }
-        Some(binding)
-    } else {
-        logger::log_info(&format!(
-            "已保留非默认实例绑定，不修改 Codex 默认实例: instance_id={}",
-            target_instance_id
-        ));
-        None
-    };
-    logger::log_info(&format!(
-        "[Codex API Service Switch][Backend] default settings update finished: elapsed_ms={}, total_ms={}",
-        default_settings_started.elapsed().as_millis(),
-        flow_started.elapsed().as_millis()
-    ));
     let repair_started = Instant::now();
     repair_codex_session_visibility_after_credential_kind_change(
         "after-api-service-activate",
@@ -798,6 +851,31 @@ pub async fn codex_local_access_chat_test_stream(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn api_service_preflight_checks_only_the_requested_runtime_before_switching() {
+        for desktop in [true, false] {
+            preflight_api_service_runtime(
+                false, desktop, || panic!("switch only"), || panic!("switch only"),
+            ).unwrap();
+        }
+        let missing = "APP_PATH_NOT_FOUND:codex";
+        let mut stopped = false;
+        let result = preflight_api_service_runtime(
+            true, true, || Err(missing.into()), || panic!("desktop does not need CLI"),
+        ).map(|()| stopped = true);
+        assert_eq!(result.unwrap_err(), missing);
+        assert!(!stopped);
+        preflight_api_service_runtime(
+            true, true, || Ok(()), || panic!("desktop does not need CLI"),
+        ).unwrap();
+        assert_eq!(
+            preflight_api_service_runtime(
+                true, false, || panic!("CLI does not need desktop"), || Err("missing CLI".into()),
+            ).unwrap_err(),
+            "missing CLI"
+        );
+    }
 
     #[test]
     fn api_service_activation_preserves_pending_launch_and_baseline() {

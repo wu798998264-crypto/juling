@@ -86,18 +86,85 @@ fn api_service_activation_uses_committed_binding_instead_of_previous_account() {
         let mut store = load_instance_store().unwrap();
         store.default_settings.bind_account_id = previous.map(str::to_owned);
         store.default_settings.follow_local_account = follow_local;
+        store.default_settings.model_routing = Some(CodexInstanceModelRouting {
+            enabled: true, version: 2, routes: Vec::new(),
+        });
         store.default_settings.extra_args = "--existing-option".into();
         store.default_settings.launch_mode = InstanceLaunchMode::Cli;
         save_instance_store(&store).unwrap();
 
-        let expected = bind_default_api_service_for_launch().unwrap();
+        let expected = bind_default_api_service_for_launch(&store.default_settings).unwrap();
         let saved = load_default_settings().unwrap();
         assert_eq!(expected, CODEX_API_SERVICE_BIND_ACCOUNT_ID);
         assert_eq!(saved.bind_account_id.as_deref(), Some(expected));
         assert!(!saved.follow_local_account);
         assert_eq!(saved.extra_args, "--existing-option");
+        let routing = saved.model_routing.unwrap();
+        assert!(!routing.enabled);
+        assert_eq!(routing.version, 2);
         assert_eq!(saved.launch_mode, InstanceLaunchMode::Cli);
         verify_prepared_launch_binding(Some(expected), saved.bind_account_id.as_deref()).unwrap();
+    }
+}
+
+fn managed_api_fixture(fixture: &Fixture) -> PathBuf {
+    let dir = fixture.root.join("profile-a");
+    let store: InstanceStore = serde_json::from_value(serde_json::json!({
+        "defaultSettings": {"bindAccountId": "default", "followLocalAccount": false},
+        "instances": [
+            {"id":"a", "userDataDir":dir, "name":"A", "extraArgs":"--keep", "createdAt":1,
+             "bindAccountId":"previous", "modelRouting":{"enabled":true, "version":2,
+                "routes":[{"id":"channel", "namespace":"other", "providerAccountId":"test"}]}},
+            {"id":"b", "userDataDir":fixture.root.join("profile-b"), "name":"B",
+             "extraArgs":"", "createdAt":2, "bindAccountId":"other"}
+        ]
+    })).unwrap();
+    save_instance_store(&store).unwrap();
+    dir
+}
+
+#[test]
+fn api_service_managed_binding_preserves_other_instances_and_route_definitions() {
+    let fixture = Fixture::new();
+    let dir = managed_api_fixture(&fixture);
+    let mut current = load_instance_store().unwrap();
+    current.instances[0].name = "Renamed".into();
+    current.instances[1].bind_account_id = Some("changed".into());
+    save_instance_store(&current).unwrap();
+    bind_instance_api_service_for_launch(
+        "a", &dir, Some("previous"), &InstanceLaunchMode::App,
+    ).unwrap();
+    let saved = load_instance_store().unwrap();
+    assert_eq!(saved.default_settings.bind_account_id.as_deref(), Some("default"));
+    assert_eq!(saved.instances[1].bind_account_id.as_deref(), Some("changed"));
+    let target = &saved.instances[0];
+    assert_eq!(target.name, "Renamed");
+    assert_eq!(target.extra_args, "--keep");
+    assert_eq!(target.bind_account_id.as_deref(), Some(CODEX_API_SERVICE_BIND_ACCOUNT_ID));
+    let routing = target.model_routing.as_ref().unwrap();
+    assert!(!routing.enabled);
+    assert_eq!(routing.version, 2);
+    assert_eq!(routing.routes[0].id, "channel");
+}
+
+#[test]
+fn api_service_managed_binding_refuses_removed_moved_or_reassigned_targets() {
+    let fixture = Fixture::new();
+    let dir = managed_api_fixture(&fixture);
+    let before = serde_json::to_value(load_instance_store().unwrap()).unwrap();
+    let mode = InstanceLaunchMode::App;
+    for (id, path, prior, launch) in [
+        ("removed", &dir, Some("previous"), &mode),
+        ("a", &fixture.root, Some("previous"), &mode),
+        ("a", &dir, Some("stale"), &mode),
+        ("a", &dir, None, &mode),
+        ("a", &dir, Some("previous"), &InstanceLaunchMode::Cli),
+    ] {
+        assert_eq!(
+            bind_instance_api_service_for_launch(id, path, prior, launch).unwrap_err(),
+            "CODEX_SWITCH_BINDING_FAILED"
+        );
+        assert_eq!(serde_json::to_value(load_instance_store().unwrap()).unwrap(), before);
     }
 }
 
@@ -108,7 +175,7 @@ fn api_service_binding_write_failure_does_not_prepare_a_launch_identity() {
     fs::create_dir(&path).unwrap();
     fs::write(path.join("preserve"), "fixture").unwrap();
     assert_eq!(
-        bind_default_api_service_for_launch().unwrap_err(),
+        bind_default_api_service_for_launch(&DefaultInstanceSettings::default()).unwrap_err(),
         "CODEX_SWITCH_BINDING_FAILED"
     );
     assert_eq!(
@@ -120,12 +187,28 @@ fn api_service_binding_write_failure_does_not_prepare_a_launch_identity() {
 #[test]
 fn api_service_launch_still_rejects_binding_changed_after_preparation() {
     let _fixture = Fixture::new();
-    let expected = bind_default_api_service_for_launch().unwrap();
+    let previous = load_default_settings().unwrap();
+    let expected = bind_default_api_service_for_launch(&previous).unwrap();
     bind_default_account_for_switch("another-oauth").unwrap();
     let saved = load_default_settings().unwrap();
     assert_eq!(
         verify_prepared_launch_binding(Some(expected), saved.bind_account_id.as_deref()).unwrap_err(),
         "CODEX_SWITCH_BINDING_FAILED"
+    );
+}
+
+#[test]
+fn api_service_default_binding_rejects_changes_during_activation() {
+    let _fixture = Fixture::new();
+    let previous = load_default_settings().unwrap();
+    bind_default_account_for_switch("changed-during-activation").unwrap();
+    assert_eq!(
+        bind_default_api_service_for_launch(&previous).unwrap_err(),
+        "CODEX_SWITCH_BINDING_FAILED"
+    );
+    assert_eq!(
+        load_default_settings().unwrap().bind_account_id.as_deref(),
+        Some("changed-during-activation")
     );
 }
 

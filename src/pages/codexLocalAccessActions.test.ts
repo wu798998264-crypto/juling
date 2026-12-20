@@ -32,11 +32,8 @@ function harness(file: string, name: string, enabled: boolean, confirmResult = t
   const state: { value: unknown } = { value: null };
   const context = {
     collection: { enabled }, localAccessCollection: { enabled },
-    DEFAULT_CODEX_INSTANCE_ID: '__default__', CODEX_API_SERVICE_BIND_ID: '__api_service__',
-    codexInstanceStore: { updateInstance: async (input: any) => {
-      assert.equal(input.instanceId, 'instance-a');
-      assert.equal(input.deferBindAccountApplication, true);
-    } },
+    DEFAULT_CODEX_INSTANCE_ID: '__default__',
+    codexInstanceStore: { fetchInstances: async () => {} },
     mountedRef: { current: true },
     t: (key: string) => key,
     console: { info() {}, error() {} }, performance: { now: () => 0 },
@@ -57,7 +54,14 @@ function harness(file: string, name: string, enabled: boolean, confirmResult = t
     runAction: async (action: () => Promise<void>) => { await action(); return true; },
     presentWindowsOperationError: () => false,
   };
-  return { action: handler(file, name, context), calls, state, next };
+  const execute = handler(file, name, context);
+  const confirm = name === 'handleActivateLocalAccess'
+    ? handler(file, 'confirmLocalAccessActivation', context) : undefined;
+  const action = async (...args: unknown[]) => {
+    if (confirm && !(await confirm())) return;
+    return execute(...args);
+  };
+  return { action, calls, state, next };
 }
 
 for (const [file, toggleName, activateName] of [

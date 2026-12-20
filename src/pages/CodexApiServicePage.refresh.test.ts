@@ -298,14 +298,15 @@ function overviewActivation() {
   const source = ts.createSourceFile(path.pathname, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const callbacks = new Map<string, string>();
   ts.forEachChild(source, function visit(node) {
-    if (ts.isVariableDeclaration(node) && ['handleExecuteLocalAccessLaunchPreview', 'handleActivateLocalAccess'].includes(node.name.getText(source))
+    if (ts.isVariableDeclaration(node) && ['handleExecuteLocalAccessLaunchPreview', 'handleActivateLocalAccess', 'confirmLocalAccessActivation'].includes(node.name.getText(source))
         && node.initializer && ts.isCallExpression(node.initializer)) {
       callbacks.set(node.name.getText(source), node.initializer.arguments[0].getText(source));
     }
     ts.forEachChild(node, visit);
   });
-  assert.equal(callbacks.size, 2);
+  assert.equal(callbacks.size, 3);
   return ts.transpileModule(`
+    globalThis.beforeExecute = ${callbacks.get('confirmLocalAccessActivation')};
     const handleActivateLocalAccess = ${callbacks.get('handleActivateLocalAccess')};
     globalThis.execute = ${callbacks.get('handleExecuteLocalAccessLaunchPreview')};
   `, {
@@ -334,40 +335,59 @@ test('account overview API activation reveals the shared confirmation dialog wit
     };
     vm.runInNewContext(compiled, context);
     assert.equal(await context.execute(true), false);
-    assert.deepEqual(calls, instanceId === '__default__'
-      ? ['activate', 'close-preview', 'read-state']
-      : ['bind', 'activate', 'close-preview', 'read-state']);
+    assert.deepEqual(calls, ['activate', 'close-preview', 'read-state']);
   }
 });
 
 test('API activation honors the selected instance and explicit switch intent, and cancel leaves bindings untouched', async () => {
   const compiled = overviewActivation();
-  for (const confirm of [false, true]) for (const launch of [true, false]) {
+  for (const id of ['__default__', 'managed']) for (const confirm of [false, true]) for (const launch of [true, false]) {
     const calls: string[] = [];
     const context: Record<string, any> = {
-      performance, isCodexLaunchUnconfirmed, launchPreviewInstanceId: 'managed', localAccessCollection: { enabled: false },
-      DEFAULT_CODEX_INSTANCE_ID: '__default__', CODEX_API_SERVICE_BIND_ID: '__api_service__',
+      performance, isCodexLaunchUnconfirmed, launchPreviewInstanceId: id, localAccessCollection: { enabled: false },
+      DEFAULT_CODEX_INSTANCE_ID: '__default__',
       CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY: 'service', t: (key: string) => key,
       persistCodexLaunchPreviewLastInstanceId() {}, setMessage() {}, setLocalAccessState() {},
-      setLocalAccessLaunchCurrent() {}, setLocalAccessStarting() {}, fetchCurrentAccount: async () => {},
+      setLocalAccessLaunchCurrent(value: boolean) { assert.equal(value, true); calls.push('current'); },
+      setLocalAccessStarting() {}, fetchCurrentAccount: async () => { calls.push('default'); },
       confirmDialog: async () => { calls.push('confirm'); return confirm; },
-      codexInstanceStore: { updateInstance: async (input: any) => {
-        assert.equal(input.instanceId, 'managed');
-        assert.equal(input.bindAccountId, '__api_service__');
-        assert.equal(input.deferBindAccountApplication, true);
-        calls.push('bind');
-      } },
+      codexInstanceStore: {
+        updateInstance: async () => assert.fail('a managed binding belongs to the native transaction'),
+        fetchInstances: async () => { calls.push('instances'); },
+      },
       codexLocalAccessService: { activateCodexLocalAccess: async (instanceId: string, intent: boolean) => {
-        assert.equal(instanceId, 'managed'); assert.equal(intent, launch);
+        assert.equal(instanceId, id); assert.equal(intent, launch);
         calls.push('activate'); return { running: true };
       } },
       setLocalAccessLaunchPreviewOpen: (open: boolean) => { assert.equal(open, false); calls.push('close'); },
       presentWindowsOperationError: () => assert.fail('successful launch must not show retry'),
     };
     vm.runInNewContext(compiled, context);
-    assert.equal(await context.execute(launch), confirm);
-    assert.deepEqual(calls, confirm ? ['confirm', 'bind', 'activate', 'close'] : ['confirm']);
+    assert.equal(await context.beforeExecute() && await context.execute(launch), confirm);
+    const refresh = id === '__default__' ? ['default', 'current'] : ['instances'];
+    assert.deepEqual(calls, confirm ? ['confirm', 'activate', ...refresh, 'close'] : ['confirm']);
   }
+});
+
+test('an API preflight failure cannot rebind an instance or mark the default account current', async () => {
+  const calls: string[] = [];
+  const context: Record<string, any> = {
+    performance, isCodexLaunchUnconfirmed, launchPreviewInstanceId: 'managed',
+    localAccessCollection: { enabled: true }, DEFAULT_CODEX_INSTANCE_ID: '__default__',
+    CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY: 'service', t: (key: string) => key,
+    persistCodexLaunchPreviewLastInstanceId() {}, setLocalAccessStarting() {},
+    codexInstanceStore: { updateInstance: () => calls.push('rebind') },
+    setLocalAccessLaunchCurrent: () => calls.push('current'),
+    codexLocalAccessService: { activateCodexLocalAccess: async (id: string, launch: boolean) => {
+      assert.equal(id, 'managed'); assert.equal(launch, true);
+      calls.push('activate'); throw new Error('APP_PATH_NOT_FOUND:codex');
+    } },
+    presentWindowsOperationError: () => false,
+  };
+  vm.runInNewContext(overviewActivation(), context);
+  assert.equal(await context.beforeExecute(), true);
+  await assert.rejects(context.execute(true), /APP_PATH_NOT_FOUND:codex/);
+  assert.deepEqual(calls, ['activate']);
 });
 
 test('a manual refresh from a previous interval cannot replace a newer custom stats result', async () => {

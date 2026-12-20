@@ -81,6 +81,7 @@ function harness(routing = false, overlay = "global-progress-overlay") {
     resolveRoutingCatalog: (models: unknown[]) => ({ enabled: false, models, defaultModelId: null }),
     codexLaunchPreviewQuickConfigKey: () => "same",
     codexLaunchPreviewInstanceConfigKey: (instance: { id: string }) => instance.id,
+    onBeforeExecute: undefined,
     onExecute: async () => { events.push("launch"); },
     onInstanceChange: async () => { events.push("switch"); },
     CODEX_LAUNCH_PREVIEW_CONFIG_TIMEOUT: "timeout",
@@ -97,6 +98,44 @@ function harness(routing = false, overlay = "global-progress-overlay") {
     completeWrite(context: boolean) { write.resolve(routing && !context ? { quickConfig: saved, instance: savedInstance } : saved); },
   };
 }
+
+test('API enable confirmation precedes draft writes and a double click asks only once', async () => {
+  for (const decision of ['decline', 'closed', 'accept']) {
+    const h = harness();
+    const confirmation = deferred<boolean>();
+    h.c.mode = 'apiService';
+    h.c.onBeforeExecute = () => { h.events.push('confirm'); return confirmation.promise; };
+    const pending = h.c.handlers.handleExecute(true);
+    await h.c.handlers.handleExecute(false);
+    assert.deepEqual(h.events, ['confirm']);
+    if (decision === 'closed') h.c.handlers.requestClose();
+    confirmation.resolve(decision !== 'decline');
+    await settlePromises();
+    if (decision === 'accept') {
+      assert.equal(h.events.includes('read'), true);
+      h.read.resolve({}); await settlePromises();
+      assert.equal(h.events.includes('quick-write'), true);
+      assert.equal(h.events.includes('launch'), false);
+      h.completeWrite(false);
+    }
+    await pending;
+    assert.deepEqual(h.events.filter(e => ['confirm', 'read', 'quick-write', 'launch'].includes(e)),
+      decision === 'accept' ? ['confirm', 'read', 'quick-write', 'launch'] : ['confirm']);
+    assert.deepEqual(h.lateUpdates, []);
+  }
+});
+
+test('API preview CLI action saves directly without a desktop enable prompt', async () => {
+  const h = harness();
+  h.c.mode = 'apiService';
+  h.c.onBeforeExecute = () => { h.events.push('confirm'); return false; };
+  h.c.onClose = () => h.events.push('close');
+  const pending = h.c.handlers.handleExecute(true, { onAction: () => h.events.push('cli') });
+  h.read.resolve({}); await settlePromises(); h.completeWrite(false);
+  await pending;
+  assert.deepEqual(h.events.filter(e => ['confirm', 'quick-write', 'cli', 'close', 'launch'].includes(e)),
+    ['quick-write', 'cli', 'close']);
+});
 
 test('a late launch result cannot change a closed preview or release a new session gate', async () => {
   for (const reject of [false, true]) {

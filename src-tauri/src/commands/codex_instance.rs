@@ -3175,7 +3175,7 @@ pub(crate) async fn codex_start_instance_with_prepared_profile(
         skip_failed_step,
         emit_launch_progress,
         launch_operation,
-        launch_target.bind_account_id.as_deref(),
+        Some(modules::codex_instance::CODEX_API_SERVICE_BIND_ACCOUNT_ID),
         StartRuntimeState::Stopped,
         None,
     )
