@@ -16,6 +16,10 @@ const BATCH_TIME: Duration = Duration::from_millis(25);
 
 const DATABASE: &str = "wakeup_history.sqlite";
 const MIGRATION_VERSION: u32 = 2;
+const WRITE_BUSY_TIMEOUT: Duration = Duration::from_millis(100);
+// Allow a foreground snapshot to wait through a worker's journal sync.
+// SQLite waits only for a busy lock, without replaying the transaction.
+const SNAPSHOT_BUSY_TIMEOUT: Duration = Duration::from_secs(1);
 
 pub(crate) trait HistoryRow: Serialize + DeserializeOwned + Send + 'static {
     fn id(&self) -> &str;
@@ -113,16 +117,25 @@ impl HistoryStore {
     }
 
     fn open(&self) -> Result<Connection, String> {
+        self.open_with_busy_timeout(WRITE_BUSY_TIMEOUT)
+    }
+
+    fn open_with_busy_timeout(&self, timeout: Duration) -> Result<Connection, String> {
         let db = self.source.with_file_name(self.database);
         let mut conn = Connection::open(db).map_err(sql_error)?;
-        conn.busy_timeout(Duration::from_millis(100))
-            .map_err(sql_error)?;
+        // Even the first user_version read can meet an exclusive commit.
+        conn.busy_timeout(timeout).map_err(sql_error)?;
         let version: u32 = conn
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(sql_error)?;
+        if version == MIGRATION_VERSION {
+            return Ok(conn);
+        }
         if version > MIGRATION_VERSION {
             return Err("本地历史数据库版本不受支持".into());
         }
+        // Schema initialization is a write even when a reader opened the file.
+        conn.busy_timeout(WRITE_BUSY_TIMEOUT).map_err(sql_error)?;
         if version == 0 {
             conn.execute_batch(
                 "BEGIN IMMEDIATE;
@@ -162,6 +175,7 @@ impl HistoryStore {
             }
             tx.commit().map_err(sql_error)?;
         }
+        conn.busy_timeout(timeout).map_err(sql_error)?;
         Ok(conn)
     }
 
@@ -354,7 +368,7 @@ impl HistoryStore {
     /// Read only committed rows. Interactive callers can show these while the
     /// maintenance worker imports the remainder of the legacy source.
     pub(crate) fn load_available<T: HistoryRow>(&self) -> Result<(Vec<T>, bool), String> {
-        let mut conn = self.open()?;
+        let mut conn = self.open_with_busy_timeout(SNAPSHOT_BUSY_TIMEOUT)?;
         let tx = conn.transaction().map_err(sql_error)?;
         let state = self.migration(&tx)?;
         let fallback = self
@@ -395,7 +409,7 @@ impl HistoryStore {
     }
 
     pub(crate) fn load<T: HistoryRow>(&self) -> Result<Vec<T>, String> {
-        let mut conn = self.open()?;
+        let mut conn = self.open_with_busy_timeout(SNAPSHOT_BUSY_TIMEOUT)?;
         let tx = conn.transaction().map_err(sql_error)?;
         let state = self.migration(&tx)?;
         let fallback = self
@@ -858,6 +872,70 @@ mod tests {
                 timestamp: index as i64,
             })
             .collect()
+    }
+
+    #[test]
+    fn history_snapshot_waits_for_migration_commit_and_reads_matching_progress() {
+        use std::sync::mpsc;
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("legacy.json");
+        let data = rows(2);
+        std::fs::write(&source, serde_json::to_vec(&data[1..]).unwrap()).unwrap();
+        let store = HistoryStore::daily_checkin(source, "fixture");
+        store.add(&data[..1]).unwrap();
+        assert!(store.load_available::<Item>().unwrap().1);
+
+        // Hold the rollback journal's exclusive phase longer than the writer
+        // budget. A reader must see both committed changes in one snapshot.
+        let mut conn = store.open().unwrap();
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Exclusive)
+            .unwrap();
+        store.store(&tx, &data[1], Some(1)).unwrap();
+        store
+            .save_migration(
+                &tx,
+                &Migration {
+                    complete: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let (started, ready) = mpsc::sync_channel(0);
+        let reader = std::thread::spawn(move || {
+            started.send(()).unwrap();
+            store.load_available::<Item>()
+        });
+        ready.recv().unwrap();
+        // The Windows VFS can spend extra time acquiring a pending lock.
+        std::thread::sleep(Duration::from_millis(600));
+        tx.commit().unwrap();
+        let (available, pending) = reader.join().unwrap().unwrap();
+        assert!(!pending);
+        assert_eq!(available, [data[1].clone(), data[0].clone()]);
+    }
+
+    #[test]
+    fn history_snapshot_reports_persistent_lock_and_recovers_after_rollback() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = HistoryStore::new(dir.path().join("legacy.json"), "fixture", 10);
+        let data = rows(2);
+        store.add(&data[..1]).unwrap();
+        let mut conn = store.open().unwrap();
+        let write_budget: u64 = conn
+            .pragma_query_value(None, "busy_timeout", |r| r.get(0))
+            .unwrap();
+        assert_eq!(write_budget, 100);
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Exclusive)
+            .unwrap();
+        store.store(&tx, &data[1], Some(1)).unwrap();
+        let error = store.load_available::<Item>().unwrap_err();
+        assert!(error.contains("database is locked"), "{error}");
+        tx.rollback().unwrap();
+        let (available, pending) = store.load_available::<Item>().unwrap();
+        assert!(!pending);
+        assert_eq!(available, data[..1]);
     }
 
     #[test]
