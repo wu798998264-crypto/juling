@@ -573,7 +573,9 @@ fn normalize_windows_candidate_path(raw: &str) -> Option<std::path::PathBuf> {
     }
 
     let mut normalized = text.trim_matches('"').trim_matches('\'').trim().to_string();
-    let lowered = normalized.to_lowercase();
+    // Search the ASCII extension without changing UTF-8 byte offsets. Full
+    // Unicode lowercasing can change the length of the path before ".exe".
+    let lowered = normalized.to_ascii_lowercase();
     if let Some(index) = lowered.find(".exe") {
         normalized.truncate(index + 4);
     }
@@ -1679,15 +1681,27 @@ $shortcutRoots=@(
   "$env:PUBLIC\Desktop"
 )
 $shell = $null
+$folders = $null
 try {{ $shell = New-Object -ComObject WScript.Shell }} catch {{}}
-if ($shell) {{
+try {{ $folders = New-Object -ComObject Shell.Application }} catch {{}}
+if ($folders -or $shell) {{
   foreach ($root in $shortcutRoots) {{
     if (-not (Test-RunningWslCandidate $root) -or -not (Test-Path -LiteralPath $root)) {{ continue }}
-    Get-ChildItem -Path $root -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | ForEach-Object {{
-      try {{
-        $shortcut = $shell.CreateShortcut($_.FullName)
-        Emit-Candidate $shortcut.TargetPath
-      }} catch {{}}
+    Get-ChildItem -LiteralPath $root -File -Filter *.lnk -Recurse -ErrorAction SilentlyContinue | ForEach-Object {{
+      $file = $_
+      $target = $null
+      # WScript uses the system code page for both the .lnk and its target.
+      # Read the Unicode link metadata without calling Resolve or opening it.
+      if ($folders) {{
+        try {{
+          $folder = $folders.NameSpace($file.DirectoryName)
+          $target = $folder.ParseName($file.Name).GetLink.Path
+        }} catch {{}}
+      }}
+      if ([string]::IsNullOrWhiteSpace($target) -and $shell) {{
+        try {{ $target = $shell.CreateShortcut($file.FullName).TargetPath }} catch {{}}
+      }}
+      if ($target) {{ Emit-Candidate $target }}
     }}
   }}
 }}
