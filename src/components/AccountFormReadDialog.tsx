@@ -6,9 +6,10 @@ import { useEscCloseTopmost } from '../hooks/useEscClose';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { ModalErrorMessage } from './ModalErrorMessage';
 
-export function AccountFormReadDialog({ title, status, error, onRetry, onClose }: {
+export function AccountFormReadDialog({ title, status, loadingText, error, onRetry, onClose }: {
   title: string;
   status: 'loading' | 'failed';
+  loadingText?: string;
   error: string | null;
   onRetry: () => void;
   onClose: () => void;
@@ -26,7 +27,7 @@ export function AccountFormReadDialog({ title, status, error, onRetry, onClose }
         </div>
         <div className="modal-body">
           <ModalErrorMessage message={error} />
-          {status === 'loading' && <p role="status">{t('common.loading')}</p>}
+          {status === 'loading' && <p role="status">{loadingText ?? t('common.loading')}</p>}
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>

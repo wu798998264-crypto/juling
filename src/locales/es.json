@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Actualización completada, {{count}} cuenta(s) correctas",
     "refreshAllPartialFailed": "Actualización completada, {{success}} / {{total}} cuentas correctas y algunas fallaron",
     "launchPreview": {
+      "serviceLoading": "Leyendo el estado del servicio API…",
+      "serviceUpdating": "Espera a que termine la operación actual del servicio API.",
+      "serviceTimeout": "Se agotó el tiempo de espera al consultar el servicio API. Reintentar no iniciará Codex.",
+      "serviceUnavailable": "No se pudo leer el estado del servicio API. Inténtalo de nuevo y, si el problema persiste, revisa el panel del servicio.",
+      "configIncomplete": "La configuración de modelos de esta instancia está incompleta. Vuelve a cargarla antes de iniciar.",
       "providerAccessAutomatic": "Automático",
       "providerAccessDirect": "Conexión directa",
       "providerAccessGatewayHint": "Las solicitudes pasan por la pasarela de la instancia.",
@@ -5521,7 +5526,7 @@
       "description": "Añade las cuentas importadas aptas al grupo de cuentas del servicio API.",
       "syncFailed": "Las cuentas se importaron, pero no se pudieron añadir al servicio API: {{error}}",
       "guideTitle": "Cuentas añadidas al servicio API",
-      "guideDescription": "Se añadieron {{count}} cuenta(s) al servicio API. Pulsa «Iniciar servicio API» para cambiar y usarlas.",
+      "guideDescription": "Se añadieron {{count}} cuentas al servicio API. Pulsa el botón de reproducción, comprueba la instancia y elige «Cambiar e iniciar».",
       "later": "Más tarde",
       "startAction": "Iniciar servicio API"
     },

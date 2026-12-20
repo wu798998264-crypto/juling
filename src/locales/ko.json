@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "새로고침 완료, {{count}}개 계정 성공",
     "refreshAllPartialFailed": "새로고침 완료, {{success}} / {{total}}개 계정 성공, 일부 실패",
     "launchPreview": {
+      "serviceLoading": "API 서비스 상태를 읽는 중…",
+      "serviceUpdating": "현재 API 서비스 작업이 끝날 때까지 기다려 주세요.",
+      "serviceTimeout": "API 서비스 상태를 읽는 시간이 초과되었습니다. 다시 시도해도 Codex는 시작되지 않습니다.",
+      "serviceUnavailable": "API 서비스 상태를 읽을 수 없습니다. 다시 시도한 후에도 문제가 계속되면 서비스 패널을 확인하세요.",
+      "configIncomplete": "이 인스턴스의 모델 설정이 불완전합니다. 시작하기 전에 다시 불러오세요.",
       "providerAccessAutomatic": "자동",
       "providerAccessDirect": "직접 연결",
       "providerAccessGatewayHint": "요청은 인스턴스 게이트웨이를 거칩니다.",
@@ -5521,7 +5526,7 @@
       "description": "조건에 맞는 가져온 계정을 API 서비스 계정 풀에 추가합니다.",
       "syncFailed": "계정은 가져왔지만 API 서비스에 추가하지 못했습니다: {{error}}",
       "guideTitle": "API 서비스에 계정 추가됨",
-      "guideDescription": "{{count}}개 계정을 API 서비스에 추가했습니다. ‘API 서비스 시작’을 눌러 전환하고 사용하세요.",
+      "guideDescription": "API 서비스에 계정 {{count}}개를 추가했습니다. 재생 버튼을 누르고 대상 인스턴스를 확인한 후 ‘전환 후 시작’을 선택하세요.",
       "later": "나중에",
       "startAction": "API 서비스 시작"
     },

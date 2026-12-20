@@ -3322,6 +3322,11 @@
     "refreshAllSuccess": "刷新完成，共成功 {{count}} 个账号",
     "refreshAllPartialFailed": "刷新完成，成功 {{success}} / {{total}}，部分账号失败",
     "launchPreview": {
+      "serviceLoading": "正在读取 API 服务状态…",
+      "serviceUpdating": "正在处理上一项 API 服务操作，请稍候。",
+      "serviceTimeout": "读取 API 服务状态超时，请重试。重试不会启动 Codex。",
+      "serviceUnavailable": "未能读取 API 服务状态，请重试。若问题持续，请检查服务面板。",
+      "configIncomplete": "实例的模型配置不完整，请重新读取后再启动。",
       "providerAccessAutomatic": "自动",
       "providerAccessDirect": "直连上游",
       "providerAccessGatewayHint": "通过实例本地网关向供应商发送请求。",
@@ -5767,7 +5772,7 @@
       "description": "导入成功后，将符合条件的账号加入 API 服务账号池。",
       "syncFailed": "账号已导入，但加入 API 服务失败：{{error}}",
       "guideTitle": "账号已加入 API 服务",
-      "guideDescription": "已将 {{count}} 个账号加入 API 服务。点击“启动 API 服务”即可切换并使用。",
+      "guideDescription": "已将 {{count}} 个账号加入 API 服务。点击播放键，在预览中确认目标实例后选择“切换并启动”。",
       "later": "稍后",
       "startAction": "启动 API 服务"
     },

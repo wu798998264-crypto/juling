@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.6.5] - 2026-12-20
 
+- Open the Codex API service preview during multi-account quota refresh. Slow status reads now show progress and a retry option. Switching and launching are separate choices, and confirming twice sends only one request. Account and API previews keep independent model lists.
 - Restore the Codex client image tool in Direct mode when the local API uses the default chat header. Reference images and other tools remain available. Global and per-account restrictions, Images Only mode and Responses Lite still apply.
 - Check Windows protocol registrations directly to avoid timeouts. Detect shortcuts and executable paths with characters outside the system code page.
 - Distinguish an unconfirmed Codex launch and an incomplete CLI resume from a pending credential refresh. These messages do not trigger a retry.

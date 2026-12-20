@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CodexQuickConfig } from "../types/codex";
 import {
+  CODEX_LAUNCH_PREVIEW_CONFIG_INCOMPLETE,
   CODEX_LAUNCH_PREVIEW_CONFIG_TIMEOUT,
   createCodexLaunchPreviewConfigService,
 } from "./codexLaunchPreviewConfigService";
@@ -77,6 +78,44 @@ test("concurrent reads are single-flight for one instance and isolated across in
   assert.equal(service.getCachedCodexLaunchPreviewConfig("a"), a);
   assert.equal(service.getCachedCodexLaunchPreviewConfig("b"), b);
   assert.equal(service.getCachedCodexLaunchPreviewConfig("c"), null);
+});
+
+test("account and API previews of the same instance never share pending reads or model lists", async () => {
+  const normal = config("account");
+  const api = config("pool");
+  const service = createCodexLaunchPreviewConfigService({
+    loader: async (_id, apiServicePreview) => apiServicePreview ? api : normal,
+  });
+  const a = service.loadCodexLaunchPreviewConfig("same");
+  const b = service.loadCodexLaunchPreviewConfig("same", true);
+  assert.notEqual(a, b);
+  assert.equal(b, service.loadCodexLaunchPreviewConfig("same", true));
+  assert.deepEqual(await Promise.all([a, b]), [normal, api]);
+  assert.equal(service.getCachedCodexLaunchPreviewConfig("same"), normal);
+  assert.equal(service.getCachedCodexLaunchPreviewConfig("same", true), api);
+  const stale = service.loadCodexLaunchPreviewConfig("same", true);
+  const saved = config("updated");
+  service.rememberCodexLaunchPreviewConfig("same", saved);
+  await assert.rejects(stale, /CODEX_LAUNCH_PREVIEW_CONFIG_CHANGED/);
+  await flushPromises();
+  assert.equal(service.getCachedCodexLaunchPreviewConfig("same", true), null);
+  assert.equal(service.getCachedCodexLaunchPreviewConfig("same"), saved);
+});
+
+test("incomplete model responses cannot erase a cached catalog or prevent a fresh read", async () => {
+  const good = config("initial");
+  let reply = good;
+  const service = createCodexLaunchPreviewConfigService({ loader: async () => reply });
+  await service.loadCodexLaunchPreviewConfig("same", true);
+  for (const bad of [null, {}, { ...good, experimental_model_catalog_models: [null] }]) {
+    reply = bad as CodexQuickConfig;
+    await assert.rejects(service.loadCodexLaunchPreviewConfig("same", true), {
+      message: CODEX_LAUNCH_PREVIEW_CONFIG_INCOMPLETE,
+    });
+    assert.equal(service.getCachedCodexLaunchPreviewConfig("same", true), good);
+  }
+  reply = config("recovered");
+  assert.equal(await service.loadCodexLaunchPreviewConfig("same", true), reply);
 });
 
 test("failed reads preserve cached data and release single-flight for retry", async () => {

@@ -3135,6 +3135,11 @@
     "refreshAllSuccess": "Penyegaran selesai, {{count}} akun berhasil",
     "refreshAllPartialFailed": "Penyegaran selesai, {{success}} / {{total}} akun berhasil dan beberapa gagal",
     "launchPreview": {
+      "serviceLoading": "Membaca status layanan API…",
+      "serviceUpdating": "Tunggu hingga operasi layanan API selesai.",
+      "serviceTimeout": "Waktu membaca status layanan API habis. Mencoba lagi tidak akan menjalankan Codex.",
+      "serviceUnavailable": "Status layanan API tidak dapat dibaca. Coba lagi. Jika masalah berlanjut, periksa panel layanan.",
+      "configIncomplete": "Konfigurasi model untuk instans ini tidak lengkap. Muat ulang sebelum memulai.",
       "providerAccessAutomatic": "Otomatis",
       "providerAccessDirect": "Akses langsung",
       "providerAccessGatewayHint": "Permintaan melewati gerbang instans.",
@@ -5568,7 +5573,7 @@
       "description": "Menambahkan akun impor yang memenuhi syarat ke kumpulan akun layanan API.",
       "syncFailed": "Akun telah diimpor, tetapi gagal ditambahkan ke layanan API: {{error}}",
       "guideTitle": "Akun ditambahkan ke layanan API",
-      "guideDescription": "{{count}} akun telah ditambahkan ke layanan API. Pilih “Mulai Layanan API” untuk beralih dan menggunakannya.",
+      "guideDescription": "{{count}} akun ditambahkan ke layanan API. Klik tombol putar, periksa instans tujuan, lalu pilih “Ganti dan Mulai”.",
       "later": "Nanti",
       "startAction": "Mulai Layanan API"
     },

@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Aktualisierung abgeschlossen, {{count}} Konto/Konten erfolgreich",
     "refreshAllPartialFailed": "Aktualisierung abgeschlossen, {{success}} / {{total}} Konten erfolgreich, einige fehlgeschlagen",
     "launchPreview": {
+      "serviceLoading": "Status des API-Dienstes wird gelesen…",
+      "serviceUpdating": "Der aktuelle Vorgang des API-Dienstes wird abgeschlossen. Bitte warten.",
+      "serviceTimeout": "Zeitüberschreitung beim Lesen des API-Dienststatus. Ein erneuter Versuch startet Codex nicht.",
+      "serviceUnavailable": "Der Status des API-Dienstes konnte nicht gelesen werden. Bitte erneut versuchen und bei Bedarf die Dienstübersicht prüfen.",
+      "configIncomplete": "Die Modellkonfiguration dieser Instanz ist unvollständig. Vor dem Start erneut laden.",
       "providerAccessAutomatic": "Automatisch",
       "providerAccessDirect": "Direktzugriff",
       "providerAccessGatewayHint": "Anfragen laufen über das Gateway der Instanz.",
@@ -5521,7 +5526,7 @@
       "description": "Geeignete importierte Konten zum Kontopool des API-Dienstes hinzufügen.",
       "syncFailed": "Konten wurden importiert, konnten aber nicht zum API-Dienst hinzugefügt werden: {{error}}",
       "guideTitle": "Konten zum API-Dienst hinzugefügt",
-      "guideDescription": "{{count}} Konto/Konten wurden zum API-Dienst hinzugefügt. Mit „API-Dienst starten“ können Sie wechseln und sie verwenden.",
+      "guideDescription": "{{count}} Konto/Konten zum API-Dienst hinzugefügt. Klicken Sie auf das Wiedergabesymbol, prüfen Sie die Zielinstanz und wählen Sie „Wechseln und starten“.",
       "later": "Später",
       "startAction": "API-Dienst starten"
     },

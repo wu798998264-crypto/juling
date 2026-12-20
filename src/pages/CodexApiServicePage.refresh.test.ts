@@ -256,21 +256,65 @@ test('API Service activation refreshes state and leaves pending client confirmat
   p.h.unmount();
 });
 
-test('account overview API activation reveals the shared confirmation dialog without retrying the launch', async () => {
-  const path = new URL('./useCodexAccountsLocalAccessController.tsx', import.meta.url);
+test('API card play opens the preview before service readiness, including during multi-account refresh', () => {
+  const path = new URL('./useCodexAccountsRenderers.tsx', import.meta.url);
   const source = ts.createSourceFile(path.pathname, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  let callback = '';
+  let button = '';
   ts.forEachChild(source, function visit(node) {
-    if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'handleExecuteLocalAccessLaunchPreview'
-        && node.initializer && ts.isCallExpression(node.initializer)) {
-      callback = node.initializer.arguments[0].getText(source);
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'button' &&
+        ts.isJsxElement(node.parent) &&
+        node.parent.openingElement.getText(source).includes('codex-import-api-service-guide-anchor')) {
+      button = node.getText(source);
     }
     ts.forEachChild(node, visit);
   });
-  assert.ok(callback);
-  const compiled = ts.transpileModule(`globalThis.execute = ${callback};`, {
+  assert.ok(button);
+  const compiled = ts.transpileModule(`globalThis.button = (${button});`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
+  }).outputText;
+  for (const localAccessCollection of [null, { accountIds: Array.from({ length: 20 }, (_, i) => i) }]) {
+    for (const localAccessBusy of [true, false]) {
+      const calls: string[] = [];
+      const context: Record<string, any> = {
+        React: { createElement: (_tag: string, props: any) => props },
+        Play: 'play', RefreshCw: 'loading', t: (key: string) => key,
+        localAccessCollection, localAccessBusy, localAccessRefreshing: localAccessBusy, localAccessStarting: false,
+        CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY: 'service',
+        setImportApiServiceGuideCount: (count: null) => { assert.equal(count, null); calls.push('dismiss-guide'); },
+        restoreLaunchPreviewInstanceId: (key: string) => { assert.equal(key, 'service'); calls.push('restore'); },
+        setLocalAccessLaunchPreviewOpen: (open: boolean) => { assert.equal(open, true); calls.push('preview'); },
+      };
+      vm.runInNewContext(compiled, context);
+      assert.equal(Boolean(context.button.disabled), false);
+      assert.equal(context.button['aria-haspopup'], 'dialog');
+      context.button.onClick();
+      assert.deepEqual(calls, ['dismiss-guide', 'restore', 'preview']);
+    }
+  }
+});
+
+function overviewActivation() {
+  const path = new URL('./useCodexAccountsLocalAccessController.tsx', import.meta.url);
+  const source = ts.createSourceFile(path.pathname, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const callbacks = new Map<string, string>();
+  ts.forEachChild(source, function visit(node) {
+    if (ts.isVariableDeclaration(node) && ['handleExecuteLocalAccessLaunchPreview', 'handleActivateLocalAccess'].includes(node.name.getText(source))
+        && node.initializer && ts.isCallExpression(node.initializer)) {
+      callbacks.set(node.name.getText(source), node.initializer.arguments[0].getText(source));
+    }
+    ts.forEachChild(node, visit);
+  });
+  assert.equal(callbacks.size, 2);
+  return ts.transpileModule(`
+    const handleActivateLocalAccess = ${callbacks.get('handleActivateLocalAccess')};
+    globalThis.execute = ${callbacks.get('handleExecuteLocalAccessLaunchPreview')};
+  `, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
+}
+
+test('account overview API activation reveals the shared confirmation dialog without retrying the launch', async () => {
+  const compiled = overviewActivation();
   for (const instanceId of ['__default__', 'managed']) {
     const calls: string[] = [];
     const context: Record<string, any> = {
@@ -279,16 +323,50 @@ test('account overview API activation reveals the shared confirmation dialog wit
       CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY: 'service',
       persistCodexLaunchPreviewLastInstanceId() {},
       codexInstanceStore: { updateInstance: async () => { calls.push('bind'); } },
-      handleActivateLocalAccess: async () => { calls.push('activate'); throw new Error(pendingLaunch); },
+      performance, localAccessCollection: { enabled: true }, setLocalAccessStarting() {},
+      codexLocalAccessService: { activateCodexLocalAccess: async (id: string, launch: boolean) => {
+        assert.equal(id, instanceId); assert.equal(launch, true);
+        calls.push('activate'); throw new Error(pendingLaunch);
+      } },
       setLocalAccessLaunchPreviewOpen: (open: boolean) => { assert.equal(open, false); calls.push('close-preview'); },
       reloadLocalAccessState: async () => { calls.push('read-state'); },
       presentWindowsOperationError: () => assert.fail('pending launch must not open a retry dialog'),
     };
     vm.runInNewContext(compiled, context);
-    assert.equal(await context.execute(), false);
+    assert.equal(await context.execute(true), false);
     assert.deepEqual(calls, instanceId === '__default__'
       ? ['activate', 'close-preview', 'read-state']
       : ['bind', 'activate', 'close-preview', 'read-state']);
+  }
+});
+
+test('API activation honors the selected instance and explicit switch intent, and cancel leaves bindings untouched', async () => {
+  const compiled = overviewActivation();
+  for (const confirm of [false, true]) for (const launch of [true, false]) {
+    const calls: string[] = [];
+    const context: Record<string, any> = {
+      performance, isCodexLaunchUnconfirmed, launchPreviewInstanceId: 'managed', localAccessCollection: { enabled: false },
+      DEFAULT_CODEX_INSTANCE_ID: '__default__', CODEX_API_SERVICE_BIND_ID: '__api_service__',
+      CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY: 'service', t: (key: string) => key,
+      persistCodexLaunchPreviewLastInstanceId() {}, setMessage() {}, setLocalAccessState() {},
+      setLocalAccessLaunchCurrent() {}, setLocalAccessStarting() {}, fetchCurrentAccount: async () => {},
+      confirmDialog: async () => { calls.push('confirm'); return confirm; },
+      codexInstanceStore: { updateInstance: async (input: any) => {
+        assert.equal(input.instanceId, 'managed');
+        assert.equal(input.bindAccountId, '__api_service__');
+        assert.equal(input.deferBindAccountApplication, true);
+        calls.push('bind');
+      } },
+      codexLocalAccessService: { activateCodexLocalAccess: async (instanceId: string, intent: boolean) => {
+        assert.equal(instanceId, 'managed'); assert.equal(intent, launch);
+        calls.push('activate'); return { running: true };
+      } },
+      setLocalAccessLaunchPreviewOpen: (open: boolean) => { assert.equal(open, false); calls.push('close'); },
+      presentWindowsOperationError: () => assert.fail('successful launch must not show retry'),
+    };
+    vm.runInNewContext(compiled, context);
+    assert.equal(await context.execute(launch), confirm);
+    assert.deepEqual(calls, confirm ? ['confirm', 'bind', 'activate', 'close'] : ['confirm']);
   }
 });
 

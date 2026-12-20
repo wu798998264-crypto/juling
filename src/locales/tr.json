@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Yenileme tamamlandı, {{count}} hesap başarılı",
     "refreshAllPartialFailed": "Yenileme tamamlandı, {{success}} / {{total}} hesap başarılı, bazıları başarısız",
     "launchPreview": {
+      "serviceLoading": "API hizmetinin durumu okunuyor…",
+      "serviceUpdating": "API hizmetinin geçerli işlemi tamamlamasını bekleyin.",
+      "serviceTimeout": "API hizmetinin durumu okunurken zaman aşımı oluştu. Yeniden denemek Codex’i başlatmaz.",
+      "serviceUnavailable": "API hizmetinin durumu okunamadı. Yeniden deneyin. Sorun devam ederse hizmet panelini kontrol edin.",
+      "configIncomplete": "Bu örneğin model yapılandırması eksik. Başlatmadan önce yeniden yükleyin.",
       "providerAccessAutomatic": "Otomatik",
       "providerAccessDirect": "Doğrudan",
       "providerAccessGatewayHint": "İstekler örnek ağ geçidinden geçer.",
@@ -5521,7 +5526,7 @@
       "description": "Uygun içe aktarılan hesapları API hizmeti hesap havuzuna ekler.",
       "syncFailed": "Hesaplar içe aktarıldı ancak API hizmetine eklenemedi: {{error}}",
       "guideTitle": "Hesaplar API hizmetine eklendi",
-      "guideDescription": "{{count}} hesap API hizmetine eklendi. Geçiş yapıp kullanmak için “API Hizmetini Başlat”ı seçin.",
+      "guideDescription": "{{count}} hesap API hizmetine eklendi. Oynat düğmesine basın, hedef örneği kontrol edin ve “Değiştir ve başlat” seçeneğini belirleyin.",
       "later": "Daha sonra",
       "startAction": "API Hizmetini Başlat"
     },

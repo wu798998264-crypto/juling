@@ -1753,7 +1753,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                             <p>
                               {t(
                                 "codex.importApiService.guideDescription",
-                                "已将 {{count}} 个账号加入 API 服务。点击“启动 API 服务”即可切换并使用。",
+                                "已将 {{count}} 个账号加入 API 服务。点击播放键，在预览中确认目标实例后选择“切换并启动”。",
                               ).replace(
                                 "{{count}}",
                                 String(importApiServiceGuideCount),
@@ -1769,6 +1769,8 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                           </div>
                         )}
                       <button
+                        type="button"
+                        aria-haspopup="dialog"
                         className="card-action-btn success"
                         onClick={() => {
                           setImportApiServiceGuideCount(null);
@@ -1781,7 +1783,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                           "codex.localAccess.activateAction",
                           "启动 API 服务",
                         )}
-                        disabled={localAccessBusy || !localAccessCollection}
                       >
                         {localAccessStarting ? (
                           <RefreshCw size={14} className="loading-spinner" />

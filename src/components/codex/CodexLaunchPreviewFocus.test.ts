@@ -80,6 +80,29 @@ function harness(mode: string, options: { actions?: any[]; instances?: any[]; lo
   return { h, remembered, modalError, setInstances(instances: any[]) { emptyInstances = instances; }, get tree() { return h.flush(); }, get trap() { const active = traps.filter((entry) => entry.open && entry.active); assert.equal(active.length, 1); return active[0]; }, get traps() { return traps; }, async ready() { await settlePromises(); h.flush(); }, get escapes() { for (const entry of escapes.filter((item) => item.open)) assert.equal(entry.ref, traps.find((trap) => trap.open && trap.active)?.ref); return escapes; }, get closed() { return closed; } };
 }
 
+for (const launch of [true, false]) {
+  test(`API service preview sends one explicit launchAfterSwitch=${launch} even on a double click`, async () => {
+    const requests: boolean[] = [];
+    const pending = deferred<boolean>();
+    const h = harness('apiService', { loaded: true, execute: async intent => {
+      requests.push(intent);
+      return pending.promise;
+    } });
+    await h.ready();
+    const label = launch ? 'codex.launchPreview.switchAndStart' : 'codex.switch';
+    const button = () => nodes(h.tree).find(node =>
+      node.type === 'button' && [node.props.children].flat(Infinity).includes(label));
+    const click = button().props.onClick;
+    click(); click();
+    await h.ready();
+    assert.deepEqual(requests, [launch]);
+    pending.resolve(false);
+    await h.ready();
+    assert.equal(button().props.disabled, false);
+    h.h.unmount();
+  });
+}
+
 test('a deferred project sync is shown inside the switch preview without closing it', async () => {
   let requestedLaunch: boolean | undefined;
   const h = harness('account', {

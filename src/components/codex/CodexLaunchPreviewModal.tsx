@@ -38,6 +38,7 @@ import {
   saveCodexInstanceConfiguration,
 } from "../../services/codexInstanceService";
 import {
+  CODEX_LAUNCH_PREVIEW_CONFIG_INCOMPLETE,
   CODEX_LAUNCH_PREVIEW_CONFIG_TIMEOUT,
   getCachedCodexLaunchPreviewConfig,
   loadCodexLaunchPreviewConfig,
@@ -190,6 +191,7 @@ interface CodexLaunchPreviewModalProps {
   instanceOptions?: SingleSelectOption[];
   onInstanceChange?: (instanceId: string) => void | Promise<void>;
   mode?: "account" | "instance" | "apiService";
+  serviceUpdating?: boolean;
   onClose: () => void;
   onExecute: (
     launchAfterSwitch: boolean,
@@ -224,6 +226,7 @@ export function CodexLaunchPreviewModal({
   instanceOptions,
   onInstanceChange,
   mode = "account",
+  serviceUpdating = false,
   onClose,
   onExecute,
 }: CodexLaunchPreviewModalProps) {
@@ -278,6 +281,7 @@ export function CodexLaunchPreviewModal({
   const [changingInstance, setChangingInstance] = useState(false);
   const [runningActionId, setRunningActionId] = useState<string | null>(null);
   const [executing, setExecuting] = useState<"switch" | "launch" | null>(null);
+  const executePending = useRef(false);
   const [repairOpen, setRepairOpen] = useState(false);
   const [repairKind, setRepairKind] = useState<"visibility" | "history">("visibility");
   const [modelConfigOpen, setModelConfigOpen] = useState(false);
@@ -372,7 +376,7 @@ export function CodexLaunchPreviewModal({
         : undefined),
     [instanceId, instances],
   );
-  const previewTargetKey = JSON.stringify([instanceId, accountId]);
+  const previewTargetKey = JSON.stringify([instanceId, accountId, mode]);
   const instanceConfigKey = codexLaunchPreviewInstanceConfigKey(selectedInstance);
   const instanceConfigChanged = loadedInstanceKey !== null && loadedInstanceKey !== instanceConfigKey;
   const configReady = loadedTarget === previewTargetKey && !loading &&
@@ -446,7 +450,7 @@ export function CodexLaunchPreviewModal({
     runningActionId !== null ||
     forceRefreshing ||
     executing !== null;
-  const configBusy = busy || checkingConfig || contextConfigReloading || !configReady;
+  const configBusy = busy || checkingConfig || contextConfigReloading || !configReady || serviceUpdating;
   const imageModelConfig = useCodexImageModelConfig(configBusy, imageGenPickerOpen || imageGenEnabled);
   const requestClose = useCallback(() => {
     // 只把本弹框自己的子弹框（codex-launch-preview-* 系列）视为“还叠着一层”：
@@ -526,7 +530,7 @@ export function CodexLaunchPreviewModal({
       setLoadedInstanceKey(null);
     }
     setError(null);
-    const cached = getCachedCodexLaunchPreviewConfig(instanceId);
+    const cached = getCachedCodexLaunchPreviewConfig(instanceId, mode === "apiService");
     // A retry after a slow pre-save read keeps the user's draft. Only an
     // explicit reload after a conflict replaces it with the latest snapshot.
     if (!retained) {
@@ -602,7 +606,7 @@ export function CodexLaunchPreviewModal({
       active = false;
       configSession.current += 1;
     };
-  }, [previewTargetKey, configReload, applyLoadedConfig, instanceId, setError]);
+  }, [previewTargetKey, configReload, applyLoadedConfig, instanceId, mode, setError]);
 
   // An initially empty instance cache can arrive after the configuration read.
   // Initialize routing once; later runtime-only refreshes never replace drafts.
@@ -619,9 +623,11 @@ export function CodexLaunchPreviewModal({
     ? t("codex.launchPreview.configChanged")
     : configLoadError === CODEX_LAUNCH_PREVIEW_CONFIG_TIMEOUT
       ? t("codex.launchPreview.configLoadTimeout")
-      : configLoadError
-        ? t("instances.form.codexQuickConfig.loadFailed", { error: configLoadError })
-        : null;
+      : configLoadError === CODEX_LAUNCH_PREVIEW_CONFIG_INCOMPLETE
+        ? t("codex.launchPreview.configIncomplete")
+        : configLoadError
+          ? t("instances.form.codexQuickConfig.loadFailed", { error: configLoadError })
+          : null;
 
   const normalizedRoutingRoutes = useMemo(
     () => normalizeCodexModelRoutingRoutes(routingRoutes, accounts),
@@ -762,7 +768,7 @@ export function CodexLaunchPreviewModal({
           return false;
         }
         // 启动/切号以当前配置为准：放弃过期草稿，不回写旧配置，也不要求手动重载。
-        rememberCodexLaunchPreviewConfig(instanceId, latest);
+        rememberCodexLaunchPreviewConfig(instanceId, latest, mode === "apiService");
         applyLoadedConfig(latest);
         setLoadedInstanceKey(currentInstance ? codexLaunchPreviewInstanceConfigKey(currentInstance) : null);
         const routes = normalizeCodexModelRoutingRoutes(currentInstance?.modelRouting?.routes ?? [], accounts);
@@ -903,7 +909,7 @@ export function CodexLaunchPreviewModal({
           experimental_model_catalog_reset_default_model_id: latest.experimental_model_catalog_reset_default_model_id,
         };
       }
-      rememberCodexLaunchPreviewConfig(instanceId, saved);
+      rememberCodexLaunchPreviewConfig(instanceId, saved, mode === "apiService");
       // A dispatched write may finish after Close. Keep shared snapshots current,
       // but do not revive the dismissed preview or continue its launch/switch.
       if (session !== configSession.current) return false;
@@ -976,7 +982,7 @@ export function CodexLaunchPreviewModal({
 
   const handleExecute = useCallback(
     async (launchAfterSwitch: boolean, cliAction?: CodexLaunchPreviewAction) => {
-      if (configBusy) return;
+      if (configBusy || executePending.current) return;
       if (account && isDeepSeekAccount(account) && imageGenEnabled && !imageModelConfig.loaded && imageGenAccountIds.length > 0) {
         setError(t("codex.localAccess.imageAccounts.loadFailed"));
         setImageGenPickerOpen(true);
@@ -992,12 +998,13 @@ export function CodexLaunchPreviewModal({
         return;
       }
       const session = configSession.current;
-      const saved = await persistDraft(true);
-      if (!saved || session !== configSession.current) return;
-      setExecuting(launchAfterSwitch ? "launch" : "switch");
-      setNotice(null);
-      setError(null);
+      executePending.current = true;
       try {
+        const saved = await persistDraft(true);
+        if (!saved || session !== configSession.current) return;
+        setExecuting(launchAfterSwitch ? "launch" : "switch");
+        setNotice(null);
+        setError(null);
         const launchOptions: CodexLaunchPreviewLaunchOptions | undefined =
           account && isDeepSeekAccount(account)
             ? {
@@ -1027,7 +1034,7 @@ export function CodexLaunchPreviewModal({
         const message = String(executeError).replace(/^Error:\s*/, "");
         setError(message.startsWith("codex.localAccess.") ? t(message) : message);
       } finally {
-        // 启动事务超时或长期不返回时，按钮不能永久停在“加载中”状态。
+        executePending.current = false;
         setExecuting(null);
       }
     },
@@ -1505,7 +1512,7 @@ export function CodexLaunchPreviewModal({
         models,
         defaultModelId,
       );
-      rememberCodexLaunchPreviewConfig(instanceId, saved);
+      rememberCodexLaunchPreviewConfig(instanceId, saved, mode === "apiService");
       if (session !== configSession.current) return;
       applyLoadedConfig(saved);
       setContextConfigSnapshot(null);
@@ -1753,6 +1760,11 @@ export function CodexLaunchPreviewModal({
               {accountReadStatus !== 'failed' && <p role="status">{t('common.loading')}</p>}
             </> : <>
             <ModalErrorMessage message={contextConfigOpen || modelConfigOpen ? null : configErrorMessage || error} scrollKey={errorScrollKey} />
+            {serviceUpdating && !executing && (
+              <div className="codex-launch-preview-config-status" role="status">
+                {t("codex.launchPreview.serviceUpdating")}
+              </div>
+            )}
             {(loading || checkingConfig) && (
               <div className="codex-launch-preview-config-status" role="status">
                 <RefreshCw size={14} className="spin" />
@@ -2497,7 +2509,7 @@ export function CodexLaunchPreviewModal({
                       : t("common.save", "保存")}
                   </button>
                 )}
-                {mode === "account" && (
+                {mode !== "instance" && (
                   <button
                     type="button"
                     className="btn btn-outline"
@@ -2518,11 +2530,9 @@ export function CodexLaunchPreviewModal({
                   {mode !== "instance" && <Play size={15} />}
                   {executing !== null
                     ? t("common.loading", "加载中...")
-                    : mode === "account"
-                      ? t("codex.launchPreview.switchAndStart")
-                      : mode === "apiService"
-                        ? t("codex.localAccess.activateAction", "启动 API 服务")
-                        : t("codex.launchPreview.startInstance")}
+                    : mode === "instance"
+                      ? t("codex.launchPreview.startInstance")
+                      : t("codex.launchPreview.switchAndStart")}
                 </button>
                 </>}
               </div>

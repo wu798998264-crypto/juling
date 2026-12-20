@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "重新整理完成，成功 {{count}} 個帳號",
     "refreshAllPartialFailed": "重新整理完成，成功 {{success}} / {{total}} 個帳號，部分失敗",
     "launchPreview": {
+      "serviceLoading": "正在讀取 API 服務狀態…",
+      "serviceUpdating": "正在處理上一項 API 服務操作，請稍候。",
+      "serviceTimeout": "讀取 API 服務狀態逾時，請重試。重試不會啟動 Codex。",
+      "serviceUnavailable": "無法讀取 API 服務狀態，請重試。若問題持續，請檢查服務面板。",
+      "configIncomplete": "執行個體的模型設定不完整，請重新讀取後再啟動。",
       "providerAccessAutomatic": "自動",
       "providerAccessDirect": "直接連線",
       "providerAccessGatewayHint": "透過執行個體閘道向供應商傳送請求。",
@@ -5521,7 +5526,7 @@
       "description": "匯入成功後，將符合條件的帳號加入 API 服務帳號池。",
       "syncFailed": "帳號已匯入，但加入 API 服務失敗：{{error}}",
       "guideTitle": "帳號已加入 API 服務",
-      "guideDescription": "已將 {{count}} 個帳號加入 API 服務。按一下「啟動 API 服務」即可切換並使用。",
+      "guideDescription": "已將 {{count}} 個帳號加入 API 服務。按播放鍵，在預覽中確認目標執行個體後選擇「切換並啟動」。",
       "later": "稍後",
       "startAction": "啟動 API 服務"
     },

@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Làm mới hoàn tất, {{count}} tài khoản thành công",
     "refreshAllPartialFailed": "Làm mới hoàn tất, {{success}} / {{total}} tài khoản thành công và một số thất bại",
     "launchPreview": {
+      "serviceLoading": "Đang đọc trạng thái dịch vụ API…",
+      "serviceUpdating": "Hãy chờ thao tác hiện tại của dịch vụ API hoàn tất.",
+      "serviceTimeout": "Đã hết thời gian đọc trạng thái dịch vụ API. Thử lại sẽ không khởi động Codex.",
+      "serviceUnavailable": "Không đọc được trạng thái dịch vụ API. Hãy thử lại. Nếu sự cố vẫn tiếp diễn, hãy kiểm tra bảng dịch vụ.",
+      "configIncomplete": "Cấu hình mô hình của phiên bản này chưa đầy đủ. Hãy tải lại trước khi khởi chạy.",
       "providerAccessAutomatic": "Tự động",
       "providerAccessDirect": "Kết nối trực tiếp",
       "providerAccessGatewayHint": "Yêu cầu đi qua cổng của phiên bản.",
@@ -5521,7 +5526,7 @@
       "description": "Thêm các tài khoản đã nhập đủ điều kiện vào nhóm tài khoản dịch vụ API.",
       "syncFailed": "Tài khoản đã được nhập nhưng không thể thêm vào dịch vụ API: {{error}}",
       "guideTitle": "Đã thêm tài khoản vào dịch vụ API",
-      "guideDescription": "Đã thêm {{count}} tài khoản vào dịch vụ API. Chọn “Khởi động dịch vụ API” để chuyển đổi và sử dụng.",
+      "guideDescription": "Đã thêm {{count}} tài khoản vào dịch vụ API. Nhấn nút phát, kiểm tra phiên bản đích rồi chọn “Chuyển và khởi động”.",
       "later": "Để sau",
       "startAction": "Khởi động dịch vụ API"
     },

@@ -1720,10 +1720,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
     }, [localAccessCollection, setMessage, t]);
   
     const handleActivateLocalAccess = useCallback(
-      async (options?: {
-        showSuccessMessage?: boolean;
-        instanceId?: string | null;
-      }) => {
+      async (instanceId: string, launchAfterSwitch: boolean) => {
         if (!localAccessCollection) {
           throw new Error(
             t("codex.localAccess.testUnavailable", "当前 API 服务地址不可用"),
@@ -1754,14 +1751,23 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
         console.info("[Codex API Service Switch][UI] button loading started");
         setLocalAccessStarting(true);
         try {
+          // Do not change a managed binding when the user declines enabling the service.
+          if (instanceId !== DEFAULT_CODEX_INSTANCE_ID) {
+            await codexInstanceStore.updateInstance({
+              instanceId,
+              bindAccountId: CODEX_API_SERVICE_BIND_ID,
+              deferBindAccountApplication: true,
+            });
+          }
           const nextState =
             await codexLocalAccessService.activateCodexLocalAccess(
-              options?.instanceId,
+              instanceId,
+              launchAfterSwitch,
             );
           setLocalAccessState(nextState);
           await fetchCurrentAccount();
           setLocalAccessLaunchCurrent(true);
-          if (!nextState.projectStateDeferred && (options?.showSuccessMessage ?? true)) {
+          if (!nextState.projectStateDeferred) {
             setMessage({
               text: t("codex.localAccess.activateSuccess", "已切换到 API 服务"),
             });
@@ -1777,6 +1783,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
         }
       },
       [
+        codexInstanceStore,
         fetchCurrentAccount,
         localAccessCollection,
         setMessage,
@@ -1812,23 +1819,13 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
     }, [handleToggleLocalAccessEnabled, setMessage, t]);
   
     const handleExecuteLocalAccessLaunchPreview =
-      useCallback(async (): Promise<boolean | { projectStateDeferred: true }> => {
+      useCallback(async (launchAfterSwitch: boolean): Promise<boolean | { projectStateDeferred: true }> => {
         persistCodexLaunchPreviewLastInstanceId(
           CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY,
           launchPreviewInstanceId,
         );
-        const activateSelectedTarget = async () => {
-          if (launchPreviewInstanceId !== DEFAULT_CODEX_INSTANCE_ID) {
-            await codexInstanceStore.updateInstance({
-              instanceId: launchPreviewInstanceId,
-              bindAccountId: CODEX_API_SERVICE_BIND_ID,
-              deferBindAccountApplication: true,
-            });
-          }
-          return await handleActivateLocalAccess({
-            instanceId: launchPreviewInstanceId,
-          });
-        };
+        const activateSelectedTarget = () =>
+          handleActivateLocalAccess(launchPreviewInstanceId, launchAfterSwitch);
         try {
           const state = await activateSelectedTarget();
           if (!state) {
@@ -1859,7 +1856,6 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
           throw error;
         }
       }, [
-        codexInstanceStore,
         handleActivateLocalAccess,
         launchPreviewInstanceId,
         reloadLocalAccessState,

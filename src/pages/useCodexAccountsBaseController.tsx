@@ -4,6 +4,7 @@ import { useDurableUiBooleanSetting, useDurableUiSetting } from "../hooks/useDur
 import { previewDurableUiSetting } from "../utils/durableUiSettings";
 import { useAccountsOverviewFilterState } from "../hooks/useAccountsOverviewFilterState";
 import { useAccountFormLoad } from "../hooks/useAccountFormLoad";
+import { useCodexLocalAccessSnapshot } from "../hooks/useCodexLocalAccessSnapshot";
 import { loadSavedMfaRecords, subscribeMfaVault, upsertSavedMfaRecord } from "../services/mfaRecoveryService";
 import { CODEX_RESET_CREDIT_DETAILS_REQUEST, getPendingCodexResetCreditDetails, clearPendingCodexResetCreditDetails } from '../utils/codexResetCreditNavigation';
 import { prepareCodexServiceJoins } from "../utils/codexServiceJoin";
@@ -42,7 +43,6 @@ import { useLaunchTerminalOptions } from "../hooks/useLaunchTerminalOptions";
 import { useRememberMfaQuery } from "../hooks/useRememberMfaQuery";
 import type { SingleSelectFilterOption } from "../components/SingleSelectFilterDropdown";
 import type { CodexAccount } from "../types/codex";
-import type { CodexLocalAccessState } from "../types/codexLocalAccess";
 import { CODEX_API_SERVICE_BIND_ID, type InstanceDefaults } from "../types/instance";
 import { emitAccountsChanged } from "../utils/accountSyncEvents";
 import { CODEX_CUSTOM_SORT_ACTIVE_KEY } from "../utils/codexAccountOverview";
@@ -166,9 +166,8 @@ export function useCodexAccountsBaseController() {
     const [removingGroupAccountIds, setRemovingGroupAccountIds] = useState<
       Set<string>
     >(new Set());
-    const [localAccessState, setLocalAccessState] =
-      useState<CodexLocalAccessState | null>(null);
-    const localAccessStateRequestSeqRef = useRef(0);
+    const { localAccessState, localAccessReadError, reloadLocalAccessState, setLocalAccessState } =
+      useCodexLocalAccessSnapshot();
     const [showLocalAccessModal, setShowLocalAccessModal] = useState(false);
     const [showLocalAccessHealthModal, setShowLocalAccessHealthModal] =
       useState(false);
@@ -1056,25 +1055,15 @@ export function useCodexAccountsBaseController() {
       setPendingOAuthNoteModalOpen(false);
     }, [showAddModal]);
 
-    const reloadLocalAccessState = useCallback(async () => {
-      const requestSeq = ++localAccessStateRequestSeqRef.current;
-      try {
-        const nextState =
-          await codexLocalAccessService.getCodexLocalAccessState();
-        if (requestSeq !== localAccessStateRequestSeqRef.current) return;
-        setLocalAccessState(nextState);
-      } catch (error) {
-        if (requestSeq !== localAccessStateRequestSeqRef.current) return;
-        console.error("Failed to load codex local access state:", error);
+    useEffect(() => {
+      if (localAccessReadError) {
         setMessage({
-          text: t("messages.actionFailed", {
-            action: t("codex.localAccess.title", "API 服务"),
-            error: String(error),
-          }),
+          text: t(localAccessReadError === "timeout"
+            ? "codex.launchPreview.serviceTimeout" : "codex.launchPreview.serviceUnavailable"),
           tone: "error",
         });
       }
-    }, [setMessage, t]);
+    }, [localAccessReadError, setMessage, t]);
 
     const reloadLocalAccessEntryVisibility = useCallback(async () => {
       try {
@@ -1154,10 +1143,6 @@ export function useCodexAccountsBaseController() {
       ],
       [t],
     );
-
-    useEffect(() => {
-      void reloadLocalAccessState();
-    }, [reloadLocalAccessState]);
 
     useEffect(() => {
       if (
@@ -2703,6 +2688,7 @@ export function useCodexAccountsBaseController() {
     localAccessLaunchCurrent,
     localAccessModalMode,
     localAccessRefreshing,
+    localAccessReadError,
     localAccessSaving,
     localAccessSidecarRestarting,
     localAccessStarting,

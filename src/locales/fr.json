@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Actualisation terminée, {{count}} compte(s) réussi(s)",
     "refreshAllPartialFailed": "Actualisation terminée, {{success}} / {{total}} compte(s) réussi(s), certains ont échoué",
     "launchPreview": {
+      "serviceLoading": "Lecture de l’état du service API…",
+      "serviceUpdating": "Veuillez patienter pendant l’opération en cours du service API.",
+      "serviceTimeout": "Le délai de lecture de l’état du service API a expiré. Réessayer ne lancera pas Codex.",
+      "serviceUnavailable": "Impossible de lire l’état du service API. Réessayez puis vérifiez le panneau du service si le problème persiste.",
+      "configIncomplete": "La configuration des modèles de cette instance est incomplète. Rechargez-la avant le lancement.",
       "providerAccessAutomatic": "Automatique",
       "providerAccessDirect": "Accès direct",
       "providerAccessGatewayHint": "Les requêtes passent par la passerelle de l’instance.",
@@ -5521,7 +5526,7 @@
       "description": "Ajoute les comptes importés admissibles au pool du service API.",
       "syncFailed": "Les comptes ont été importés, mais leur ajout au service API a échoué : {{error}}",
       "guideTitle": "Comptes ajoutés au service API",
-      "guideDescription": "{{count}} compte(s) ont été ajoutés au service API. Cliquez sur « Démarrer le service API » pour basculer et les utiliser.",
+      "guideDescription": "{{count}} compte(s) ajouté(s) au service API. Cliquez sur Lecture, vérifiez l’instance cible puis choisissez « Basculer et démarrer ».",
       "later": "Plus tard",
       "startAction": "Démarrer le service API"
     },

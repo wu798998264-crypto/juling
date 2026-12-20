@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Obnovení dokončeno, úspěšných účtů: {{count}}",
     "refreshAllPartialFailed": "Obnovení dokončeno, {{success}} / {{total}} účtů úspěšných, některé selhaly",
     "launchPreview": {
+      "serviceLoading": "Načítání stavu služby API…",
+      "serviceUpdating": "Počkejte na dokončení aktuální operace služby API.",
+      "serviceTimeout": "Vypršel časový limit čtení stavu služby API. Další pokus nespustí Codex.",
+      "serviceUnavailable": "Stav služby API se nepodařilo načíst. Zkuste to znovu. Pokud problém přetrvává, zkontrolujte panel služby.",
+      "configIncomplete": "Konfigurace modelů této instance není úplná. Před spuštěním ji znovu načtěte.",
       "providerAccessAutomatic": "Automaticky",
       "providerAccessDirect": "Přímé připojení",
       "providerAccessGatewayHint": "Požadavky procházejí bránou instance.",
@@ -5521,7 +5526,7 @@
       "description": "Přidá způsobilé importované účty do fondu služby API.",
       "syncFailed": "Účty byly importovány, ale nepodařilo se je přidat do služby API: {{error}}",
       "guideTitle": "Účty přidány do služby API",
-      "guideDescription": "Do služby API bylo přidáno {{count}} účtů. Kliknutím na „Spustit službu API“ je můžete přepnout a používat.",
+      "guideDescription": "Do služby API bylo přidáno {{count}} účtů. Klikněte na tlačítko přehrávání, zkontrolujte cílovou instanci a zvolte „Přepnout a spustit“.",
       "later": "Později",
       "startAction": "Spustit službu API"
     },

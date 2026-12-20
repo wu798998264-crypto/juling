@@ -171,13 +171,14 @@ export async function importCodexModelConfig(input: {
     ...input, conflictStrategy: input.conflictStrategy ?? 'keep_existing',
   });
   // A confirmed transaction can finish after its dialog closes. Update only its target cache.
-  const cached = getCachedCodexLaunchPreviewConfig(input.instanceId);
+  const normal = getCachedCodexLaunchPreviewConfig(input.instanceId);
+  const cached = normal ?? getCachedCodexLaunchPreviewConfig(input.instanceId, true);
   if (cached && result.committed > 0) {
     rememberCodexLaunchPreviewConfig(input.instanceId, {
       ...cached,
       experimental_model_catalog_models: result.models,
       experimental_model_catalog_default_model_id: result.defaultModelId,
-    });
+    }, !normal);
   }
   return result;
 }

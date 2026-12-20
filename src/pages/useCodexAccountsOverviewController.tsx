@@ -774,7 +774,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     const buildLocalAccessLaunchPreviewSummary =
       useCallback((): CodexLaunchPreviewSummary => {
         const collection = localAccessCollection;
-        const totals = localAccessState?.stats.weekly.totals;
+        const totals = localAccessState?.stats?.weekly?.totals;
         const status = resolveCodexLocalAccessRuntimeStatus(collection, localAccessState);
         const statusLabel = t(CODEX_LOCAL_ACCESS_STATUS_KEYS[status]);
         const scopeLabel =
@@ -798,8 +798,8 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
           }[routingStrategy] ?? "auto";
         const requestCount = totals?.requestCount ?? 0;
         const successRate =
-          requestCount > 0
-            ? `${Math.round(((totals?.successCount ?? 0) / requestCount) * 100)}%`
+          requestCount > 0 && totals && Number.isFinite(totals.successCount)
+            ? `${Math.round((totals.successCount / requestCount) * 100)}%`
             : "-";
   
         return {
@@ -835,7 +835,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
             {
               label: t("codex.api.modelCatalog.label", "模型列表"),
               value: t("codex.api.modelCatalog.count", {
-                count: localAccessState?.modelIds.length ?? 0,
+                count: localAccessState?.modelIds?.length ?? 0,
                 defaultValue: "{{count}} 个模型",
               }),
             },
@@ -853,9 +853,9 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
           usage: totals
             ? {
                 label: t("codex.localAccess.statsRange.weekly", "本周"),
-                requests: formatJulingApiInteger(totals.requestCount),
-                tokens: formatJulingApiTokenCount(totals.totalTokens),
-                cost: `$${totals.estimatedCostUsd.toFixed(2)}`,
+                requests: Number.isFinite(totals.requestCount) ? formatJulingApiInteger(totals.requestCount) : "-",
+                tokens: Number.isFinite(totals.totalTokens) ? formatJulingApiTokenCount(totals.totalTokens) : "-",
+                cost: Number.isFinite(totals.estimatedCostUsd) ? `$${totals.estimatedCostUsd.toFixed(2)}` : "-",
                 extraLabel: t(
                   "codex.localAccess.stats.successRateLabel",
                   "成功率",

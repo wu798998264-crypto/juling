@@ -16,6 +16,7 @@ import { buildCodexAccountPresentation } from "../presentation/platformAccountPr
 import { CodexOverviewTabsHeader } from "../components/CodexOverviewTabsHeader";
 import { CodexInstancesContent } from "./CodexInstancesPage";
 import { CodexLaunchPreviewModal } from "../components/codex/CodexLaunchPreviewModal";
+import { CodexApiLaunchGate } from "../components/codex/CodexApiLaunchGate";
 import { AccountFormReadDialog } from "../components/AccountFormReadDialog";
 import { CodexSessionManager } from "../components/codex/CodexSessionManager";
 import { CodexCliLaunchDialog } from "../components/codex/CodexCliLaunchDialog";
@@ -194,6 +195,8 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
       : null;
 
   /** API 服务启动预览的 OAuth 绑定信息；与卡片里的绑定状态共用同一数据源。 */
+  const localAccessUpdating = localAccessSaving || props.localAccessStarting ||
+    props.localAccessPortKilling || props.localAccessSidecarRestarting;
   const localAccessLaunchPreviewOAuthBindingAccount =
     boundLocalAccessOAuthAccount ?? null;
   const localAccessLaunchPreviewOAuthBinding = {
@@ -1032,30 +1035,41 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
         />
       )}
       {localAccessLaunchPreviewOpen && (
-        <CodexLaunchPreviewModal
-          accountLabel={t("codex.localAccess.title", "API 服务")}
-          accountMetaLabel={t("codex.apiSwitchNotice.type.apiKey", "API 密钥")}
-          summary={buildLocalAccessLaunchPreviewSummary()}
-          actions={buildLocalAccessLaunchPreviewActions()}
-          instanceId={launchPreviewInstanceId}
-          instanceLabel={launchPreviewInstanceLabel}
-          instanceOptions={launchPreviewInstanceOptions}
-          onInstanceChange={handleLaunchPreviewInstanceChange}
-          mode="apiService"
-          oauthBinding={localAccessLaunchPreviewOAuthBinding}
-          onBindOAuth={() => openLocalAccessOAuthBindingModal()}
-          onReauthorizeOAuth={
-            localAccessLaunchPreviewOAuthBindingAccount?.requires_reauth
-              ? () =>
-                  openCodexAddModal(
-                    "oauth",
-                    localAccessLaunchPreviewOAuthBindingAccount,
-                  )
-              : undefined
-          }
+        <CodexApiLaunchGate
+          hasCollection={Boolean(localAccessCollection)}
+          updating={localAccessUpdating}
+          readError={props.localAccessReadError}
+          onRetry={props.reloadLocalAccessState}
           onClose={() => setLocalAccessLaunchPreviewOpen(false)}
-          onExecute={handleExecuteLocalAccessLaunchPreview}
-        />
+        >
+          {() => (
+            <CodexLaunchPreviewModal
+              accountLabel={t("codex.localAccess.title", "API 服务")}
+              accountMetaLabel={t("codex.apiSwitchNotice.type.apiKey", "API 密钥")}
+              summary={buildLocalAccessLaunchPreviewSummary()}
+              actions={buildLocalAccessLaunchPreviewActions()}
+              instanceId={launchPreviewInstanceId}
+              instanceLabel={launchPreviewInstanceLabel}
+              instanceOptions={launchPreviewInstanceOptions}
+              onInstanceChange={handleLaunchPreviewInstanceChange}
+              mode="apiService"
+              serviceUpdating={localAccessUpdating}
+              oauthBinding={localAccessLaunchPreviewOAuthBinding}
+              onBindOAuth={() => openLocalAccessOAuthBindingModal()}
+              onReauthorizeOAuth={
+                localAccessLaunchPreviewOAuthBindingAccount?.requires_reauth
+                  ? () =>
+                      openCodexAddModal(
+                        "oauth",
+                        localAccessLaunchPreviewOAuthBindingAccount,
+                      )
+                  : undefined
+              }
+              onClose={() => setLocalAccessLaunchPreviewOpen(false)}
+              onExecute={handleExecuteLocalAccessLaunchPreview}
+            />
+          )}
+        </CodexApiLaunchGate>
       )}
 
       {/* 账号级 OAuth 绑定弹框放在启动预览之后，保证从预览里打开时显示在最上层。 */}

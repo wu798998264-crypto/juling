@@ -3322,6 +3322,11 @@
     "refreshAllSuccess": "Refresh completed, {{count}} account(s) succeeded",
     "refreshAllPartialFailed": "Refresh completed, {{success}} / {{total}} account(s) succeeded and some failed",
     "launchPreview": {
+      "serviceLoading": "Reading API service status…",
+      "serviceUpdating": "Waiting for the current API service operation to finish…",
+      "serviceTimeout": "Reading API service status timed out. Retry to check again without starting Codex.",
+      "serviceUnavailable": "Could not read API service status. Retry or check the service panel if the problem persists.",
+      "configIncomplete": "The model configuration for this instance is incomplete. Reload it before launching.",
       "providerAccessAutomatic": "Automatic",
       "providerAccessDirect": "Direct upstream",
       "providerAccessGatewayHint": "Requests go through the instance gateway.",
@@ -5767,7 +5772,7 @@
       "description": "Add eligible imported accounts to the API service account pool.",
       "syncFailed": "Accounts were imported, but adding them to the API service failed: {{error}}",
       "guideTitle": "Accounts added to API service",
-      "guideDescription": "{{count}} account(s) were added to the API service. Select “Start API Service” to switch and use them.",
+      "guideDescription": "Added {{count}} account(s) to the API service. Click Play, check the target instance, then choose “Switch and Start”.",
       "later": "Later",
       "startAction": "Start API Service"
     },

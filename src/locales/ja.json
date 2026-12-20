@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "更新完了、{{count}} アカウント成功",
     "refreshAllPartialFailed": "更新完了、{{success}} / {{total}} アカウント成功、一部失敗",
     "launchPreview": {
+      "serviceLoading": "API サービスの状態を読み込んでいます…",
+      "serviceUpdating": "API サービスの現在の処理が完了するまでお待ちください。",
+      "serviceTimeout": "API サービスの状態の読み込みがタイムアウトしました。再試行しても Codex は起動しません。",
+      "serviceUnavailable": "API サービスの状態を読み込めませんでした。再試行しても解決しない場合は、サービスパネルを確認してください。",
+      "configIncomplete": "このインスタンスのモデル設定が不完全です。起動前に再読み込みしてください。",
       "providerAccessAutomatic": "自動",
       "providerAccessDirect": "直接接続",
       "providerAccessGatewayHint": "リクエストはインスタンスのゲートウェイを経由します。",
@@ -5521,7 +5526,7 @@
       "description": "条件を満たすインポート済みアカウントを API サービスのアカウントプールに追加します。",
       "syncFailed": "アカウントはインポートされましたが、API サービスへの追加に失敗しました：{{error}}",
       "guideTitle": "API サービスに追加しました",
-      "guideDescription": "{{count}} 件のアカウントを API サービスに追加しました。「API サービスを起動」をクリックすると切り替えて使用できます。",
+      "guideDescription": "API サービスに {{count}} 件のアカウントを追加しました。再生ボタンを押し、対象のインスタンスを確認して「切り替えて起動」を選択してください。",
       "later": "後で",
       "startAction": "API サービスを起動"
     },

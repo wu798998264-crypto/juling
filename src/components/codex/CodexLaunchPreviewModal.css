@@ -891,7 +891,7 @@
   cursor: not-allowed;
 }
 
-.codex-launch-preview-footer {
+.codex-launch-preview-modal > .codex-launch-preview-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
@@ -1168,7 +1168,7 @@
     margin-left: 45px;
   }
 
-  .codex-launch-preview-footer {
+  .codex-launch-preview-modal > .codex-launch-preview-footer {
     padding: 11px 16px 14px;
   }
 

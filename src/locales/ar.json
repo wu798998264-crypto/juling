@@ -3135,6 +3135,11 @@
     "refreshAllSuccess": "اكتمل التحديث، نجح {{count}} حساب",
     "refreshAllPartialFailed": "اكتمل التحديث، نجح {{success}} / {{total}} حساب وفشل بعضها",
     "launchPreview": {
+      "serviceLoading": "جارٍ قراءة حالة خدمة API…",
+      "serviceUpdating": "انتظر حتى تنتهي عملية خدمة API الحالية.",
+      "serviceTimeout": "انتهت مهلة قراءة حالة خدمة API. لن تؤدي إعادة المحاولة إلى تشغيل Codex.",
+      "serviceUnavailable": "تعذرت قراءة حالة خدمة API. أعد المحاولة وتحقق من لوحة الخدمة إذا استمرت المشكلة.",
+      "configIncomplete": "إعدادات النماذج لهذا المثيل غير مكتملة. أعد تحميلها قبل التشغيل.",
       "providerAccessAutomatic": "تلقائي",
       "providerAccessDirect": "اتصال مباشر",
       "providerAccessGatewayHint": "يمر الطلب عبر بوابة المثيل.",
@@ -5568,7 +5573,7 @@
       "description": "إضافة الحسابات المستوردة المؤهلة إلى مجموعة حسابات خدمة API.",
       "syncFailed": "تم استيراد الحسابات، لكن تعذرت إضافتها إلى خدمة API: {{error}}",
       "guideTitle": "تمت إضافة الحسابات إلى خدمة API",
-      "guideDescription": "تمت إضافة {{count}} من الحسابات إلى خدمة API. اختر «تشغيل خدمة API» للتبديل إليها واستخدامها.",
+      "guideDescription": "تمت إضافة {{count}} من الحسابات إلى خدمة API. اضغط على زر التشغيل وتحقق من المثيل المستهدف ثم اختر «تبديل وتشغيل».",
       "later": "لاحقًا",
       "startAction": "تشغيل خدمة API"
     },

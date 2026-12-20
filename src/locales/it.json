@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Aggiornamento completato, {{count}} account riusciti",
     "refreshAllPartialFailed": "Aggiornamento completato, {{success}} / {{total}} account riusciti, alcuni non riusciti",
     "launchPreview": {
+      "serviceLoading": "Lettura dello stato del servizio API…",
+      "serviceUpdating": "Attendi il completamento dell’operazione del servizio API.",
+      "serviceTimeout": "Tempo scaduto durante la lettura dello stato del servizio API. Un nuovo tentativo non avvierà Codex.",
+      "serviceUnavailable": "Impossibile leggere lo stato del servizio API. Riprova e, se il problema persiste, controlla il pannello del servizio.",
+      "configIncomplete": "La configurazione dei modelli di questa istanza è incompleta. Ricaricala prima dell’avvio.",
       "providerAccessAutomatic": "Automatico",
       "providerAccessDirect": "Accesso diretto",
       "providerAccessGatewayHint": "Le richieste passano dal gateway dell’istanza.",
@@ -5521,7 +5526,7 @@
       "description": "Aggiunge gli account importati idonei al pool del servizio API.",
       "syncFailed": "Gli account sono stati importati, ma non aggiunti al servizio API: {{error}}",
       "guideTitle": "Account aggiunti al servizio API",
-      "guideDescription": "{{count}} account sono stati aggiunti al servizio API. Seleziona “Avvia servizio API” per passare al servizio e usarli.",
+      "guideDescription": "{{count}} account aggiunti al servizio API. Premi il pulsante di riproduzione, verifica l’istanza di destinazione e scegli “Cambia e avvia”.",
       "later": "Più tardi",
       "startAction": "Avvia servizio API"
     },

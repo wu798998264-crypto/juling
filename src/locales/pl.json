@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Odświeżanie zakończone, {{count}} kont(a) pomyślnie",
     "refreshAllPartialFailed": "Odświeżanie zakończone, {{success}} / {{total}} kont pomyślnie, część nieudana",
     "launchPreview": {
+      "serviceLoading": "Odczytywanie stanu usługi API…",
+      "serviceUpdating": "Poczekaj na zakończenie bieżącej operacji usługi API.",
+      "serviceTimeout": "Przekroczono limit czasu odczytu stanu usługi API. Ponowienie próby nie uruchomi Codex.",
+      "serviceUnavailable": "Nie udało się odczytać stanu usługi API. Spróbuj ponownie. Jeśli problem nie ustąpi, sprawdź panel usługi.",
+      "configIncomplete": "Konfiguracja modeli tej instancji jest niepełna. Wczytaj ją ponownie przed uruchomieniem.",
       "providerAccessAutomatic": "Automatycznie",
       "providerAccessDirect": "Bezpośrednio",
       "providerAccessGatewayHint": "Żądania przechodzą przez bramę instancji.",
@@ -5521,7 +5526,7 @@
       "description": "Dodaje kwalifikujące się zaimportowane konta do puli usługi API.",
       "syncFailed": "Konta zaimportowano, ale nie udało się dodać ich do usługi API: {{error}}",
       "guideTitle": "Konta dodane do usługi API",
-      "guideDescription": "Dodano {{count}} kont do usługi API. Wybierz „Uruchom usługę API”, aby się przełączyć i ich używać.",
+      "guideDescription": "Do usługi API dodano {{count}} kont. Kliknij przycisk odtwarzania, sprawdź instancję docelową i wybierz „Przełącz i uruchom”.",
       "later": "Później",
       "startAction": "Uruchom usługę API"
     },

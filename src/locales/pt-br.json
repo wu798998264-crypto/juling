@@ -3088,6 +3088,11 @@
     "refreshAllSuccess": "Atualização concluída, {{count}} conta(s) com sucesso",
     "refreshAllPartialFailed": "Atualização concluída, {{success}} / {{total}} conta(s) com sucesso e algumas falharam",
     "launchPreview": {
+      "serviceLoading": "Lendo o status do serviço de API…",
+      "serviceUpdating": "Aguarde o término da operação atual do serviço de API.",
+      "serviceTimeout": "O tempo de leitura do status do serviço de API se esgotou. Tentar novamente não iniciará o Codex.",
+      "serviceUnavailable": "Não foi possível ler o status do serviço de API. Tente novamente e verifique o painel do serviço se o problema persistir.",
+      "configIncomplete": "A configuração de modelos desta instância está incompleta. Recarregue-a antes de iniciar.",
       "providerAccessAutomatic": "Automático",
       "providerAccessDirect": "Acesso direto",
       "providerAccessGatewayHint": "As solicitações passam pelo gateway da instância.",
@@ -5521,7 +5526,7 @@
       "description": "Adiciona contas importadas elegíveis ao pool do serviço de API.",
       "syncFailed": "As contas foram importadas, mas não foi possível adicioná-las ao serviço de API: {{error}}",
       "guideTitle": "Contas adicionadas ao serviço de API",
-      "guideDescription": "{{count}} conta(s) foram adicionadas ao serviço de API. Clique em “Iniciar serviço de API” para alternar e usá-las.",
+      "guideDescription": "{{count}} conta(s) adicionada(s) ao serviço de API. Clique em Reproduzir, confira a instância de destino e selecione “Alternar e iniciar”.",
       "later": "Mais tarde",
       "startAction": "Iniciar serviço de API"
     },
