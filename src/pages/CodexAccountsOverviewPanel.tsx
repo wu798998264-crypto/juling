@@ -602,7 +602,11 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               >
                 <Plus size={14} />
               </button>
-              <AccountGuide platform="codex" open={Boolean(props.showAddModal)} />
+              <AccountGuide
+                platform="codex"
+                open={Boolean(props.showAddModal)}
+                suspended={Boolean(props.localAccessLaunchPreviewOpen || props.activeLaunchPreviewAccount)}
+              />
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => { void planOverview.reload(); handleRefreshAll(); }}

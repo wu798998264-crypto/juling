@@ -38,13 +38,18 @@ export function AccountGuidePreferences({ onNavigate }: { onNavigate: (page: Pag
   );
 }
 
-export function AccountGuide({ platform, open }: { platform: string; open: boolean }) {
+export function AccountGuide({ platform, open, suspended = false }: {
+  platform: string;
+  open: boolean;
+  suspended?: boolean;
+}) {
   const { t } = useTranslation();
   const button = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<Step>('idle');
   const [active, setActive] = useState(false);
   const [missing, setMissing] = useState(false);
+  const showBubble = active && step !== 'idle' && !suspended;
 
   useLayoutEffect(() => {
     // A cached Codex page may be mounted invisibly by the API service.
@@ -69,7 +74,7 @@ export function AccountGuide({ platform, open }: { platform: string; open: boole
   useLayoutEffect(() => {
     const trigger = button.current;
     const bubble = popover.current;
-    if (!trigger || !bubble || step === 'idle') return;
+    if (!trigger || !bubble || !showBubble) return;
     const scope = trigger.closest('main, .main-content, .app-page-keep-alive') ?? document;
     const visible = (root: ParentNode, selector: string) =>
       Array.from(root.querySelectorAll<HTMLElement>(selector)).find(n => n.getClientRects().length);
@@ -103,16 +108,16 @@ export function AccountGuide({ platform, open }: { platform: string; open: boole
       window.removeEventListener('resize', position);
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [step, platform, open]);
+  }, [step, platform, open, showBubble]);
 
   const title = t('accountGuide.title');
   const number = step === 'add' ? 1 : step === 'method' ? 2 : 3;
   return <>
-    <button type="button" ref={button} aria-label={title} title={title} aria-expanded={step !== 'idle'}
+    <button type="button" ref={button} aria-label={title} title={title} aria-expanded={showBubble}
       className="btn btn-secondary icon-only" onClick={() => setStep(step === 'idle' ? 'add' : 'idle')}>
       <CircleHelp size={15} />
     </button>
-    {active && step !== 'idle' && createPortal(
+    {showBubble && createPortal(
       <div className="juling-guide-bubble" role="region" aria-live="polite" aria-label={title} ref={popover}>
         <header><span>{number} / 3</span><strong>{t('accountGuide.' + step)}</strong>
           <button type="button" aria-label={t('accountGuide.skip')} onClick={() => setStep('idle')}><X size={15} /></button>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { autoEnabled, enterGuide, guidePlatforms, nextStep, requestGuide, setAutoEnabled } from './model';
 import { placeGuide } from './placement';
+import { loadHookModule } from '../../../tests/helpers/reactHookHarness';
 
 test('first visit, replay and disabled preference are independent across account pages', () => {
   const old = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -35,6 +36,33 @@ test('the guide follows the user and leaves a dismissed dialog alone', () => {
   assert.equal(nextStep('method', false), 'use');
   assert.equal(nextStep('idle', true), 'idle');
   assert.equal(nextStep('idle', false), 'idle');
+});
+
+test('a launch dialog suspends the guide portal and restores the same step when closed', () => {
+  const h = loadHookModule(new URL('./AccountGuide.tsx', import.meta.url), {
+    'react-dom': { createPortal: (bubble: unknown) => bubble },
+    'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
+    '../../types/platform': {}, '../../utils/platformMeta': {},
+    './model': { enterGuide: () => 'add', nextStep },
+    './placement': { placeGuide },
+  }, { document: { body: {} } });
+  const props = { platform: 'codex', open: false, suspended: false };
+  h.render(() => h.exports.AccountGuide(props));
+  const read = () => h.flush().props.children;
+  assert.equal(read()[0].props['aria-expanded'], true);
+  assert.equal(read()[1].props.className, 'juling-guide-bubble');
+  read()[1].props.children[2].props.children[0].props.onClick();
+  props.suspended = true;
+  assert.equal(read()[0].props['aria-expanded'], false);
+  assert.equal(read()[1], false);
+  props.suspended = false;
+  assert.equal(read()[1].props.children[0].props.children[1].props.children, 'accountGuide.use');
+  read()[1].props.children[0].props.children[2].props.onClick();
+  props.suspended = true;
+  assert.equal(read()[1], false);
+  props.suspended = false;
+  assert.equal(read()[1], false);
+  h.unmount();
 });
 
 test('long guidance fits above a bottom corner button without covering it', () => {
