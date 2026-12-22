@@ -33,6 +33,16 @@ async fn model_list_forbidden_uses_quota_summary_and_keeps_ambiguous_denials_ret
             true, true, false,
         ),
         (
+            "Usage quota is not supported for enterprise workspace accounts",
+            (StatusCode::OK, json!({"groups":[]})),
+            true, false, false,
+        ),
+        (
+            "Usage quota is not supported for enterprise workspace accounts",
+            (StatusCode::FORBIDDEN, json!({"error":{"message":"Verify your account"}})),
+            true, true, false,
+        ),
+        (
             "Subscription required",
             (StatusCode::OK, json!({"groups":[]})),
             false, true, false,
@@ -81,6 +91,13 @@ async fn model_list_forbidden_uses_quota_summary_and_keeps_ambiguous_denials_ret
         assert_eq!(result.quota.is_forbidden, expect_forbidden);
         assert_eq!(result.quota.subscription_tier.as_deref(), Some("PRO"));
         assert_eq!(result.quota.credits[0].credit_amount.as_deref(), Some("25"));
+        if !expect_forbidden && model_message.contains("not supported") {
+            assert_eq!(result.quota.quota_unsupported, Some(true));
+            assert!(result.quota.models.is_empty());
+            assert!(result.error.is_none());
+            continue;
+        }
+        assert_eq!(result.quota.quota_unsupported, None);
         if expect_quota {
             assert!(result.error.is_none());
             assert_eq!(result.quota.models[0].percentage, 0);
@@ -293,5 +310,19 @@ fn explicit_service_denial_requires_a_specific_403() {
     assert!(is_explicit_quota_denial(error.reason.as_deref(), None));
     for (status, body) in [(503, text), (403, "Permission denied")] {
         assert_ne!(parse_google_api_error(status, body).reason.as_deref(), Some("TOS_VIOLATION"));
+    }
+}
+
+#[test]
+fn unsupported_reporting_requires_a_plan_limitation_not_a_generic_error() {
+    for (code, message, expected) in [
+        (403, "Usage quota is not supported for enterprise workspace accounts", true),
+        (400, "Team usage is unsupported", true),
+        (403, "Team permission denied", false),
+        (403, "Unsupported parameter team", false),
+        (401, "Team usage is unsupported", false),
+        (503, "Team usage is unsupported", false),
+    ] {
+        assert_eq!(quota_reporting_unsupported(&parse_google_api_error(code, message)), expected);
     }
 }

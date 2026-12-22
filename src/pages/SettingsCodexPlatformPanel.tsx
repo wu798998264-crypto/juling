@@ -1,3 +1,5 @@
+import { CodexSwitchRules } from '../components/codex/CodexSwitchRules';
+import { CodexConfigMaintenance } from '../components/codex/CodexConfigMaintenance';
 import { CodexAppEnhancementSettings } from '../components/codex/CodexAppEnhancementSettings';
 import { CodexRefreshPlanScopeControl } from '../components/CodexRefreshPlanScopeControl';
 import { CodexRequestPayloadSetting } from '../components/codex/CodexRequestPayloadSetting';
@@ -16,8 +18,12 @@ import { useRemoteConfigStore } from '../stores/useRemoteConfigStore';
 import { PlatformSettingsSection } from "./settings/PlatformSettingsSection";
 
 /** 渲染 SettingsGeneralPanel 的 jsx:platformSettingsOrder.codex 业务面板。 */
-export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
+export function SettingsCodexPlatformPanel(
+  props: SettingsPageViewProps & { active?: boolean; keepMounted?: boolean },
+) {
   const {
+    active,
+    keepMounted,
     codexAppPath,
     codexAppScanError,
     codexAppUiInjectionEnabled,
@@ -29,6 +35,8 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     codexAutoRefreshIsPreset,
     codexAutoSwitchAccountScopeMode,
     codexAutoSwitchEnabled,
+    codexSwitchOrder,
+    setCodexSwitchOrder,
     codexAutoSwitchSelectedAccountIds,
     codexGroups,
     codexHideRelayQuota,
@@ -94,7 +102,7 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
   const remoteCodexOAuthAppVersion = useRemoteConfigStore(
     (state) => state.state.codexOAuthAppVersion,
   );
-  return <PlatformSettingsSection platformId={'codex'} order={platformSettingsOrder.codex}>
+  return <PlatformSettingsSection platformId={'codex'} order={platformSettingsOrder.codex} active={active} keepMounted={keepMounted}>
                 <div className="group-title">{t('settings.general.codexSettingsTitle', 'Codex 设置')}</div>
                 <div className="settings-group">
               <div className="settings-row">
@@ -486,6 +494,9 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                   </div>
                 </div>
               </div>
+              <div className="settings-row">
+                <CodexSwitchRules value={codexSwitchOrder} onChange={setCodexSwitchOrder} />
+              </div>
               <div className="settings-row settings-row--align-start">
                 <div className="row-label">
                   <div className="row-title">{t('settings.general.codexAutoSwitchAccountScope')}</div>
@@ -532,6 +543,7 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                 </div>
               </div>
 
+              <CodexConfigMaintenance generalSettings />
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">

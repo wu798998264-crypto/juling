@@ -3,9 +3,9 @@
 修改维护者：wu798998264-crypto
 发行与源码：https://github.com/wu798998264-crypto/juling
 上游项目：Cockpit Tools，jlcodes99/cockpit-tools
-本轮选取改动的来源版本：v1.6.5
-来源提交：9b732afbf5656bda0f83c40113b393d16033667f
-来源：https://github.com/jlcodes99/cockpit-tools/tree/v1.6.5
+本轮选取改动的来源版本：v1.6.6
+来源提交：bb68502ad7ea9a04fc86965e2622787ae8a7470d
+来源：https://github.com/jlcodes99/cockpit-tools/tree/v1.6.6
 
 本修改版变更了品牌、界面皮肤、广告与推广策略、反馈入口以及更新仓库，
 并保留了用户配置兼容。不是上游官方发行版，不表示获得上游作者背书。
@@ -16,6 +16,8 @@ https://creativecommons.org/licenses/by-nc-sa/4.0/
 商业用途需另行取得权利人的相应授权。
 
 CLIProxyAPI 使用 MIT License，完整通知见 licenses/CLIProxyAPI-LICENSE.txt。
+模型指纹模块使用 Dubias，Copyright (c) 2026 xqy2006，许可见 licenses/Dubias-MIT.txt。
+测试图片内嵌 Noto Sans CJK SC Light 的字形子集，字体来源及许可见 licenses/NotoSansCJK-OFL.txt。
 其他第三方项目的归属、声明和许可保留在配套源码及其 README 中。
 
 此文件仅为离线来源与许可声明，不是应用广告、赞助入口或自动联网请求。

@@ -14,6 +14,9 @@ export function formatAntigravitySwitchError(t: TFunction, error: unknown): stri
   if (/ANTIGRAVITY_CLI_PROBE_(FAILED|IO)$/.test(raw)) return t('accounts.oauth.cliProbeFailed');
   if (raw.endsWith('ANTIGRAVITY_UNIFIED_CLI_REQUIRED') || raw === 'ANTIGRAVITY_QUOTA_CLI_REQUIRED') return t('accounts.oauth.unifiedCliRequired');
   if (raw.endsWith('ANTIGRAVITY_UNIFIED_CLI_OUTDATED') || raw === 'ANTIGRAVITY_QUOTA_CLI_OUTDATED') return t('accounts.oauth.unifiedCliOutdated');
+  if (raw === 'ANTIGRAVITY_OAUTH_TIMEOUT') return t('common.shared.oauth.sessionTimeout');
+  if (raw === 'ANTIGRAVITY_OAUTH_NETWORK') return t('common.shared.oauth.exchangeNetwork');
+  if (raw === 'ANTIGRAVITY_OAUTH_EMPTY_CODE') return t('common.shared.oauth.emptyCode');
   if (raw === 'ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH') return t('common.shared.oauth.reauthorizationAccountMismatch');
   if (raw === 'ANTIGRAVITY_CLI_INCOMPATIBLE') return t('antigravityLaunch.isolatedVersion');
   if (raw === 'ANTIGRAVITY_CLI_PROFILE_FAILED') return t('antigravityLaunch.isolatedFailed');

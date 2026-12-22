@@ -37,6 +37,7 @@ fn canonical_members_save_is_atomic_preserves_source_credentials_and_remembers_m
                 (other.id.clone(), grant.id.clone()),
             ])),
             None,
+            None,
         )
         .await;
         assert!(invalid.is_err());
@@ -62,6 +63,7 @@ fn canonical_members_save_is_atomic_preserves_source_credentials_and_remembers_m
                 crate::models::codex_local_access::CodexLocalAccessImageGenerationPolicy::Enabled,
             )])),
             Some(HashMap::from([(source.id.clone(), grant.id.clone())])),
+            None,
             Some(false),
         )
         .await
@@ -97,6 +99,7 @@ fn canonical_members_save_is_atomic_preserves_source_credentials_and_remembers_m
             None,
             None,
             Some(HashMap::new()),
+            None,
             None,
         )
         .await
@@ -333,6 +336,7 @@ fn canonical_bulk_save_does_not_readd_a_member_removed_while_credentials_wait() 
                 None,
                 None,
                 Some(HashMap::from([(source_id, registration)])),
+                None,
                 None,
             )
             .await

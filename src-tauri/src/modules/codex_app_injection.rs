@@ -919,8 +919,11 @@ fn injection_badge_kind_for_model(model: Option<&str>) -> InjectionBadgeKind {
 
 fn local_quota_url(base_url: &str) -> Option<String> {
     let mut url = reqwest::Url::parse(base_url.trim()).ok()?;
-    let host = url.host_str()?.to_ascii_lowercase();
-    if host != "localhost" && host != "127.0.0.1" && host != "::1" {
+    if !matches!(url.scheme(), "http" | "https")
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || !matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
+    {
         return None;
     }
     let path = url.path().trim_end_matches('/');
@@ -3113,7 +3116,10 @@ async fn run_auth_diagnostic_loop(
     port: u16,
     bind_account_id: Option<String>,
 ) {
-    let client = Client::new();
+    let Some(client) = activity::local_desktop_client() else {
+        logger::log_warn("[Codex] 无法初始化本地直连客户端");
+        return;
+    };
     let mut previous: Option<AuthDiagnosticObservation> = None;
     let mut previous_app_server: Option<AppServerDiagnosticObservation> = None;
     let mut last_network_diagnostic_at: Option<Instant> = None;
@@ -3327,7 +3333,10 @@ async fn run_injection_loop(
             None
         }
     };
-    let client = Client::new();
+    let Some(client) = activity::local_desktop_client() else {
+        logger::log_warn("[Codex] 无法初始化本地直连客户端");
+        return;
+    };
     // 余额接口是上游网络请求，必须自带超时，不能让注入循环被拖住。
     let balance_client = Client::builder()
         .timeout(DEEPSEEK_BALANCE_QUERY_TIMEOUT)
@@ -3351,6 +3360,7 @@ async fn run_injection_loop(
     let mut balance_fetch_tasks = JoinSet::new();
     let mut quota_fetch_due = true;
     let mut quota_snapshot_pending = false;
+    let mut quota_read = QuotaReadState::default();
     let mut balance_fetch_due = true;
     let mut balance_snapshot_pending = false;
     let mut snapshot_wait_started: Option<Instant> = None;
@@ -3388,15 +3398,13 @@ async fn run_injection_loop(
             // A completed manual refresh supersedes a fetch already in flight.
             // Discard that old snapshot and keep loading until the follow-up fetch.
             let value = result.ok().flatten();
-            if value.is_none() && !quota_fetch_due {
-                logger::log_warn("[Codex App Injection] 额度快照更新失败，保留缓存");
-            }
             finish_quota_snapshot(
                 value,
                 quota_fetch_due,
                 &mut quota,
                 &mut quota_snapshot_pending,
                 &mut quota_refresh_error,
+                &mut quota_read,
             );
         }
         if let Some(result) = balance_fetch_tasks.try_join_next() {
@@ -3424,11 +3432,12 @@ async fn run_injection_loop(
             balance_fetch_due = true;
             balance_snapshot_pending = true;
             snapshot_wait_started = Some(Instant::now());
+            quota_read.begin(matches!(&result, Ok(Ok(Some((success, total)))) if *total > 0 && *success as usize == *total));
             quota_refresh_error = match &result {
                 Ok(Ok(Some((success_count, total)))) if (*success_count as usize) < *total => {
                     Some("refreshPartial")
                 }
-                Ok(Err(_)) | Err(_) => Some("refreshFailed"),
+                Ok(Err(_)) | Err(_) => Some("accountRefreshFailed"),
                 _ => None,
             };
             match result {
@@ -3467,9 +3476,10 @@ async fn run_injection_loop(
         {
             // Keep stalled workers single-flight, but never leave the user's
             // refresh button permanently loading while disk/state locks wait.
+            if quota_snapshot_pending { quota_read.finish(false); }
+            else if quota_refresh_error.is_none() { quota_refresh_error = Some("refreshFailed"); }
             quota_snapshot_pending = false;
             balance_snapshot_pending = false;
-            quota_refresh_error = Some("refreshFailed");
             snapshot_wait_started = None;
             logger::log_warn("[Codex App Injection] 刷新快照等待超时，保留缓存和后台单飞任务");
         }
@@ -3667,6 +3677,7 @@ async fn run_injection_loop(
         }
         let gateway = read_profile_gateway_config(&profile_dir);
         if let Some(state) = usage_state.as_object_mut() {
+            if let Some(error) = quota_read.error { state.insert("__quotaReadError".into(), json!(error)); }
             if let Some(remote) = &quota.remote { state.insert("__remoteService".into(), remote.clone()); }
             state.insert(
                 "__accountPool".into(),
@@ -3766,6 +3777,7 @@ async fn run_injection_loop(
         if let Some(token) = refresh_request_token.filter(|_| refresh_tasks.is_empty()) {
             handled_refresh_token = Some(token);
             if remote_account.is_some() {
+                quota_read.begin(false);
                 quota_fetch_due = true;
                 quota_snapshot_pending = true;
                 snapshot_wait_started = Some(Instant::now());
@@ -3773,6 +3785,7 @@ async fn run_injection_loop(
                 continue;
             }
             pool_poller.refresh();
+            quota_read.begin(false);
             quota_refresh_error = None;
             // 手动刷新同时把余额与 Grok 额度快照请求一次，点刷新不会只更新账号池。
             balance_fetch_due = true;

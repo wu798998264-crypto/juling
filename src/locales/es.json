@@ -130,7 +130,11 @@
       "historyMissing": "No se encontró el registro de prueba.",
       "invalidId": "Identificador de registro no válido.",
       "providerUnavailable": "El proveedor o la clave API guardada no está disponible.",
-      "providerChanged": "La dirección o el protocolo ha cambiado. Inicia otra prueba."
+      "providerChanged": "La dirección o el protocolo ha cambiado. Inicia otra prueba.",
+      "fingerprintDataUnavailable": "No se pudieron cargar los datos de referencia. Revisa la red e intenta actualizar.",
+      "fingerprintImageFailed": "Error al renderizar las imágenes del desafío.",
+      "fingerprintImageRequired": "El modo imagen requiere renderizar los desafíos antes de iniciar.",
+      "fingerprintProbeUnavailable": "La sonda de tokenizador no está disponible para este objetivo."
     },
     "title": "Prueba de cuenta",
     "description": "Compara cuentas en paralelo con la misma instrucción. Una pregunta no demuestra una pérdida de capacidad.",
@@ -203,7 +207,93 @@
     "savePromptFailed": "No se pudo guardar la pregunta personalizada. Inténtalo de nuevo.",
     "unpinPrompt": "Desfijar pregunta",
     "replacePinnedPrompt": "Reemplazar la pregunta fijada",
-    "pinPrompt": "Fijar pregunta personalizada"
+    "pinPrompt": "Fijar pregunta personalizada",
+    "fingerprint": {
+      "accountModel": "Modelo de cuentas",
+      "advancedOptions": "Opciones avanzadas",
+      "bankBuiltAt": "Generado",
+      "bankDownloadNow": "Descargar ahora",
+      "bankModels": "{{count}} modelos de referencia",
+      "bankReady": "{{models}} modelos · generado {{date}}",
+      "bankRefresh": "Comprobar",
+      "bankTitle": "Banco de referencia Dubias",
+      "bankWillDownload": "Sin descargar (~7,5 MB se descargarán automáticamente al primer uso)",
+      "baselineDriftHint": "El recuento de tokens de entrada cambió entre sondas base idénticas ({{start}} → {{end}}). Puede haber contenido dinámico, cambio de ruta o diferencias de medición.",
+      "baselineRange": "Tokens base: {{start}} → {{end}}",
+      "challengeIndex": "Ronda {{index}}",
+      "description": "Identifica el modelo real mediante preferencias numéricas de Dubias en 3 desafíos independientes. Permite comparar cuentas OAuth oficiales y proveedores API en un mismo lote.",
+      "detailOverview": "Candidatos",
+      "detailSamples": "Muestras",
+      "detailTokenizer": "Tokenizador",
+      "disclaimer": "Las probabilidades son estimaciones relativas dentro del banco Dubias y sirven solo para verificación cruzada.",
+      "effortDefault": "Predeterminado (omitir)",
+      "effortMinimal": "Mínimo",
+      "effortNone": "Ninguno",
+      "family": "Familia",
+      "imageModeBadge": "Modo imagen",
+      "imageModeHelp": "Renderiza las instrucciones en PNG en escala de grises aleatoria para reducir filtros de texto. Requiere modelos con visión.",
+      "imageModeLabel": "Modo desafío en imagen",
+      "inspectDetails": "Detalles",
+      "mixedBatchHint": "Puedes seleccionar ambas pestañas para compararlas en el mismo lote.",
+      "modeBenchmark": "Prueba de capacidad",
+      "modeFingerprint": "Huella del modelo",
+      "modeSwitchAria": "Modo de prueba",
+      "phase": {
+        "finished": "Finalizado",
+        "preparing": "Preparando banco de referencia…",
+        "probing": "Ejecutando sonda de tokenizador…",
+        "sampling": "Muestreando 3 desafíos…",
+        "scoring": "Calculando huella…"
+      },
+      "prediction": "Modelo estimado",
+      "preparingImages": "Renderizando imágenes…",
+      "probUnavailable": "Sin calibrar",
+      "probability": "Confianza",
+      "probeExtraSummary": "+ hasta {{max}} sondas de tokenizador",
+      "rawTokenizerReport": "Informe bruto de tokenizador",
+      "requestSummary": "{{targets}} objetivo(s) · {{requests}} peticiones principales",
+      "requested": "Solicitado",
+      "resultsTitle": "Resultados de huella del modelo",
+      "returned": "Devuelto",
+      "score": "Puntuación",
+      "sequencePassed": "Secuencia válida",
+      "sourceAccounts": "Cuentas oficiales",
+      "sourceProviders": "Proveedores API",
+      "startAction": "Iniciar huella",
+      "stopProbe": "Detener sonda",
+      "tokenizerClass": "Clase de tokenizador",
+      "tokenizerLabel": "Tokenizador",
+      "tokenizerOptionHelp": "Envía 12–22 peticiones cortas extra para identificar el tokenizador y detectar deriva de línea base.",
+      "tokenizerOptionLabel": "Sonda diferencial de tokenizador",
+      "tokenizerProbing": "Sondeando {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "Completado",
+        "failed": "Sonda fallida",
+        "pending": "Pendiente",
+        "running": "Sondeando",
+        "stopped": "Detenido antes",
+        "unavailable": "Uso no disponible"
+      },
+      "transport": "Transporte",
+      "verdict": {
+        "low_confidence": "Confianza baja",
+        "match": "Coincide con el modelo solicitado",
+        "mismatch": "Difiere del modelo declarado",
+        "not_model": "Secuencia anómala — clasificación retenida",
+        "same_family": "Misma familia, distinta variante",
+        "unlisted": "Modelo no incluido en el banco",
+        "unscorable": "Números válidos insuficientes"
+      },
+      "warning": {
+        "baseline_drift": "Deriva de línea base",
+        "calibration_unavailable": "Calibración no disponible",
+        "claimed_model_unlisted": "Modelo declarado no registrado",
+        "low_confidence": "Confianza inferior al 75%",
+        "partial_samples": "Muestras parciales",
+        "response_model_changed": "El modelo devuelto cambió durante la prueba",
+        "sequence_rejected": "Anomalía de secuencia"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "Reinicio semanal más próximo",
@@ -356,7 +446,10 @@
       "averageSpeed": "Velocidad media",
       "serviceUnavailable": "Servicio API no disponible. Vuelve a intentarlo.",
       "tierAdjusted": "Ajustado a estándar",
-      "averageCache": "Aciertos medios de caché"
+      "averageCache": "Aciertos medios de caché",
+      "accountRefreshFailed": "No se pudieron actualizar las cuotas de las cuentas. Inténtalo de nuevo.",
+      "quotaReadAfterRefreshFailed": "Se actualizaron las cuotas, pero no se pudo cargar el resumen actual.",
+      "quotaReadFailed": "No se pudieron cargar las cuotas actuales. Inténtalo de nuevo."
     },
     "apiKeyAccount": "Cuenta API Key",
     "status": "Estado",
@@ -625,7 +718,9 @@
         "copyAuthFailed": "No se pudo copiar el enlace. Inténtalo de nuevo.",
         "sessionTimeout": "Se agotó el tiempo de inicio de sesión. Vuelve a abrir el navegador.",
         "denied": "Google no concedió acceso. Vuelve a iniciar sesión.",
-        "copyError": "Copiar error"
+        "copyError": "Copiar error",
+        "emptyCode": "agy no recibió ningún código. Vuelve a abrir el enlace de acceso y pega el nuevo código completo.",
+        "exchangeNetwork": "No se pudo conectar con Google para completar el inicio de sesión. Comprueba la red y el proxy y solicita otro código."
       },
       "refreshAll": "Actualizar todo",
       "refreshSuccess": "Actualizado",
@@ -816,7 +911,8 @@
     },
     "previewTruncated": "La vista previa muestra solo parte del contenido. Al copiar o descargar se incluye el JSON completo.",
     "operationFailedTitle": "Error en la operación",
-    "secondUnit": "s"
+    "secondUnit": "s",
+    "remainingQuota": "Cuota restante"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -1305,7 +1401,9 @@
       "general": "General​",
       "network": "Red",
       "about": "Acerca de",
-      "data": "Gestión de datos"
+      "data": "Gestión de datos",
+      "appearance": "Apariencia",
+      "platforms": "Plataformas"
     },
     "general": {
       "accountLevelRefreshSummary": "Mostrar ajustes",
@@ -1707,7 +1805,8 @@
       "proxyNoProxy": "Lista NO_PROXY",
       "proxyNoProxyDesc": "Separado por comas; los hosts coincidentes omiten el proxy.",
       "proxyNoProxyPlaceholder": "p. ej. 127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "La URL del proxy no puede estar vacía cuando el proxy global está habilitado."
+      "proxyUrlRequired": "La URL del proxy no puede estar vacía cuando el proxy global está habilitado.",
+      "externalTitle": "Red externa"
     },
     "about": {
       "appName": "Juling​",
@@ -2404,6 +2503,10 @@
       "claudeAndGptModels": "Modelos Claude y GPT",
       "weeklyLimit": "Límite semanal",
       "fiveHourLimit": "Límite de 5 h"
+    },
+    "agyQuota": {
+      "unsupported": "La visualización de cuota no es compatible con esta cuenta Team / Enterprise",
+      "unsupportedShort": "Sin cuota"
     }
   },
   "overview": {
@@ -2947,7 +3050,7 @@
     "oauthProxy": {
       "toggle": "Autorizar con proxy",
       "hint": "La ventana integrada, el intercambio de tokens y la primera consulta de cuota usan este proxy. Desactive esta opción si el acceso requiere una ventana emergente.",
-      "macUnavailable": "Esta versión para macOS no admite proxy en la ventana integrada.",
+      "macUnavailable": "El proxy de la ventana de inicio de sesión integrada requiere macOS 14 o posterior.",
       "reauthExit": "Este inicio de sesión usará esta salida: {{name}}",
       "urlLabel": "Enlace de proxy",
       "urlPlaceholder": "HTTP(S), SOCKS5 o enlace de nodo",
@@ -4073,7 +4176,23 @@
       "runtimeConfigNodePlaceholder": "p. ej. /opt/homebrew/bin/node",
       "runtimeConfigApplyHint": "Después de cambiarlo, pulsa \"Volver a comprobar CLI\" para guardar y aplicar de inmediato.",
       "quotaSkipped": "Omitida",
-      "quotaExhausted": "Omitida por cuota agotada"
+      "quotaExhausted": "Omitida por cuota agotada",
+      "accountStaggerAnchorBadge": "Cuenta guía",
+      "accountStaggerDisabledPoolHint": "La cola escalonada no está disponible con el pool del servicio API; cambia a selección manual.",
+      "accountStaggerHint": "Si es mayor que 0, inicia la ronda solo cuando se restablece la 1.ª cuenta y despierta las demás secuencialmente tras este intervalo.",
+      "accountStaggerInvalid": "Introduce un número entero entre 0 y 1440 minutos.",
+      "accountStaggerLabel": "Intervalo escalonado entre cuentas",
+      "accountStaggerMoveDown": "Bajar",
+      "accountStaggerMoveUp": "Subir",
+      "accountStaggerNeedTwoAccountsHint": "Selecciona al menos 2 cuentas para activar el despertar escalonado.",
+      "accountStaggerOrderLabel": "Orden de activación (la 1.ª cuenta dispara al restablecer)",
+      "accountStaggerWindowWarn": "({{count}} − 1) cuentas × {{minutes}} min = {{total}} min supera una ventana habitual de 5 horas; revisa el intervalo.",
+      "cancelStaggerRound": "Detener cola",
+      "manualRunStaggerConfirm": "¿Iniciar ahora la activación escalonada «{{name}}»? La cuenta n.º 1 se activará de inmediato y las {{rest}} restante(s) en segundo plano cada {{minutes}} minuto(s).",
+      "noticeStaggerCancelled": "Cola activa de despertar escalonado detenida",
+      "scheduleStaggerBadge": "Escalonado {{minutes}} min",
+      "staggerNextAccount": "Siguiente: {{account}} ({{time}})",
+      "staggerProgressLabel": "Cola escalonada {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "Gestor de sesiones",
@@ -5374,7 +5493,9 @@
         "accountConcurrencyUnlimited": "Sin límite",
         "accountConcurrencyHint": "Anula la concurrencia de esta cuenta (0 sin límite, máx. 64). Déjalo vacío para heredar el valor global.",
         "accountConcurrencyInvalid": "Introduce un número entero de 0 a 64.",
-        "accountConcurrencySaveFailed": "No se pudo guardar el límite de concurrencia de la cuenta."
+        "accountConcurrencySaveFailed": "No se pudo guardar el límite de concurrencia de la cuenta.",
+        "chatToolSearch": "Buscar herramientas de Chat",
+        "chatToolSearchHint": "Codex carga herramientas bajo demanda si el proveedor de Chat admite llamadas a funciones. No activa la búsqueda web."
       },
       "validation": {
         "numberRange": "Ingresa un número de {{min}} a {{max}}"
@@ -5448,7 +5569,8 @@
         "officialDefaultSpeed": "La vía oficial de suscripción no admite cambios de velocidad. Este intento se envió a la velocidad predeterminada.",
         "sentTier": "Enviado: {{tier}}",
         "originalTier": "Nivel original: {{tier}}",
-        "moreFilters": "Más filtros"
+        "moreFilters": "Más filtros",
+        "turnAccounting": "Cómputo por turno"
       },
       "timeouts": {
         "retryTitle": "Reintentos de envío y por cuenta",
@@ -6886,6 +7008,30 @@
       "legacyReasonQuota": "Cuota baja",
       "legacyReasonManual": "Restablecimiento manual",
       "legacyReasonCheck": "Comprobación en segundo plano"
+    },
+    "accountAlias": {
+      "edit": "Editar nombre de cuenta",
+      "error": "No se pudo guardar el nombre",
+      "name": "Nombre visible",
+      "placeholder": "En blanco se muestra el correo"
+    },
+    "desktopResume": {
+      "observed": "Se detectó un turno nuevo"
+    },
+    "skydive": {
+      "resetAt": "Reinicio {{date}}",
+      "trial": "Prueba",
+      "trialRemaining": "Quedan ≈{{minutes}} / 60 min"
+    },
+    "switchOrder": {
+      "default": "Orden predeterminado",
+      "expiry": "Vencimiento más próximo",
+      "global": "Usar ajustes globales",
+      "hint": "Compara las cuentas aptas en orden. Usa el saldo a corto plazo, o el semanal si es el único. En caso de empate, elige la cuenta que lleva más tiempo sin usarse.",
+      "limitHint": "Cambia si un saldo es igual o inferior al umbral. Un 0 % permite agotar la cuota.",
+      "limits": "Umbrales de cambio",
+      "plan": "Plan de cuenta",
+      "title": "Prioridad de cambio"
     }
   },
   "githubCopilot": {
@@ -8102,7 +8248,8 @@
       "signIn": "Inicia sesión en WorkBuddy AI en el navegador.",
       "switch": "Tras autorizar, puedes cambiar de cuenta en la edición internacional desde la lista.",
       "credits": "Consulta los créditos restantes en la tarjeta de la cuenta."
-    }
+    },
+    "dailyReset": "Reinicio diario · {{time}}"
   },
   "workbuddy": {
     "errors": {
@@ -9680,7 +9827,8 @@
       "audio_input": "Entrada de audio",
       "video_input": "Entrada de vídeo",
       "compact": "Compresión del contexto"
-    }
+    },
+    "chatWebSearch": "Si la pasarela admite búsquedas independientes, define standalone_web_search = true en [features] de config.toml. Para desactivar la búsqueda web, define web_search = \"disabled\" en el nivel superior."
   },
   "multiAgent": {
     "title": "Compatibilidad de agentes",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "Uso de sesiones",
-      "calibration": "Capacidad de cuota"
+      "calibration": "Capacidad de cuota",
+      "estimates": "Uso estimado"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "Restante semanal",
         "resetAt": "Reinicio semanal",
         "windowDrop": "Caída en ventana"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} cuentas",
+        "accountsHint": "{{total}} cuentas · Pulsa para ver el uso de sesiones de esa cuenta",
+        "accountsTitle": "Cuota y uso local por cuenta",
+        "cacheBasis": "Caché {{pct}} % · Auto-calibrado ({{days}} d)",
+        "carpoolBadge": "Grupo compartido",
+        "carpoolSectionHint": "Separa el consumo atribuido a este equipo del total usado por el grupo familiar",
+        "carpoolSectionTitle": "Grupo Ultra compartido · Uso de este equipo",
+        "carpoolShort": "Compartido",
+        "carpoolTag": "Familia / Compartido",
+        "carpoolTooltip": "Se detectó uso compartido (~{{pct}} % de caídas sin actividad local). Capacidad calibrada con horas locales de alta carga.",
+        "colLocal7d": "Este equipo (7d)",
+        "colLocalQuota": "Este equipo (Sem. / 5h)",
+        "colLocalWindow": "Este equipo (Rango)",
+        "customEnd": "Fin",
+        "customStart": "Inicio",
+        "h5PoolInline": "Fondo 5h {{usd}} · 5h/sem {{ratio}}×",
+        "h5ResetLabel": "Reinicio 5h: {{time}}",
+        "inspectBtn": "Uso",
+        "local7dSummary": "Este equipo 7d: {{usd}} ({{tokens}})",
+        "local7dTitle": "{{turns}} turnos · {{tokens}}",
+        "localH5Used": "Este equipo (Ventana 5h)",
+        "localWeeklyUsed": "Este equipo (Semanal)",
+        "modelTableTitle": "Capacidad equivalente por modelo ({{tier}})",
+        "neonH5Inline": "5h {{h5}} · tarifa {{rate}}/1M",
+        "neonRateOnly": "Tarifa media {{rate}}/1M",
+        "neonWeeklyTokens": "Tokens Gemini 4 Neon (100 % sem.)",
+        "pendingSample": "Recopilando muestras…",
+        "poolTotalUsed": "Total grupo {{pct}}",
+        "range14d": "Últimos 14 días",
+        "remainingNeon": "Restante est.: {{tokens}} Neon",
+        "showAllModels": "Todos los modelos",
+        "showNeonOnly": "Solo Neon",
+        "subtitle": "Estima automáticamente el valor equivalente en API semanal y los tokens de Gemini 4 Neon para Pro / Ultra sin seleccionar ciclos manualmente.",
+        "tierCardTitle": "Equivalente semanal {{tier}}",
+        "viewAccountUsage": "Ver uso",
+        "weeklyApiValue": "Valor API semanal (100 %)",
+        "weeklyResetLabel": "Reinicio semanal: {{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "Últimos 7 días",
       "30d": "Últimos 30 días",
       "month": "Este mes",
-      "all": "Todo el historial"
+      "all": "Todo el historial",
+      "custom": "Rango personalizado",
+      "customFrom": "Fecha inicial",
+      "customInterval": "Rango de fechas",
+      "customTo": "Fecha final"
     },
     "granularity": {
       "label": "Granularidad",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "Espacio de trabajo",
       "allModels": "Todos los modelos",
       "allWorkspaces": "Todos los espacios",
-      "searchPlaceholder": "Buscar título, ID de sesión, espacio, modelo…"
+      "searchPlaceholder": "Buscar título, ID de sesión, espacio, modelo…",
+      "accountLabel": "Cuenta",
+      "allAccounts": "Todas las cuentas",
+      "estimateHint": "La estimación se basa en cambios de la cuota local. El uso ambiguo o solapado solo aparece en «Todas las cuentas»."
     },
     "dataDir": {
       "label": "Carpeta de datos:",
@@ -10304,5 +10499,27 @@
     "login": "Sigue los pasos para acceder y vuelve tras la autorización.",
     "hidden": "Si no ves la cuenta, revisa la búsqueda, los filtros y los grupos o actualiza la lista.",
     "action": "Pulsa el botón resaltado y confirma el destino y el modo de inicio. El cliente podría reiniciarse."
+  },
+  "codexRepair": {
+    "backup": "Último reinicio {{time}}",
+    "changed": "Los ajustes cambiaron. Revisa e inténtalo de nuevo.",
+    "conflict": "El nombre del proveedor HTTP ya está en uso.",
+    "description": "Restablece config.toml sin borrar la sesión ni los chats. Solo se guarda la última copia local.",
+    "disable": "Desactivar WebSocket",
+    "disableConfirm": "Las cuentas oficiales usarán un perfil HTTPS aparte. Algunos chats podrían quedar ocultos. Guarda tu trabajo.",
+    "enable": "Activar WebSocket",
+    "enableConfirm": "Permite WebSocket y recupera la conexión integrada para cuentas oficiales. Guarda tu trabajo.",
+    "hint": "Si antes de recibir respuestas ves reconexiones de 1/5 a 5/5, desactívalo para probar la transmisión HTTP.",
+    "invalid": "Conexión desconocida. Revisa o restablece config.toml.",
+    "prepare": "Preparar la CLI",
+    "reset": "Restablecer",
+    "resetConfirm": "Se quitarán ajustes personalizados como MCP y modelos. Al iniciar se configurarán los servicios vinculados. Guarda tu trabajo.",
+    "restart": "Aplicar y reiniciar",
+    "saved": "Ajustes aplicados.",
+    "target": "Se aplica a {{name}}",
+    "title": "Restablecer ajustes",
+    "transport": "Transporte WebSocket",
+    "undo": "Deshacer",
+    "undoConfirm": "La última copia reemplazará config.toml. Se perderán los cambios posteriores."
   }
 }

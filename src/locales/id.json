@@ -130,7 +130,11 @@
       "historyMissing": "Catatan pengujian tidak ditemukan.",
       "invalidId": "Pengenal catatan tidak valid.",
       "providerUnavailable": "Penyedia atau kunci API tersimpan tidak tersedia.",
-      "providerChanged": "Alamat atau protokol berubah. Mulai tes baru."
+      "providerChanged": "Alamat atau protokol berubah. Mulai tes baru.",
+      "fingerprintDataUnavailable": "Data detektor referensi gagal dimuat. Periksa jaringan lalu coba perbarui.",
+      "fingerprintImageFailed": "Gagal merender gambar tantangan.",
+      "fingerprintImageRequired": "Mode gambar memerlukan pembuatan gambar tantangan sebelum dimulai.",
+      "fingerprintProbeUnavailable": "Probe tokenisasi tidak tersedia untuk target ini."
     },
     "title": "Uji akun",
     "description": "Bandingkan akun secara paralel dengan instruksi yang sama. Satu soal tidak membuktikan penurunan kemampuan.",
@@ -203,7 +207,93 @@
     "savePromptFailed": "Pertanyaan khusus gagal disimpan. Coba lagi.",
     "unpinPrompt": "Lepas sematan pertanyaan",
     "replacePinnedPrompt": "Ganti pertanyaan yang disematkan",
-    "pinPrompt": "Sematkan pertanyaan khusus"
+    "pinPrompt": "Sematkan pertanyaan khusus",
+    "fingerprint": {
+      "accountModel": "Model akun",
+      "advancedOptions": "Opsi lanjutan",
+      "bankBuiltAt": "Dibuat",
+      "bankDownloadNow": "Unduh sekarang",
+      "bankModels": "{{count}} model referensi",
+      "bankReady": "{{models}} model · versi {{date}}",
+      "bankRefresh": "Periksa",
+      "bankTitle": "Bank referensi Dubias",
+      "bankWillDownload": "Belum diunduh (~7,5 MB akan diunduh otomatis saat pertama dijalankan)",
+      "baselineDriftHint": "Jumlah token masukan berubah antar probe dasar yang sama ({{start}} → {{end}}). Mungkin ada sisipan dinamis, perubahan rute, atau selisih hitung.",
+      "baselineRange": "Token dasar: {{start}} → {{end}}",
+      "challengeIndex": "Putaran {{index}}",
+      "description": "Mengidentifikasi model asli lewat preferensi angka acak Dubias dalam 3 tantangan terpisah. Mendukung akun OAuth resmi dan penyedia API dalam satu batch.",
+      "detailOverview": "Kandidat",
+      "detailSamples": "Sampel",
+      "detailTokenizer": "Tokenisasi",
+      "disclaimer": "Probabilitas bersifat relatif dalam bank referensi Dubias dan hanya untuk verifikasi silang.",
+      "effortDefault": "Bawaan (lewati)",
+      "effortMinimal": "Sangat rendah",
+      "effortNone": "Nonaktif",
+      "family": "Keluarga",
+      "imageModeBadge": "Mode gambar",
+      "imageModeHelp": "Merender perintah menjadi PNG abu-abu acak untuk mengurangi filter kata kunci proxy. Memerlukan model bervisi.",
+      "imageModeLabel": "Mode tantangan gambar",
+      "inspectDetails": "Rincian",
+      "mixedBatchHint": "Anda dapat memilih kedua tab untuk membandingkan dalam satu batch.",
+      "modeBenchmark": "Uji kemampuan",
+      "modeFingerprint": "Sidik jari model",
+      "modeSwitchAria": "Mode pengujian",
+      "phase": {
+        "finished": "Selesai",
+        "preparing": "Menyiapkan data referensi…",
+        "probing": "Menjalankan probe tokenisasi…",
+        "sampling": "Mengambil 3 tantangan…",
+        "scoring": "Menghitung sidik jari…"
+      },
+      "prediction": "Model terdeteksi",
+      "preparingImages": "Merender gambar tantangan…",
+      "probUnavailable": "Tanpa kalibrasi",
+      "probability": "Keyakinan",
+      "probeExtraSummary": "+ maks {{max}} probe tokenisasi",
+      "rawTokenizerReport": "Laporan mentah tokenisasi",
+      "requestSummary": "{{targets}} target · {{requests}} permintaan utama",
+      "requested": "Diminta",
+      "resultsTitle": "Hasil sidik jari model",
+      "returned": "Dikembalikan",
+      "score": "Skor",
+      "sequencePassed": "Urutan valid",
+      "sourceAccounts": "Akun resmi",
+      "sourceProviders": "Penyedia API",
+      "startAction": "Mulai sidik jari",
+      "stopProbe": "Hentikan probe",
+      "tokenizerClass": "Kelas tokenisasi",
+      "tokenizerLabel": "Tokenisasi",
+      "tokenizerOptionHelp": "Mengirim 12–22 permintaan singkat tambahan untuk mengenali tokenisasi dan mendeteksi pergeseran baseline.",
+      "tokenizerOptionLabel": "Probe tokenisasi diferensial",
+      "tokenizerProbing": "Memeriksa {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "Selesai",
+        "failed": "Probe gagal",
+        "pending": "Menunggu",
+        "running": "Memeriksa",
+        "stopped": "Dihentikan lebih awal",
+        "unavailable": "Data token tidak tersedia"
+      },
+      "transport": "Jalur",
+      "verdict": {
+        "low_confidence": "Keyakinan rendah",
+        "match": "Sesuai model yang diminta",
+        "mismatch": "Berbeda dari model yang diklaim",
+        "not_model": "Urutan angka abnormal — peringkat ditahan",
+        "same_family": "Keluarga sama, varian berbeda",
+        "unlisted": "Model tidak ada di bank",
+        "unscorable": "Angka valid tidak mencukupi"
+      },
+      "warning": {
+        "baseline_drift": "Pergeseran baseline masukan",
+        "calibration_unavailable": "Kalibrasi tidak tersedia",
+        "claimed_model_unlisted": "Model klaim tidak terdaftar",
+        "low_confidence": "Keyakinan di bawah 75%",
+        "partial_samples": "Sampel sebagian",
+        "response_model_changed": "Model respons berubah saat pengujian",
+        "sequence_rejected": "Anomali urutan terdeteksi"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "Reset mingguan terdekat",
@@ -356,7 +446,10 @@
       "averageSpeed": "Kecepatan rata-rata",
       "serviceUnavailable": "Layanan API tidak tersedia. Coba lagi.",
       "tierAdjusted": "Diubah ke standar",
-      "averageCache": "Rata-rata hit cache"
+      "averageCache": "Rata-rata hit cache",
+      "accountRefreshFailed": "Gagal memperbarui kuota akun. Coba lagi.",
+      "quotaReadAfterRefreshFailed": "Kuota akun diperbarui, tetapi statistik terbaru gagal dimuat.",
+      "quotaReadFailed": "Gagal memuat kuota terbaru. Coba lagi."
     },
     "apiKeyAccount": "Akun API Key",
     "status": "Keadaan",
@@ -632,7 +725,9 @@
         "copyAuthFailed": "Gagal menyalin tautan. Coba lagi.",
         "sessionTimeout": "Waktu masuk habis. Buka kembali peramban untuk memulai lagi.",
         "denied": "Google tidak memberikan akses. Coba masuk lagi.",
-        "copyError": "Salin pesan kesalahan"
+        "copyError": "Salin pesan kesalahan",
+        "emptyCode": "agy tidak menerima kode. Buka kembali tautan masuk dan tempel seluruh kode baru.",
+        "exchangeNetwork": "Tidak dapat terhubung ke Google untuk menyelesaikan proses masuk. Periksa jaringan dan proksi, lalu minta kode baru."
       },
       "refreshAll": "Segarkan Semua",
       "refreshSuccess": "Berhasil diperbarui",
@@ -816,7 +911,8 @@
     },
     "previewTruncated": "Pratinjau hanya menampilkan sebagian konten. Penyalinan atau pengunduhan mencakup seluruh JSON.",
     "operationFailedTitle": "Operasi gagal",
-    "secondUnit": "dtk"
+    "secondUnit": "dtk",
+    "remainingQuota": "Sisa kuota"
   },
   "floatingCard": {
     "selectPlatform": "Ganti platform",
@@ -1352,7 +1448,9 @@
       "general": "Umum",
       "network": "Jaringan",
       "about": "Tentang",
-      "data": "Manajemen Data"
+      "data": "Manajemen Data",
+      "appearance": "Tampilan",
+      "platforms": "Platform"
     },
     "general": {
       "accountLevelRefreshSummary": "Tampilkan pengaturan",
@@ -1754,7 +1852,8 @@
       "proxyNoProxyDesc": "Dipisahkan koma; host yang cocok akan melewati proxy.",
       "proxyNoProxyPlaceholder": "127.0.0.1,localhost,::1​",
       "proxyUrlRequired": "URL Proxy tidak boleh kosong saat proxy global diaktifkan.",
-      "reportApplyFailed": "Pengaturan tersimpan, tetapi layanan laporan gagal dimulai. {{error}}"
+      "reportApplyFailed": "Pengaturan tersimpan, tetapi layanan laporan gagal dimulai. {{error}}",
+      "externalTitle": "Jaringan eksternal"
     },
     "about": {
       "appName": "Juling​",
@@ -2451,6 +2550,10 @@
       "claudeAndGptModels": "Model Claude dan GPT",
       "weeklyLimit": "Batas mingguan",
       "fiveHourLimit": "Batas 5 jam"
+    },
+    "agyQuota": {
+      "unsupported": "Tampilan kuota tidak didukung untuk akun Team / Enterprise ini",
+      "unsupportedShort": "Kuota tdk ada"
     }
   },
   "overview": {
@@ -2994,7 +3097,7 @@
     "oauthProxy": {
       "toggle": "Masuk lewat proksi",
       "hint": "Jendela bawaan, pertukaran token, dan pemeriksaan kuota pertama memakai proksi ini. Matikan opsi ini jika proses masuk memerlukan jendela pop-up.",
-      "macUnavailable": "Versi macOS ini belum mendukung proksi di jendela bawaan.",
+      "macUnavailable": "Proksi di jendela masuk bawaan memerlukan macOS 14 atau versi lebih baru.",
       "reauthExit": "Login ini memakai keluaran: {{name}}",
       "urlLabel": "Tautan proksi",
       "urlPlaceholder": "HTTP(S), SOCKS5, atau tautan node",
@@ -4252,7 +4355,23 @@
         "ultra": "Tertinggi"
       },
       "quotaSkipped": "Dilewati",
-      "quotaExhausted": "Dilewati karena kuota habis"
+      "quotaExhausted": "Dilewati karena kuota habis",
+      "accountStaggerAnchorBadge": "Pemicu",
+      "accountStaggerDisabledPoolHint": "Antrean bertahap tidak tersedia pada pool Layanan API; beralihlah ke pemilihan akun manual.",
+      "accountStaggerHint": "Jika lebih dari 0, putaran hanya dimulai saat kuota akun pertama direset, lalu membangunkan akun berikutnya secara berurutan sesuai jeda ini.",
+      "accountStaggerInvalid": "Masukkan bilangan bulat antara 0 dan 1440 menit.",
+      "accountStaggerLabel": "Jeda bertahap antar akun",
+      "accountStaggerMoveDown": "Pindah ke bawah",
+      "accountStaggerMoveUp": "Pindah ke atas",
+      "accountStaggerNeedTwoAccountsHint": "Pilih minimal 2 akun agar bangun bertahap berlaku.",
+      "accountStaggerOrderLabel": "Urutan bangun (akun ke-1 memicu saat reset)",
+      "accountStaggerWindowWarn": "({{count}} − 1) akun × {{minutes}} mnt = {{total}} mnt melebihi jendela 5 jam biasa; periksa kembali jeda ini.",
+      "cancelStaggerRound": "Hentikan antrean",
+      "manualRunStaggerConfirm": "Mulai bangun bertahap \"{{name}}\" sekarang? Akun #1 akan dibangunkan segera, dan {{rest}} akun lainnya di latar belakang setiap {{minutes}} menit.",
+      "noticeStaggerCancelled": "Antrean bangun bertahap aktif dihentikan",
+      "scheduleStaggerBadge": "Bertahap {{minutes}} mnt",
+      "staggerNextAccount": "Berikutnya: {{account}} ({{time}})",
+      "staggerProgressLabel": "Antrean bertahap {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "Manajer Sesi",
@@ -5421,7 +5540,9 @@
         "accountConcurrencyUnlimited": "Tanpa batas",
         "accountConcurrencyHint": "Timpa batas konkurensi untuk akun ini (0 tanpa batas, maks. 64). Kosongkan untuk mengikuti batas global.",
         "accountConcurrencyInvalid": "Masukkan bilangan bulat dari 0 hingga 64.",
-        "accountConcurrencySaveFailed": "Gagal menyimpan batas konkurensi akun."
+        "accountConcurrencySaveFailed": "Gagal menyimpan batas konkurensi akun.",
+        "chatToolSearch": "Cari alat Chat",
+        "chatToolSearchHint": "Codex memuat alat sesuai kebutuhan untuk penyedia Chat yang mendukung pemanggilan fungsi. Pencarian web tidak ikut diaktifkan."
       },
       "validation": {
         "numberRange": "Masukkan angka dari {{min}} hingga {{max}}"
@@ -5495,7 +5616,8 @@
         "officialDefaultSpeed": "Jalur langganan resmi tidak mendukung penggantian kecepatan. Percobaan ini dikirim dengan kecepatan bawaan.",
         "sentTier": "Dikirim: {{tier}}",
         "originalTier": "Tingkat awal: {{tier}}",
-        "moreFilters": "Filter lainnya"
+        "moreFilters": "Filter lainnya",
+        "turnAccounting": "Per giliran"
       },
       "timeouts": {
         "retryTitle": "Percobaan ulang pengiriman dan akun",
@@ -6933,6 +7055,30 @@
       "legacyReasonQuota": "Kuota rendah",
       "legacyReasonManual": "Reset manual",
       "legacyReasonCheck": "Pemeriksaan latar"
+    },
+    "accountAlias": {
+      "edit": "Edit nama tampilan akun",
+      "error": "Gagal menyimpan nama tampilan",
+      "name": "Nama tampilan",
+      "placeholder": "Kosongkan untuk menampilkan email"
+    },
+    "desktopResume": {
+      "observed": "Giliran baru terdeteksi"
+    },
+    "skydive": {
+      "resetAt": "Reset pada {{date}}",
+      "trial": "Uji coba",
+      "trialRemaining": "Tersisa ≈{{minutes}} / 60 mnt"
+    },
+    "switchOrder": {
+      "default": "Urutan bawaan",
+      "expiry": "Segera kedaluwarsa",
+      "global": "Ikuti setelan global",
+      "hint": "Bandingkan akun yang memenuhi syarat secara berurutan. Gunakan sisa kuota jangka pendek atau mingguan jika hanya itu yang tersedia. Jika sama, pilih akun yang paling lama tidak digunakan.",
+      "limitHint": "Beralih saat salah satu sisa kuota mencapai atau di bawah ambang. Pilih 0% agar kuota habis terpakai.",
+      "limits": "Ambang peralihan",
+      "plan": "Paket",
+      "title": "Prioritas peralihan"
     }
   },
   "codebuddy": {
@@ -8277,7 +8423,8 @@
       "signIn": "Masuk ke WorkBuddy AI di browser.",
       "switch": "Setelah otorisasi, ganti akun edisi internasional dari daftar.",
       "credits": "Lihat sisa kredit di kartu akun."
-    }
+    },
+    "dailyReset": "Atur ulang harian · {{time}}"
   },
   "workbuddy": {
     "errors": {
@@ -9680,7 +9827,8 @@
       "audio_input": "Masukan audio",
       "video_input": "Masukan video",
       "compact": "Pemadatan konteks"
-    }
+    },
+    "chatWebSearch": "Jika gerbang mendukung pencarian mandiri, atur standalone_web_search = true di bagian [features] dalam config.toml. Untuk menonaktifkan pencarian web, atur web_search = \"disabled\" di tingkat teratas."
   },
   "multiAgent": {
     "title": "Kompatibilitas agen",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "Penggunaan Sesi",
-      "calibration": "Kapasitas Kuota"
+      "calibration": "Kapasitas Kuota",
+      "estimates": "Perkiraan penggunaan"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "Sisa Mingguan",
         "resetAt": "Reset Mingguan",
         "windowDrop": "Turun di Jendela"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} akun",
+        "accountsHint": "{{total}} akun · Klik untuk memfilter pemakaian sesi akun",
+        "accountsTitle": "Kuota & Pemakaian Lokal per Akun",
+        "cacheBasis": "Cache {{pct}}% · Kalibrasi otomatis {{days}}h",
+        "carpoolBadge": "Kuota Bersama",
+        "carpoolSectionHint": "Memisahkan pemakaian perangkat ini dari total konsumsi grup keluarga pada jendela saat ini",
+        "carpoolSectionTitle": "Pool Bersama Ultra · Pemakaian Perangkat Ini",
+        "carpoolShort": "Bersama",
+        "carpoolTag": "Grup Keluarga / Bersama",
+        "carpoolTooltip": "Kuota bersama terdeteksi (~{{pct}}% penurunan terjadi tanpa aktivitas lokal). Kapasitas dikalibrasi dari jam beban lokal tinggi.",
+        "colLocal7d": "Perangkat Ini (7h)",
+        "colLocalQuota": "Perangkat Ini (Mg / 5j)",
+        "colLocalWindow": "Perangkat Ini (Rentang)",
+        "customEnd": "Waktu Akhir",
+        "customStart": "Waktu Mulai",
+        "h5PoolInline": "Pool 5j {{usd}} · 5j/mg {{ratio}}×",
+        "h5ResetLabel": "Reset 5j: {{time}}",
+        "inspectBtn": "Pakai",
+        "local7dSummary": "Perangkat ini 7h: {{usd}} ({{tokens}})",
+        "local7dTitle": "{{turns}} putaran · {{tokens}}",
+        "localH5Used": "Perangkat Ini (Jendela 5j)",
+        "localWeeklyUsed": "Perangkat Ini (Mingguan)",
+        "modelTableTitle": "Kapasitas Token Setara Model ({{tier}})",
+        "neonH5Inline": "5j {{h5}} · {{rate}}/1M",
+        "neonRateOnly": "Tarif rata {{rate}}/1M",
+        "neonWeeklyTokens": "Token Gemini 4 Neon (100% Mingguan)",
+        "pendingSample": "Mengumpulkan sampel kuota…",
+        "poolTotalUsed": "Total pool {{pct}}",
+        "range14d": "14 Hari Terakhir",
+        "remainingNeon": "Sisa perkiraan: {{tokens}} Neon",
+        "showAllModels": "Semua Model",
+        "showNeonOnly": "Fokus Neon",
+        "subtitle": "Memperkirakan nilai API mingguan 100% dan token Gemini 4 Neon untuk Pro / Ultra secara otomatis tanpa memilih siklus manual.",
+        "tierCardTitle": "Setara Kuota Mingguan {{tier}}",
+        "viewAccountUsage": "Lihat Pemakaian",
+        "weeklyApiValue": "Nilai API Mingguan 100%",
+        "weeklyResetLabel": "Reset mingguan: {{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "7 Hari Terakhir",
       "30d": "30 Hari Terakhir",
       "month": "Bulan Ini",
-      "all": "Semua Waktu"
+      "all": "Semua Waktu",
+      "custom": "Rentang Kustom",
+      "customFrom": "Tanggal Mulai",
+      "customInterval": "Rentang Tanggal",
+      "customTo": "Tanggal Akhir"
     },
     "granularity": {
       "label": "Granularitas",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "Ruang Kerja",
       "allModels": "Semua Model",
       "allWorkspaces": "Semua Ruang Kerja",
-      "searchPlaceholder": "Cari judul, ID sesi, ruang kerja, model…"
+      "searchPlaceholder": "Cari judul, ID sesi, ruang kerja, model…",
+      "accountLabel": "Akun",
+      "allAccounts": "Semua Akun",
+      "estimateHint": "Perkiraan berdasarkan perubahan kuota lokal. Penggunaan yang tidak jelas atau tumpang tindih hanya muncul di Semua Akun."
     },
     "dataDir": {
       "label": "Folder Data:",
@@ -10304,5 +10499,27 @@
     "login": "Ikuti petunjuk masuk dan kembali setelah otorisasi.",
     "hidden": "Akun tidak terlihat. Periksa pencarian, filter dan grup atau muat ulang daftar.",
     "action": "Klik tombol yang disorot dan konfirmasi tujuan serta opsi mulai. Aplikasi bisa dimulai ulang."
+  },
+  "codexRepair": {
+    "backup": "Terakhir diatur ulang {{time}}",
+    "changed": "Setelan berubah. Periksa lalu coba lagi.",
+    "conflict": "Nama penyedia HTTP sudah digunakan.",
+    "description": "Atur ulang config.toml tanpa menghapus login atau obrolan. Hanya cadangan lokal terbaru yang disimpan.",
+    "disable": "Matikan WebSocket",
+    "disableConfirm": "Akun resmi akan memakai profil HTTPS terpisah. Beberapa obrolan mungkin tersembunyi. Simpan pekerjaan Anda.",
+    "enable": "Aktifkan WebSocket",
+    "enableConfirm": "Izinkan WebSocket dan pulihkan koneksi bawaan akun resmi. Simpan pekerjaan Anda.",
+    "hint": "Jika balasan baru muncul setelah koneksi ulang 1/5 hingga 5/5, coba matikan untuk memakai aliran HTTP.",
+    "invalid": "Koneksi tidak dikenali. Periksa atau atur ulang config.toml.",
+    "prepare": "Siapkan CLI",
+    "reset": "Atur ulang",
+    "resetConfirm": "Setelan khusus termasuk MCP dan model akan dihapus. Layanan tertaut akan diatur kembali saat mulai. Simpan pekerjaan Anda.",
+    "restart": "Terapkan dan mulai ulang",
+    "saved": "Setelan diterapkan.",
+    "target": "Berlaku untuk {{name}}",
+    "title": "Pulihkan setelan awal",
+    "transport": "Koneksi WebSocket",
+    "undo": "Urungkan",
+    "undoConfirm": "Cadangan terakhir akan mengganti config.toml. Perubahan setelahnya akan hilang."
   }
 }

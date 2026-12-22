@@ -1,6 +1,7 @@
 //! Connection-local HTTP replay. Every cached item remains scoped to its original owner.
 use super::super::{contract::ServiceError, mapping::Prepared};
 use serde_json::{json, Value};
+use super::super::identity::rebuild;
 use std::collections::{BTreeMap, VecDeque};
 
 const MAX_CALLS: usize = 512;
@@ -21,6 +22,7 @@ pub(super) struct History {
 }
 struct Checkpoint {
     id: String,
+    parameters: serde_json::Map<String, Value>,
     input: Vec<Value>,
     output: Vec<Value>,
     connection_local: bool,
@@ -215,6 +217,13 @@ impl History {
         let mut full = body.clone();
         full["input"] = Value::Array(input);
         full.as_object_mut().unwrap().remove("previous_response_id");
+        // Only inherit settings from this fully verified owner and response.
+        // A previously forced tool may never force another execution.
+        for (key, value) in &checkpoint.parameters {
+            if full.get(key).is_none() {
+                full[key.as_str()] = rebuild::inherited_parameter(key, value.clone());
+            }
+        }
         Ok(Some(full))
     }
 
@@ -410,19 +419,26 @@ impl History {
         id: &str,
         terminal_output: Option<&Vec<Value>>,
     ) {
-        let root_known = prepared
-            .replay_body()
-            .get("previous_response_id")
-            .is_none_or(Value::is_null)
-            || self.checkpoint.as_ref().is_some_and(|checkpoint| {
-                checkpoint.complete_for_rebuild
-                    && !checkpoint.connection_local
-                    && prepared
-                        .replay_body()
-                        .get("previous_response_id")
-                        .and_then(Value::as_str)
-                        == Some(&checkpoint.id)
-            });
+        let body = prepared.replay_body();
+        let parent = self.checkpoint.as_ref().filter(|checkpoint| {
+            checkpoint.complete_for_rebuild
+                && !checkpoint.connection_local
+                && checkpoint.owner.matches(prepared)
+                && body.get("previous_response_id").and_then(Value::as_str) == Some(&checkpoint.id)
+        });
+        let root_known =
+            body.get("previous_response_id").is_none_or(Value::is_null) || parent.is_some();
+        let mut parameters = rebuild::checkpoint_parameters(body);
+        if let Some(parent) = parent {
+            for (key, value) in &parent.parameters {
+                if body.get(key).is_none() {
+                    parameters.insert(
+                        key.clone(),
+                        rebuild::inherited_parameter(key, value.clone()),
+                    );
+                }
+            }
+        }
         let mut input = self
             .logical_input(&prepared.replay_body())
             .or_else(|| {
@@ -465,6 +481,7 @@ impl History {
         // Retain one full current anchor. The auxiliary call cache has its own
         // LRU budget and must not truncate conversation or interruption state.
         self.checkpoint = Some(Checkpoint {
+            parameters,
             id: id.into(),
             input,
             output,

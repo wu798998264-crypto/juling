@@ -59,3 +59,6 @@ mod remote_service_tests;
 #[cfg(test)]
 #[path = "codex_account_tests_quota_proxy_persistence.rs"]
 mod quota_proxy_persistence_tests;
+
+#[path = "codex_switch_order.rs"]
+mod switch_order;

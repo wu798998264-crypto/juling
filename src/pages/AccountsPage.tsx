@@ -44,6 +44,7 @@ import { Page } from '../types/navigation'
 import {
   getAntigravityTierBadge,
 } from '../utils/account'
+import { isAntigravityQuotaUnsupported } from '../utils/account'
 import { formatGoogleValidationUrl } from '../utils/googleValidationUrl'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
@@ -523,9 +524,22 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     ? pendingOAuthAccount?.email ?? pendingOAuthEmailInput.trim()
     : editingAccountNoteAccount?.email ?? ''
 
+  const oauthFlowIdRef = useRef('')
+  const completingOAuthRef = useRef('')
+  const submittingOAuthRef = useRef('')
+  const [oauthAttempt, setOauthAttempt] = useState(0)
+  const invalidateOAuth = useCallback(() => {
+    const previous = oauthFlowIdRef.current
+    oauthFlowIdRef.current = ''
+    completingOAuthRef.current = ''
+    submittingOAuthRef.current = ''
+    if (previous) void accountService.cancelOAuthLogin(previous).catch(() => {})
+  }, [])
   const reauthorization = useRef<AntigravityReauthorization | null>(null)
   const authorizing = useRef<AntigravityReauthorization | null>(null)
   const openPendingOAuthAccount = useCallback((account: Account, resume?: () => Promise<void>) => {
+    invalidateOAuth()
+    setOauthAttempt(n => n + 1)
     reauthorization.current = isPendingAntigravityAccount(account) ? null : { accountId: account.id, resume }
     setAddTargetGroupId(null)
     setShowErrorModal(null)
@@ -546,10 +560,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setPendingOAuthEmailInput(account.email)
     setAddStatus('idle')
     setAddMessage('')
-  }, [setAccountNoteError])
+  }, [setAccountNoteError, invalidateOAuth])
 
   const isReauthorizing = Boolean(pendingOAuthAccount && !isPendingAntigravityAccount(pendingOAuthAccount))
-  const authorizeSelectedAccount = useCallback(async (start: boolean) => {
+  const authorizeSelectedAccount = useCallback(async (start: boolean, flowId: string) => {
     const request = reauthorization.current
     if (!request || authorizing.current === request) return
     authorizing.current = request
@@ -557,11 +571,11 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setAddMessage(t('accounts.oauth.authorizing'))
     try {
       const authorize = start ? accountService.startOAuthLogin : accountService.completeOAuthLogin
-      const result = await authorize(undefined, request.accountId)
-      if (reauthorization.current !== request) return
+      const result = await authorize(flowId, undefined, request.accountId)
+      if (reauthorization.current !== request || oauthFlowIdRef.current !== flowId) return
       if (result.id !== request.accountId) throw new Error('ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH')
       await fetchAccounts()
-      if (!takeAntigravityResume(reauthorization, request, result.id)) return
+      if (oauthFlowIdRef.current !== flowId || !takeAntigravityResume(reauthorization, request, result.id)) return
       setShowAddModal(false)
       setPendingOAuthAccount(null)
       setPendingOAuthEmailInput('')
@@ -578,10 +592,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         }
       }
     } catch (error) {
-      if (reauthorization.current !== request) return
+      if (reauthorization.current !== request || oauthFlowIdRef.current !== flowId) return
       setAddStatus('error')
       setAddMessage(antigravityErrorText(formatAntigravitySwitchError(t, error)))
-      setOauthUrl('')
+      setOauthAttempt(n => n + 1)
     } finally {
       if (authorizing.current === request) authorizing.current = null
     }
@@ -750,8 +764,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const showAddModalRef = useRef(showAddModal)
   const addTabRef = useRef(addTab)
-  const oauthUrlRef = useRef(oauthUrl)
-  const addStatusRef = useRef(addStatus)
   const oauthAccountNoteFormRef = useRef(oauthAccountNoteForm)
   const addTargetGroupIdRef = useRef<string | null>(null)
   const colorPickerRef = useRef<HTMLDivElement>(null)
@@ -759,8 +771,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   useEffect(() => {
     showAddModalRef.current = showAddModal
     addTabRef.current = addTab
-    oauthUrlRef.current = oauthUrl
-    addStatusRef.current = addStatus
     oauthAccountNoteFormRef.current = oauthAccountNoteForm
     addTargetGroupIdRef.current = addTargetGroupId
   }, [showAddModal, addTab, oauthUrl, addStatus, oauthAccountNoteForm, addTargetGroupId])
@@ -1433,90 +1443,88 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showColorPicker])
 
-  useEffect(() => {
-    let unlistenUrl: UnlistenFn | undefined
-    let unlistenCallback: UnlistenFn | undefined
-
-    listen<string>('oauth-url-generated', (event) => {
-      setOauthUrl(String(event.payload || ''))
-    }).then((fn) => {
-      unlistenUrl = fn
-    })
-
-    listen('oauth-callback-received', async () => {
-      if (!showAddModalRef.current) return
-      if (addTabRef.current !== 'oauth') return
-      if (addStatusRef.current === 'loading') return
-      if (!oauthUrlRef.current) return
-
-      setOauthCallbackSubmitting(false)
-      setOauthCallbackError(null)
-      if (reauthorization.current) return authorizeSelectedAccount(false)
-      setAddStatus('loading')
-      setAddMessage(t('accounts.oauth.authorizing'))
-      try {
-        const newAccount = await accountService.completeOAuthLogin(
-          buildAntigravityAccountNoteUpdate(oauthAccountNoteFormRef.current),
-        )
-        await fetchAccounts()
-        await fetchCurrentAccount(antigravityRuntimeTarget)
-        await assignAccountsToAddTargetGroup([newAccount], addTargetGroupIdRef.current)
-        setAddStatus('success')
-        setAddMessage(t('accounts.oauth.success'))
-        setTimeout(() => {
-          setShowAddModal(false)
-          setAddStatus('idle')
-          setAddMessage('')
-          setOauthUrl('')
-        }, 1200)
-      } catch (e) {
-        setAddStatus('error')
-        setAddMessage(t('accounts.oauth.failed', { error: String(e) }))
-      }
-    }).then((fn) => {
-      unlistenCallback = fn
-    })
-
-    return () => {
-      if (unlistenUrl) unlistenUrl()
-      if (unlistenCallback) unlistenCallback()
+  const authorizeOAuth = useCallback(async (start: boolean, flowId = oauthFlowIdRef.current) => {
+    if (!flowId || flowId !== oauthFlowIdRef.current || completingOAuthRef.current === flowId) return
+    if (!showAddModalRef.current || addTabRef.current !== 'oauth') return
+    completingOAuthRef.current = flowId
+    const current = () => oauthFlowIdRef.current === flowId
+    setOauthCallbackSubmitting(false)
+    setOauthCallbackError(null)
+    if (reauthorization.current) return authorizeSelectedAccount(start, flowId)
+    const groupId = addTargetGroupIdRef.current
+    const note = buildAntigravityAccountNoteUpdate(oauthAccountNoteFormRef.current)
+    setAddStatus('loading')
+    setAddMessage(t('accounts.oauth.authorizing'))
+    try {
+      const account = start
+        ? await startOAuthLogin(note, flowId)
+        : await accountService.completeOAuthLogin(flowId, note)
+      if (!current()) return
+      await fetchAccounts()
+      await fetchCurrentAccount(antigravityRuntimeTarget)
+      if (!current()) return
+      await assignAccountsToAddTargetGroup([account], groupId)
+      if (!current()) return
+      setAddStatus('success')
+      setAddMessage(t('accounts.oauth.success'))
+      window.setTimeout(() => {
+        if (!current()) return
+        setShowAddModal(false)
+        setAddStatus('idle')
+        setAddMessage('')
+        setOauthUrl('')
+      }, 1200)
+    } catch (error) {
+      if (!current()) return
+      setAddStatus('error')
+      setAddMessage(t('accounts.oauth.failed', { error: formatAntigravitySwitchError(t, error) }))
+      setOauthAttempt(n => n + 1)
     }
-  }, [assignAccountsToAddTargetGroup, fetchAccounts, fetchCurrentAccount, authorizeSelectedAccount, antigravityRuntimeTarget, t])
+  }, [assignAccountsToAddTargetGroup, fetchAccounts, fetchCurrentAccount, startOAuthLogin, authorizeSelectedAccount, antigravityRuntimeTarget, t])
 
   useEffect(() => {
-    if (!showAddModal || addTab !== 'oauth' || oauthUrl) return
-    let active = true
-    accountService
-      .prepareOAuthUrl()
-      .then((url) => {
-        if (active && url) {
-          setOauthUrl(url)
-          setOauthCallbackError(null)
-        }
-      })
-      .catch((e) => {
-        if (!active) return
-        setAddStatus('error')
-        setAddMessage(t('accounts.oauth.failed', { error: String(e) }))
-      })
-    return () => { active = false }
-  }, [showAddModal, addTab, oauthUrl, t])
+    let disposed = false
+    const stop = listen<string>('oauth-callback-received', ({ payload }) => {
+      if (!disposed && payload === oauthFlowIdRef.current) void authorizeOAuth(false, payload)
+    })
+    return () => {
+      disposed = true
+      void stop.then(unlisten => unlisten())
+    }
+  }, [authorizeOAuth])
 
+  const targetAccountId = isReauthorizing ? pendingOAuthAccount?.id : undefined
   useEffect(() => {
-    if (showAddModal && addTab === 'oauth') return
-    if (!oauthUrl) return
-    accountService.cancelOAuthLogin().catch(() => { })
     setOauthUrl('')
     setOauthUrlCopied(false)
-  }, [showAddModal, addTab, oauthUrl])
-
-  useEffect(() => {
+    setOauthCallbackSubmitting(false)
+    if (!showAddModal || addTab !== 'oauth') return
+    const flowId = crypto.randomUUID()
+    oauthFlowIdRef.current = flowId
+    void accountService.prepareOAuthUrl(flowId, targetAccountId)
+      .then((url) => {
+        if (oauthFlowIdRef.current !== flowId) {
+          // Cancellation could have arrived while the callback socket was binding.
+          void accountService.cancelOAuthLogin(flowId).catch(() => {})
+          return
+        }
+        setOauthUrl(url)
+        setOauthCallbackError(null)
+      })
+      .catch((error) => {
+        if (oauthFlowIdRef.current !== flowId) return
+        setAddStatus('error')
+        setAddMessage(t('accounts.oauth.failed', { error: formatAntigravitySwitchError(t, error) }))
+      })
     return () => {
-      reauthorization.current = null
-      if (!showAddModalRef.current || addTabRef.current !== 'oauth') return
-      accountService.cancelOAuthLogin().catch(() => { })
+      if (oauthFlowIdRef.current === flowId) invalidateOAuth()
     }
-  }, [])
+  }, [showAddModal, addTab, targetAccountId, oauthAttempt, invalidateOAuth, t])
+
+  useEffect(() => () => {
+    reauthorization.current = null
+    invalidateOAuth()
+  }, [invalidateOAuth])
 
   const handleRefresh = async (accountId: string) => {
     setRefreshing((prev) => new Set(prev).add(accountId))
@@ -1675,6 +1683,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   }, [])
 
   const openAddModal = useCallback((tab: 'oauth' | 'token' | 'import') => {
+    invalidateOAuth()
+    setOauthAttempt(n => n + 1)
     reauthorization.current = null
     setAddTargetGroupId(resolveValidAccountGroupId(grouping.activeGroupId))
     setAddTab(tab)
@@ -1684,7 +1694,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setOauthAccountNoteForm(EMPTY_ANTIGRAVITY_ACCOUNT_NOTE_FORM)
     setPendingOAuthEmailError(null)
     resetAddModalState()
-  }, [grouping.activeGroupId, resetAddModalState, resolveValidAccountGroupId])
+  }, [grouping.activeGroupId, resetAddModalState, resolveValidAccountGroupId, invalidateOAuth])
 
   const consumeExternalProviderImport = useCallback(() => {
     const request = consumeQueuedExternalProviderImportForPlatform('antigravity')
@@ -1725,9 +1735,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const closeAddModal = () => {
     reauthorization.current = null
     showAddModalRef.current = false
-    if (addStatus === 'loading') {
-      accountService.cancelOAuthLogin().catch(() => { })
-    }
+    invalidateOAuth()
     setShowAddModal(false)
     setAddTargetGroupId(null)
     resetAddModalState()
@@ -1755,50 +1763,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     void confirmDeleteTag()
   });
 
-  const runModalAction = async (
-    label: string,
-    action: () => Promise<void>,
-    closeOnSuccess = true
-  ) => {
-    setAddStatus('loading')
-    setAddMessage(t('messages.actionRunning', { action: label }))
-    try {
-      await action()
-      setAddStatus('success')
-      setAddMessage(t('messages.actionSuccess', { action: label }))
-      if (closeOnSuccess) {
-        setTimeout(() => {
-          setShowAddModal(false)
-          resetAddModalState()
-        }, 1200)
-      }
-    } catch (e) {
-      setAddStatus('error')
-      setAddMessage(
-        t('messages.actionFailed', { action: label, error: String(e) })
-      )
-    }
-  }
-
-  const handleOAuthStart = async () => {
-    await runModalAction(t('modals.import.oauthAction'), async () => {
-      const account = await startOAuthLogin(buildAntigravityAccountNoteUpdate(oauthAccountNoteForm))
-      await fetchAccounts()
-      await fetchCurrentAccount(antigravityRuntimeTarget)
-      await assignAccountsToAddTargetGroup([account])
-    })
-  }
-
-  const handleOAuthComplete = async () => {
-    await runModalAction(t('modals.import.oauthAction'), async () => {
-      const account = await accountService.completeOAuthLogin(
-        buildAntigravityAccountNoteUpdate(oauthAccountNoteForm),
-      )
-      await fetchAccounts()
-      await fetchCurrentAccount(antigravityRuntimeTarget)
-      await assignAccountsToAddTargetGroup([account])
-    })
-  }
+  const handleOAuthStart = () => authorizeOAuth(true)
+  const handleOAuthComplete = () => authorizeOAuth(false)
 
   const handleSavePendingOAuthAccount = async () => {
     if (savingPendingOAuthAccount) return
@@ -1849,26 +1815,13 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   }
 
   const handlePendingOAuthStart = async () => {
-    if (!pendingOAuthAccount) return
-    if (isReauthorizing) return authorizeSelectedAccount(true)
-    await runModalAction(t('modals.import.oauthAction'), async () => {
-      const account = await accountService.startOAuthLogin(buildAntigravityAccountNoteUpdate(oauthAccountNoteForm))
-      await fetchAccounts()
-      await fetchCurrentAccount(antigravityRuntimeTarget)
-      await assignAccountsToAddTargetGroup([account])
-    })
+    if (pendingOAuthAccount) await authorizeOAuth(true)
   }
 
   const handlePendingOAuthComplete = async () => {
-    if (!pendingOAuthAccount) return
-    if (isReauthorizing) return authorizeSelectedAccount(false)
-    await runModalAction(t('modals.import.oauthAction'), async () => {
-      const account = await accountService.completeOAuthLogin(buildAntigravityAccountNoteUpdate(oauthAccountNoteForm))
-      await fetchAccounts()
-      await fetchCurrentAccount(antigravityRuntimeTarget)
-      await assignAccountsToAddTargetGroup([account])
-    })
+    if (pendingOAuthAccount) await authorizeOAuth(false)
   }
+
 
   const handleSwitch = (accountId: string) => {
     setMessage(null)
@@ -2252,13 +2205,24 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     const callbackUrl = oauthCallbackInput.trim()
     if (!callbackUrl) return
 
+    const flowId = oauthFlowIdRef.current
+    if (!flowId || submittingOAuthRef.current === flowId) return
+    submittingOAuthRef.current = flowId
     setOauthCallbackSubmitting(true)
     setOauthCallbackError(null)
     try {
-      await accountService.submitOAuthCallbackUrl(callbackUrl)
-    } catch (e) {
-      setOauthCallbackError(String(e).replace(/^Error:\s*/, ''))
-      setOauthCallbackSubmitting(false)
+      await accountService.submitOAuthCallbackUrl(flowId, callbackUrl)
+      // If the OS event listener was still mounting, claim the callback here.
+      await authorizeOAuth(false, flowId)
+    } catch (error) {
+      if (oauthFlowIdRef.current !== flowId) return
+      setOauthCallbackError(formatAntigravitySwitchError(t, error))
+      if (String(error).includes('ANTIGRAVITY_OAUTH_TIMEOUT')) setOauthAttempt(n => n + 1)
+    } finally {
+      if (submittingOAuthRef.current === flowId) {
+        submittingOAuthRef.current = ''
+        setOauthCallbackSubmitting(false)
+      }
     }
   }
 
@@ -2691,6 +2655,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const renderCustomQuotaSection = (account: Account, isList: boolean = false) => (
     <AntigravityQuotaSection
+      quotaUnsupported={isAntigravityQuotaUnsupported(account)}
       items={getQuotaDisplayItems(account)}
       nowMs={quotaNowMs}
       modelItems={isList ? getAntigravityModelQuotaDisplayItems(account, quotaNowMs) : undefined}
@@ -2732,7 +2697,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         hasValidModels &&
         (quotaError?.reason === 'SUBSCRIPTION_REQUIRED' ||
           Boolean(quotaError?.message?.includes('valid license')))
-      const hasQuotaError = Boolean(quotaError?.message) && !isSpuriousSubscriptionError
+      const hasQuotaError = Boolean(quotaError?.message) && !isSpuriousSubscriptionError && !isAntigravityQuotaUnsupported(account)
       const warning = refreshWarnings[account.email]
       const warningLabel =
         warning?.kind === 'auth'
@@ -3379,7 +3344,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         hasValidModels &&
         (quotaError?.reason === 'SUBSCRIPTION_REQUIRED' ||
           Boolean(quotaError?.message?.includes('valid license')))
-      const hasQuotaError = Boolean(quotaError?.message) && !isSpuriousSubscriptionError
+      const hasQuotaError = Boolean(quotaError?.message) && !isSpuriousSubscriptionError && !isAntigravityQuotaUnsupported(account)
       const warning = refreshWarnings[account.email]
       const warningLabel =
         warning?.kind === 'auth'

@@ -254,10 +254,7 @@ async fn start_login_with_platform(platform: &str) -> Result<CodebuddyOAuthStart
         });
     }
 
-    logger::log_info(&format!(
-        "[CodeBuddy OAuth] 登录已启动: login_id={}, state={}",
-        login_id, state
-    ));
+    logger::log_info("[CodeBuddy OAuth] 登录已启动");
 
     Ok(CodebuddyOAuthStartResponse {
         login_id,
@@ -272,31 +269,43 @@ pub async fn start_login() -> Result<CodebuddyOAuthStartResponse, String> {
     start_login_with_platform(CODEBUDDY_PLATFORM).await
 }
 
+fn check_pending_login(
+    pending: &mut Option<PendingOAuthState>,
+    login_id: &str,
+    consume: bool,
+) -> Result<PendingOAuthState, String> {
+    let state = pending.as_ref().ok_or("没有待处理的登录请求")?;
+    if state.login_id != login_id {
+        return Err("login_id 不匹配".into());
+    }
+    if state.cancelled {
+        return Err("登录已取消".into());
+    }
+    if now_timestamp() >= state.expires_at {
+        *pending = None;
+        return Err("登录超时".into());
+    }
+    // The token poll and account lookup both yield. Only the active login may finish.
+    let current = state.clone();
+    if consume {
+        *pending = None;
+    }
+    Ok(current)
+}
+
+fn pending_login(login_id: &str, consume: bool) -> Result<PendingOAuthState, String> {
+    let mut pending = PENDING_OAUTH_STATE
+        .lock()
+        .map_err(|_| "获取锁失败".to_string())?;
+    check_pending_login(&mut pending, login_id, consume)
+}
+
 pub async fn complete_login(login_id: &str) -> Result<CodebuddyOAuthCompletePayload, String> {
     let client = build_client()?;
     let start = now_timestamp();
 
     loop {
-        let state_info = {
-            let pending = PENDING_OAUTH_STATE
-                .lock()
-                .map_err(|_| "获取锁失败".to_string())?;
-            match pending.as_ref() {
-                None => return Err("没有待处理的登录请求".to_string()),
-                Some(s) => {
-                    if s.login_id != login_id {
-                        return Err("login_id 不匹配".to_string());
-                    }
-                    if s.cancelled {
-                        return Err("登录已取消".to_string());
-                    }
-                    if now_timestamp() > s.expires_at {
-                        return Err("登录超时".to_string());
-                    }
-                    s.clone()
-                }
-            }
-        };
+        let state_info = pending_login(login_id, false)?;
 
         let url = format!(
             "{}{}/auth/token?state={}",
@@ -349,6 +358,7 @@ pub async fn complete_login(login_id: &str) -> Result<CodebuddyOAuthCompletePayl
 
                                 let auth_raw = Some(data.clone());
 
+                                pending_login(login_id, false)?;
                                 let account_info = fetch_account_info(
                                     &client,
                                     &access_token,
@@ -375,6 +385,7 @@ pub async fn complete_login(login_id: &str) -> Result<CodebuddyOAuthCompletePayl
                                     }
                                 };
 
+                                pending_login(login_id, true)?;
                                 return Ok(CodebuddyOAuthCompletePayload {
                                     email,
                                     uid,
@@ -407,15 +418,12 @@ pub async fn complete_login(login_id: &str) -> Result<CodebuddyOAuthCompletePayl
                 }
             }
             Err(e) => {
-                logger::log_warn(&format!("[CodeBuddy OAuth] 轮询 token 请求失败: {}", e));
+                logger::log_warn(&format!("[CodeBuddy OAuth] 轮询 token 请求失败: {}", e.without_url()));
             }
         }
 
         if now_timestamp() - start > OAUTH_TIMEOUT_SECONDS as i64 {
-            let mut pending = PENDING_OAUTH_STATE
-                .lock()
-                .map_err(|_| "获取锁失败".to_string())?;
-            *pending = None;
+            clear_pending_login(login_id)?;
             return Err("登录超时".to_string());
         }
 
@@ -1790,5 +1798,47 @@ mod tests {
             token_expiry_at(&json!({ "expiresAt": 1_793_368_047 })),
             Some(1_793_368_047_000)
         );
+    }
+}
+
+#[cfg(test)]
+mod pending_login_tests {
+    use super::*;
+
+    #[test]
+    fn late_or_duplicate_result_cannot_replace_another_login() {
+        let mut slot = Some(PendingOAuthState {
+            login_id: "active".into(),
+            state: "fresh".into(),
+            expires_at: now_timestamp() + 60,
+            cancelled: false,
+        });
+        assert!(check_pending_login(&mut slot, "old", true).is_err());
+        assert_eq!(
+            check_pending_login(&mut slot, "active", false)
+                .unwrap()
+                .state,
+            "fresh"
+        );
+        assert!(slot.is_some());
+        assert!(check_pending_login(&mut slot, "active", true).is_ok());
+        assert!(check_pending_login(&mut slot, "active", true).is_err());
+        assert!(slot.is_none());
+    }
+
+    #[test]
+    fn cancelled_or_expired_result_is_rejected() {
+        let mut slot = Some(PendingOAuthState {
+            login_id: "active".into(),
+            state: "fresh".into(),
+            expires_at: now_timestamp() + 60,
+            cancelled: true,
+        });
+        assert!(check_pending_login(&mut slot, "active", true).is_err());
+        let state = slot.as_mut().unwrap();
+        state.cancelled = false;
+        state.expires_at = now_timestamp();
+        assert!(check_pending_login(&mut slot, "active", true).is_err());
+        assert!(slot.is_none());
     }
 }

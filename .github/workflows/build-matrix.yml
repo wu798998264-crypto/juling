@@ -207,6 +207,10 @@ jobs:
         if: matrix.label == 'ubuntu-22.04'
         run: npm run test:rust:core
 
+      - name: Test Juling CLI and local MCP transport
+        if: matrix.label == 'ubuntu-22.04'
+        run: cargo test --locked -p juling-cli --tests -- --test-threads=1
+
       - name: 🛡️ Test Juling cooldown safety
         if: matrix.label == 'ubuntu-22.04'
         run: npm run test:juling-cooldown

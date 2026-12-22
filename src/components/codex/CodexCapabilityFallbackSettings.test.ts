@@ -10,6 +10,8 @@ function nodes(value: any): any[] {
 function loadSettingsPanel() {
   const callbacks: string[] = [];
   const hook = loadHookModule(new URL('../../pages/SettingsCodexPlatformPanel.tsx', import.meta.url), {
+    '../components/codex/CodexConfigMaintenance': { CodexConfigMaintenance: 'Maintenance' },
+    '../components/codex/CodexSwitchRules': { CodexSwitchRules: 'SwitchRules' },
     '../components/CodexRefreshPlanScopeControl': { CodexRefreshPlanScopeControl: 'Scope' },
     '../components/codex/CodexAppEnhancementSettings': { CodexAppEnhancementSettings: 'Enhancements' },
     '../components/codex/CodexRequestPayloadSetting': { CodexRequestPayloadSetting: 'PayloadPrivacy' },

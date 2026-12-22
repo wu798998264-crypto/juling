@@ -1,4 +1,5 @@
 import type { CodexRoutingCatalog } from "../../types/instance";
+import { CodexConfigMaintenance } from './CodexConfigMaintenance';
 import { resolveCodexAccountDisplayName } from "../../utils/codexAccountDisplayName";
 import { isCodexLaunchCancelled } from '../../utils/codexLaunchCancellation';
 import {
@@ -81,6 +82,7 @@ import type {
 import {
   formatCodexLoginProvider,
   getCodexAuthMetadata,
+  getCodexSkydiveUsage,
   getCodexSubscriptionPresentationForAccount,
   isCodexAccountDisplayCache,
   isCodexApiKeyAccount,
@@ -1954,9 +1956,9 @@ export function CodexLaunchPreviewModal({
                   </div>
                 )}
 
-              {displayQuotaItems.length > 0 && (
+              {(displayQuotaItems.length > 0 || getCodexSkydiveUsage(account)) && (
                 <div className="codex-launch-preview-quota">
-                  <CodexQuotaMiniRows items={displayQuotaItems} t={t} />
+                  <CodexQuotaMiniRows items={displayQuotaItems} account={account ?? undefined} t={t} />
                 </div>
               )}
 
@@ -2357,6 +2359,8 @@ export function CodexLaunchPreviewModal({
                       </button>
                     </section>
                   )}
+                  <CodexConfigMaintenance preview instanceId={instanceId} disabled={busy}
+                    onChanged={() => setConfigReload(value => value + 1)} />
                   <section className="codex-launch-preview-tool-row">
                     <div className="codex-launch-preview-tool-icon">
                       <Wrench size={16} />

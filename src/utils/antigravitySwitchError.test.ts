@@ -18,6 +18,9 @@ test('desktop switch errors use localized keys while path recovery remains intac
   assert.equal(formatAntigravitySwitchError(t, 'ANTIGRAVITY_UNIFIED_CLI_REQUIRED'), 'localized:accounts.oauth.unifiedCliRequired');
   assert.equal(formatAntigravitySwitchError(t, 'ANTIGRAVITY_UNIFIED_CLI_OUTDATED'), 'localized:accounts.oauth.unifiedCliOutdated');
   assert.equal(formatAntigravitySwitchError(t, 'ANTIGRAVITY_OAUTH_GOOGLE_ERROR:admin_policy_enforced'), 'localized:accounts.oauth.googleCallbackError:admin_policy_enforced');
+  assert.equal(formatAntigravitySwitchError(t, 'ANTIGRAVITY_OAUTH_TIMEOUT'), 'localized:common.shared.oauth.sessionTimeout');
+  assert.equal(formatAntigravitySwitchError(t, 'ANTIGRAVITY_OAUTH_NETWORK'), 'localized:common.shared.oauth.exchangeNetwork');
+  assert.equal(formatAntigravitySwitchError(t, 'ANTIGRAVITY_OAUTH_EMPTY_CODE'), 'localized:common.shared.oauth.emptyCode');
   const restartNotice = 'Account switched. Close and reopen the Antigravity desktop app to apply the change.';
   assert.equal(formatAntigravitySwitchError(t, new AntigravityPostSwitchLaunchError(restartNotice)), restartNotice);
 });

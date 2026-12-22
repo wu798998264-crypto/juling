@@ -1,5 +1,6 @@
 import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { requestCodexOfficialAuthorizationManagement } from "../utils/codexAccountServiceNavigation";
+import { CodexSwitchThresholds } from '../components/codex/CodexSwitchThresholds';
 import { Fragment, useEffect, useRef, useState } from "react";
 import { CodexResetHistory } from '../components/codex/CodexResetHistory';
 import { createPortal } from "react-dom";
@@ -2952,6 +2953,13 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                         </button>
                       </div>
                     </label>
+                    {activeAccountNoteMode === "account" && (
+                      <CodexSwitchThresholds
+                        value={activeAccountNoteForm.switchThresholds}
+                        disabled={activeAccountNoteSaving}
+                        onChange={switchThresholds => updateActiveAccountNoteForm({ switchThresholds })}
+                      />
+                    )}
                     <label className="codex-account-note-field">
                       <span>
                         {t("codex.accountNote.otherNoteLabel", "其他备注")}
@@ -3084,6 +3092,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               backupAccountIds,
               preferredAccountIds,
               sessionIdentityMappingEnabled,
+              chatClientToolSearch,
               sessionAffinity,
               sessionAffinityTtlMs,
               imageGenerationAccountPolicies,
@@ -3094,6 +3103,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                 backupAccountIds,
                 preferredAccountIds,
                 sessionIdentityMappingEnabled,
+                chatClientToolSearch,
                 sessionAffinity,
                 sessionAffinityTtlMs,
                 imageGenerationAccountPolicies,

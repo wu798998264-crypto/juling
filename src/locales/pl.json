@@ -130,7 +130,11 @@
       "historyMissing": "Nie znaleziono wpisu testu.",
       "invalidId": "Nieprawidłowy identyfikator wpisu.",
       "providerUnavailable": "Dostawca lub zapisany klucz API jest niedostępny.",
-      "providerChanged": "Adres lub protokół uległ zmianie. Rozpocznij nowy test."
+      "providerChanged": "Adres lub protokół uległ zmianie. Rozpocznij nowy test.",
+      "fingerprintDataUnavailable": "Nie udało się pobrać danych detektora. Sprawdź sieć i spróbuj odświeżyć.",
+      "fingerprintImageFailed": "Nie udało się wyrenderować grafik wyzwań.",
+      "fingerprintImageRequired": "Tryb obrazkowy wymaga wyrenderowania grafik wyzwań przed startem.",
+      "fingerprintProbeUnavailable": "Sonda tokenizera jest niedostępna dla tego celu."
     },
     "title": "Test konta",
     "description": "Porównuj konta równolegle dla tego samego polecenia. Jedno pytanie nie dowodzi spadku możliwości.",
@@ -203,7 +207,93 @@
     "savePromptFailed": "Nie udało się zapisać własnego pytania. Spróbuj ponownie.",
     "unpinPrompt": "Odepnij pytanie",
     "replacePinnedPrompt": "Zastąp przypięte pytanie",
-    "pinPrompt": "Przypnij własne pytanie"
+    "pinPrompt": "Przypnij własne pytanie",
+    "fingerprint": {
+      "accountModel": "Model kont",
+      "advancedOptions": "Opcje zaawansowane",
+      "bankBuiltAt": "Zbudowano",
+      "bankDownloadNow": "Pobierz teraz",
+      "bankModels": "{{count}} modeli referencyjnych",
+      "bankReady": "{{models}} modeli · wersja {{date}}",
+      "bankRefresh": "Sprawdź",
+      "bankTitle": "Baza referencyjna Dubias",
+      "bankWillDownload": "Niepobrana (~7,5 MB zostanie pobrane automatycznie przy pierwszym uruchomieniu)",
+      "baselineDriftHint": "Liczba tokenów wejściowych zmieniła się między identycznymi zapytaniami bazowymi ({{start}} → {{end}}). Możliwa dynamiczna treść, zmiana trasowania lub różnica zliczania.",
+      "baselineRange": "Tokeny bazowe: {{start}} → {{end}}",
+      "challengeIndex": "Runda {{index}}",
+      "description": "Identyfikuje rzeczywisty model na podstawie preferencji liczb losowych Dubias w 3 niezależnych rundach. Łączy oficjalne konta OAuth i dostawców API w jednej partii.",
+      "detailOverview": "Kandydaci",
+      "detailSamples": "Próbki",
+      "detailTokenizer": "Tokenizator",
+      "disclaimer": "Prawdopodobieństwa są względne w ramach bazy Dubias i służą wyłącznie do weryfikacji krzyżowej.",
+      "effortDefault": "Domyślnie (pomiń)",
+      "effortMinimal": "Minimalny",
+      "effortNone": "Brak",
+      "family": "Rodzina",
+      "imageModeBadge": "Tryb obrazu",
+      "imageModeHelp": "Renderuje polecenia jako losowe PNG w skali szarości, ograniczając filtry słów kluczowych proxy. Wymaga modelu z wizją.",
+      "imageModeLabel": "Tryb wyzwań obrazkowych",
+      "inspectDetails": "Szczegóły",
+      "mixedBatchHint": "Możesz zaznaczyć obie karty, aby porównać je w jednej partii.",
+      "modeBenchmark": "Test możliwości",
+      "modeFingerprint": "Odcisk modelu",
+      "modeSwitchAria": "Tryb testu",
+      "phase": {
+        "finished": "Zakończono",
+        "preparing": "Przygotowanie danych…",
+        "probing": "Trwa sonda tokenizera…",
+        "sampling": "Zbieranie 3 rund…",
+        "scoring": "Obliczanie odcisku…"
+      },
+      "prediction": "Przewidywany model",
+      "preparingImages": "Renderowanie obrazów…",
+      "probUnavailable": "Bez kalibracji",
+      "probability": "Pewność",
+      "probeExtraSummary": "+ do {{max}} sond tokenizera",
+      "rawTokenizerReport": "Surowy raport tokenizera",
+      "requestSummary": "{{targets}} celów · {{requests}} żądań głównych",
+      "requested": "Żądany",
+      "resultsTitle": "Wyniki odcisku modelu",
+      "returned": "Zwrócony",
+      "score": "Wynik",
+      "sequencePassed": "Sekwencja poprawna",
+      "sourceAccounts": "Konta oficjalne",
+      "sourceProviders": "Dostawcy API",
+      "startAction": "Uruchom odcisk",
+      "stopProbe": "Zatrzymaj sondę",
+      "tokenizerClass": "Klasa tokenizera",
+      "tokenizerLabel": "Tokenizator",
+      "tokenizerOptionHelp": "Wysyła 12–22 krótkie dodatkowe zapytania w celu identyfikacji tokenizera i wykrycia dryfu bazy.",
+      "tokenizerOptionLabel": "Różnicowa sonda tokenizera",
+      "tokenizerProbing": "Sondowanie {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "Ukończono",
+        "failed": "Błąd sondy",
+        "pending": "Oczekuje",
+        "running": "Sondowanie",
+        "stopped": "Zatrzymano wcześnie",
+        "unavailable": "Brak danych użycia"
+      },
+      "transport": "Kanał",
+      "verdict": {
+        "low_confidence": "Niska pewność",
+        "match": "Zgodny z żądanym modelem",
+        "mismatch": "Różni się od deklarowanego modelu",
+        "not_model": "Nieprawidłowa sekwencja — ranking wstrzymany",
+        "same_family": "Ta sama rodzina, inny wariant",
+        "unlisted": "Modelu brak w bazie",
+        "unscorable": "Zbyt mało poprawnych liczb"
+      },
+      "warning": {
+        "baseline_drift": "Dryf wejściowej bazy",
+        "calibration_unavailable": "Kalibracja niedostępna",
+        "claimed_model_unlisted": "Deklarowany model nieujęty",
+        "low_confidence": "Pewność poniżej 75%",
+        "partial_samples": "Częściowe próbki",
+        "response_model_changed": "Zwracany model zmienił się podczas testu",
+        "sequence_rejected": "Wykryto anomalię sekwencji"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "Najbliższy reset tygodniowy",
@@ -356,7 +446,10 @@
       "averageSpeed": "Średnia prędkość",
       "serviceUnavailable": "Usługa API jest niedostępna. Spróbuj ponownie.",
       "tierAdjusted": "Zmieniono na standardowy",
-      "averageCache": "Średni udział pamięci"
+      "averageCache": "Średni udział pamięci",
+      "accountRefreshFailed": "Nie udało się odświeżyć limitów kont. Spróbuj ponownie.",
+      "quotaReadAfterRefreshFailed": "Limity kont odświeżono, ale nie udało się wczytać najnowszego zestawienia.",
+      "quotaReadFailed": "Nie udało się wczytać bieżących limitów. Spróbuj ponownie."
     },
     "apiKeyAccount": "Konto API Key",
     "status": "Stan",
@@ -620,7 +713,9 @@
         "copyAuthFailed": "Nie udało się skopiować linku. Spróbuj ponownie.",
         "sessionTimeout": "Upłynął czas logowania. Otwórz ponownie przeglądarkę.",
         "denied": "Google nie przyznał dostępu. Spróbuj zalogować się ponownie.",
-        "copyError": "Kopiuj błąd"
+        "copyError": "Kopiuj błąd",
+        "emptyCode": "agy nie otrzymał kodu. Otwórz ponownie link do logowania i wklej cały nowy kod.",
+        "exchangeNetwork": "Nie można połączyć się z Google, aby dokończyć logowanie. Sprawdź sieć i serwer proxy, a następnie pobierz nowy kod."
       },
       "refreshAll": "Odśwież wszystko",
       "refreshSuccess": "Odświeżono",
@@ -816,7 +911,8 @@
     },
     "previewTruncated": "Podgląd pokazuje tylko część treści. Kopiowanie lub pobieranie obejmuje cały JSON.",
     "operationFailedTitle": "Operacja nie powiodła się",
-    "secondUnit": "s"
+    "secondUnit": "s",
+    "remainingQuota": "Pozostały limit"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -1305,7 +1401,9 @@
       "general": "Ogólne",
       "network": "Sieć",
       "about": "O aplikacji",
-      "data": "Zarządzanie danymi"
+      "data": "Zarządzanie danymi",
+      "appearance": "Wygląd",
+      "platforms": "Platformy"
     },
     "general": {
       "accountLevelRefreshSummary": "Pokaż ustawienia",
@@ -1707,7 +1805,8 @@
       "proxyNoProxy": "Lista NO_PROXY",
       "proxyNoProxyDesc": "Rozdzielone przecinkami; pasujące hosty omijają proxy.",
       "proxyNoProxyPlaceholder": "np. 127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "Adres URL proxy nie może być pusty, gdy globalny proxy jest włączony."
+      "proxyUrlRequired": "Adres URL proxy nie może być pusty, gdy globalny proxy jest włączony.",
+      "externalTitle": "Sieć zewnętrzna"
     },
     "about": {
       "appName": "Juling​",
@@ -2404,6 +2503,10 @@
       "claudeAndGptModels": "Modele Claude i GPT",
       "weeklyLimit": "Limit tygodniowy",
       "fiveHourLimit": "Limit 5 godz."
+    },
+    "agyQuota": {
+      "unsupported": "Wyświetlanie limitu nie jest obsługiwane dla tego konta Team / Enterprise",
+      "unsupportedShort": "Brak limitu"
     }
   },
   "overview": {
@@ -2947,7 +3050,7 @@
     "oauthProxy": {
       "toggle": "Autoryzuj przez proxy",
       "hint": "Wbudowane okno, wymiana tokenu i pierwsza kontrola limitu używają tego proxy. Jeśli logowanie wymaga okna podręcznego, wyłącz tę opcję.",
-      "macUnavailable": "Ta wersja macOS nie obsługuje proxy we wbudowanym oknie.",
+      "macUnavailable": "Serwer proxy we wbudowanym oknie logowania wymaga macOS 14 lub nowszego.",
       "reauthExit": "To logowanie użyje tego wyjścia: {{name}}",
       "urlLabel": "Link proxy",
       "urlPlaceholder": "HTTP(S), SOCKS5 lub link węzła",
@@ -4073,7 +4176,23 @@
       "runtimeConfigNodePlaceholder": "np. /opt/homebrew/bin/node",
       "runtimeConfigApplyHint": "Po zmianie kliknij „Sprawdź CLI ponownie”, aby zapisać i natychmiast zastosować.",
       "quotaSkipped": "Pominięto",
-      "quotaExhausted": "Pominięto z powodu wyczerpania limitu"
+      "quotaExhausted": "Pominięto z powodu wyczerpania limitu",
+      "accountStaggerAnchorBadge": "Główne",
+      "accountStaggerDisabledPoolHint": "Kolejka stopniowa jest niedostępna dla puli usługi API; przełącz na ręczny wybór kont.",
+      "accountStaggerHint": "Gdy większy od 0, uruchamia serię dopiero po resecie limitu 1. konta, a pozostałe wybudza kolejno po zadanym odstępie.",
+      "accountStaggerInvalid": "Wpisz liczbę całkowitą od 0 do 1440 minut.",
+      "accountStaggerLabel": "Odstęp między kontami",
+      "accountStaggerMoveDown": "Przesuń w dół",
+      "accountStaggerMoveUp": "Przesuń w górę",
+      "accountStaggerNeedTwoAccountsHint": "Wybierz co najmniej 2 konta, aby włączyć wybudzanie z odstępem.",
+      "accountStaggerOrderLabel": "Kolejność wybudzania (1. konto wyzwala po resecie)",
+      "accountStaggerWindowWarn": "({{count}} − 1) kont × {{minutes}} min = {{total}} min przekracza typowe okno 5-godzinne; sprawdź odstęp.",
+      "cancelStaggerRound": "Zatrzymaj kolejkę",
+      "manualRunStaggerConfirm": "Uruchomić teraz wybudzanie z odstępem „{{name}}”? Konto nr 1 zostanie wybudzone od razu, a pozostałe {{rest}} w tle co {{minutes}} min.",
+      "noticeStaggerCancelled": "Zatrzymano aktywną kolejkę wybudzania",
+      "scheduleStaggerBadge": "Odstęp {{minutes}} min",
+      "staggerNextAccount": "Następne: {{account}} ({{time}})",
+      "staggerProgressLabel": "Kolejka {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "Menedżer sesji",
@@ -5374,7 +5493,9 @@
         "accountConcurrencyUnlimited": "Bez limitu",
         "accountConcurrencyHint": "Nadpisuje limit współbieżności dla tego konta (0 = bez limitu, maks. 64). Pozostaw puste, aby odziedziczyć limit globalny.",
         "accountConcurrencyInvalid": "Wpisz liczbę całkowitą od 0 do 64.",
-        "accountConcurrencySaveFailed": "Nie udało się zapisać limitu współbieżności konta."
+        "accountConcurrencySaveFailed": "Nie udało się zapisać limitu współbieżności konta.",
+        "chatToolSearch": "Wyszukaj narzędzia Chat",
+        "chatToolSearchHint": "Codex ładuje narzędzia na żądanie u dostawców Chat obsługujących wywołania funkcji. Nie włącza wyszukiwania w sieci."
       },
       "validation": {
         "numberRange": "Wpisz liczbę od {{min}} do {{max}}"
@@ -5448,7 +5569,8 @@
         "officialDefaultSpeed": "Oficjalny dostęp przez subskrypcję nie obsługuje zmiany szybkości. Ta próba użyła szybkości domyślnej.",
         "sentTier": "Wysłano: {{tier}}",
         "originalTier": "Pierwotny tryb: {{tier}}",
-        "moreFilters": "Więcej filtrów"
+        "moreFilters": "Więcej filtrów",
+        "turnAccounting": "Łącznie na turę"
       },
       "timeouts": {
         "retryTitle": "Ponowienia wysyłki i konta",
@@ -6886,6 +7008,30 @@
       "legacyReasonQuota": "Niski limit",
       "legacyReasonManual": "Reset ręczny",
       "legacyReasonCheck": "Sprawdzenie w tle"
+    },
+    "accountAlias": {
+      "edit": "Edytuj nazwę konta",
+      "error": "Nie udało się zapisać nazwy",
+      "name": "Wyświetlana nazwa",
+      "placeholder": "Pozostaw puste, aby pokazać e-mail"
+    },
+    "desktopResume": {
+      "observed": "Wykryto nową turę"
+    },
+    "skydive": {
+      "resetAt": "Odnowienie {{date}}",
+      "trial": "Próbny",
+      "trialRemaining": "Pozostało ≈{{minutes}} / 60 min"
+    },
+    "switchOrder": {
+      "default": "Domyślna kolejność",
+      "expiry": "Najbliższe wygaśnięcie",
+      "global": "Ustawienia globalne",
+      "hint": "Porównuj dostępne konta po kolei. Używaj salda krótkoterminowego lub tygodniowego, jeśli jest jedyne. Przy remisie wybierz najdawniej używane konto.",
+      "limitHint": "Zmień konto, gdy dowolne saldo spadnie do progu lub poniżej. 0% pozwala wyczerpać limit.",
+      "limits": "Progi zmiany konta",
+      "plan": "Rodzaj planu",
+      "title": "Priorytet zmiany"
     }
   },
   "githubCopilot": {
@@ -8102,7 +8248,8 @@
       "signIn": "Zaloguj się do WorkBuddy AI w przeglądarce.",
       "switch": "Po autoryzacji wybierz na liście konto dla wersji międzynarodowej.",
       "credits": "Pozostałe kredyty znajdziesz na karcie konta."
-    }
+    },
+    "dailyReset": "Dzienny reset · {{time}}"
   },
   "workbuddy": {
     "errors": {
@@ -9680,7 +9827,8 @@
       "audio_input": "Wejście dźwięku",
       "video_input": "Wejście wideo",
       "compact": "Kompresja kontekstu"
-    }
+    },
+    "chatWebSearch": "Jeśli brama obsługuje niezależne wyszukiwanie, ustaw standalone_web_search = true w sekcji [features] pliku config.toml. Aby wyłączyć wyszukiwanie w sieci, ustaw web_search = \"disabled\" na najwyższym poziomie."
   },
   "multiAgent": {
     "title": "Zgodność agentów",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "Zużycie sesji",
-      "calibration": "Pojemność limitu"
+      "calibration": "Pojemność limitu",
+      "estimates": "Szacowane użycie"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "Pozostało tyg.",
         "resetAt": "Reset tygodniowy",
         "windowDrop": "Spadek w oknie"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} kont",
+        "accountsHint": "{{total}} kont · Kliknij, aby przefiltrować sesje danego konta",
+        "accountsTitle": "Limity i lokalne zużycie wg konta",
+        "cacheBasis": "Cache {{pct}}% · Kalibracja {{days}} dni",
+        "carpoolBadge": "Pula współdzielona",
+        "carpoolSectionHint": "Oddziela zużycie lokalnego komputera od łącznego zużycia grupy rodzinnej",
+        "carpoolSectionTitle": "Wspólna pula Ultra · Zużycie tego urządzenia",
+        "carpoolShort": "Wspólna",
+        "carpoolTag": "Rodzinna / współdzielona",
+        "carpoolTooltip": "Wykryto pulę współdzieloną (~{{pct}}% spadków bez aktywności lokalnej). Pojemność kalibrowana na godzinach lokalnego obciążenia.",
+        "colLocal7d": "To urządzenie (7d)",
+        "colLocalQuota": "To urządzenie (Tydz. / 5h)",
+        "colLocalWindow": "To urządzenie (Zakres)",
+        "customEnd": "Koniec",
+        "customStart": "Początek",
+        "h5PoolInline": "Pula 5h {{usd}} · 5h/tydz {{ratio}}×",
+        "h5ResetLabel": "Reset 5h: {{time}}",
+        "inspectBtn": "Zużycie",
+        "local7dSummary": "To urządzenie 7d: {{usd}} ({{tokens}})",
+        "local7dTitle": "{{turns}} tur · {{tokens}}",
+        "localH5Used": "To urządzenie (Okno 5h)",
+        "localWeeklyUsed": "To urządzenie (Tydzień)",
+        "modelTableTitle": "Równoważna pojemność modeli ({{tier}})",
+        "neonH5Inline": "5 godz. {{h5}} · {{rate}}/1M",
+        "neonRateOnly": "Stawka {{rate}}/1M",
+        "neonWeeklyTokens": "Tokeny Gemini 4 Neon (100% tydz.)",
+        "pendingSample": "Zbieranie próbek limitów…",
+        "poolTotalUsed": "Łącznie w puli {{pct}}",
+        "range14d": "Ostatnie 14 dni",
+        "remainingNeon": "Szac. pozostało: {{tokens}} Neon",
+        "showAllModels": "Wszystkie modele",
+        "showNeonOnly": "Tylko Neon",
+        "subtitle": "Automatycznie szacuje tygodniową równowartość API i tokeny Gemini 4 Neon dla Pro / Ultra bez ręcznego wybierania cykli.",
+        "tierCardTitle": "Tygodniowy ekwiwalent {{tier}}",
+        "viewAccountUsage": "Zobacz zużycie",
+        "weeklyApiValue": "Tygodniowa wartość API (100%)",
+        "weeklyResetLabel": "Reset tygodniowy: {{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "Ostatnie 7 dni",
       "30d": "Ostatnie 30 dni",
       "month": "Ten miesiąc",
-      "all": "Cały okres"
+      "all": "Cały okres",
+      "custom": "Własny zakres",
+      "customFrom": "Data od",
+      "customInterval": "Zakres dat",
+      "customTo": "Data do"
     },
     "granularity": {
       "label": "Szczegółowość",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "Obszar roboczy",
       "allModels": "Wszystkie modele",
       "allWorkspaces": "Wszystkie obszary",
-      "searchPlaceholder": "Szukaj tytułu, ID sesji, folderu, modelu…"
+      "searchPlaceholder": "Szukaj tytułu, ID sesji, folderu, modelu…",
+      "accountLabel": "Konto",
+      "allAccounts": "Wszystkie konta",
+      "estimateHint": "Szacunek na podstawie lokalnych zmian limitu. Niejasne lub nakładające się użycie widać tylko w widoku wszystkich kont."
     },
     "dataDir": {
       "label": "Folder danych:",
@@ -10304,5 +10499,27 @@
     "login": "Wykonaj instrukcje logowania i wróć po autoryzacji.",
     "hidden": "Nie widać konta. Sprawdź wyszukiwanie, filtry i grupy lub odśwież listę.",
     "action": "Kliknij podświetlony przycisk i potwierdź cel oraz tryb uruchamiania. Klient może się zrestartować."
+  },
+  "codexRepair": {
+    "backup": "Ostatni reset {{time}}",
+    "changed": "Ustawienia zmieniono. Sprawdź i spróbuj ponownie.",
+    "conflict": "Nazwa dostawcy HTTP jest zajęta.",
+    "description": "Resetuje config.toml, zachowując logowanie i rozmowy. Pozostaje tylko ostatnia kopia lokalna.",
+    "disable": "Wyłącz WebSocket",
+    "disableConfirm": "Oficjalne konta użyją osobnego profilu HTTPS. Część rozmów może być niewidoczna. Zapisz pracę.",
+    "enable": "Włącz WebSocket",
+    "enableConfirm": "Zezwól na WebSocket i przywróć wbudowane połączenie kont oficjalnych. Zapisz pracę.",
+    "hint": "Jeśli odpowiedzi wymagają ponownych połączeń od 1/5 do 5/5, wyłącz tę opcję i wypróbuj strumień HTTP.",
+    "invalid": "Nieznane połączenie. Sprawdź lub zresetuj config.toml.",
+    "prepare": "Przygotuj CLI",
+    "reset": "Resetuj",
+    "resetConfirm": "Usuwa własne ustawienia MCP i modeli. Powiązane usługi zostaną skonfigurowane przy starcie. Zapisz pracę.",
+    "restart": "Zastosuj i uruchom ponownie",
+    "saved": "Ustawienia zastosowane.",
+    "target": "Dotyczy {{name}}",
+    "title": "Ustawienia domyślne",
+    "transport": "Połączenie WebSocket",
+    "undo": "Cofnij reset",
+    "undoConfirm": "Ostatnia kopia zastąpi config.toml. Późniejsze zmiany zostaną utracone."
   }
 }

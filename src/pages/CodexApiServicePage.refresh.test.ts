@@ -25,7 +25,7 @@ function controller() {
     'accountModelRuleSelected', 'accountModelRuleBulkText', 'pricingModalOpen', 'pricingDrafts', 'pricingError',
     'pricingRepriceProgress', 'timeoutsModalOpen', 'timeoutDrafts', 'timeoutsError', 'receiveTimeoutError', 'selectedTimeoutPresetId',
     'timeoutPresetNameDraft', 'sessionIdentityMappingEnabledDraft', 'sessionAffinityDraft', 'sessionAffinityTtlDraft',
-    'responsesWebsocketsEnabledDraft', 'maxRetryCredentialsDraft', 'maxRetryIntervalDraft', 'disableCoolingDraft',
+    'responsesWebsocketsEnabledDraft', 'chatClientToolSearchDraft', 'maxRetryCredentialsDraft', 'maxRetryIntervalDraft', 'disableCoolingDraft',
     'immediateSseResponseDraft', 'maxConcurrentImageRequestsDraft', 'maxAccountConcurrencyDraft', 'accountConcurrencyWaitDraft',
     'filteredStatsResult', 'filteredStatsWindow', 'statsRangeError', 'requestLogError', 'requestLogRefreshNonce',
     'statsDetailsRefreshing', 'statsRequestSeqRef',
@@ -441,6 +441,7 @@ test('API Key label edits survive refresh, preserve other key updates and save t
 test('unrelated and changed configuration refreshes preserve model rules and routing edits independently', async () => {
   const p = controller(); await p.refresh();
   p.read().setModelAliasesText('source => alias'); p.read().setExcludedModelsText('blocked');
+  p.read().setChatClientToolSearchDraft(true);
   p.read().setSessionAffinityTtlDraft('120'); p.read().setSessionAffinityDraft(false);
   p.change({ modelAliases: [], excludedModels: [], sessionAffinityTtlMs: 1800000, maxRetryCredentials: 3 });
   await p.refresh(); assert.equal(p.read().modelAliasesText, 'source => alias'); assert.equal(p.read().excludedModelsText, 'blocked');
@@ -448,6 +449,7 @@ test('unrelated and changed configuration refreshes preserve model rules and rou
   assert.equal(p.read().maxRetryCredentialsDraft, '3');
   await p.read().handleSaveRoutingOptions(); assert.equal(p.calls[p.calls.length - 1].args[0].sessionAffinityTtlMs, 120000);
   assert.equal(p.calls[p.calls.length - 1].args[0].sessionAffinity, false);
+  assert.equal(p.calls[p.calls.length - 1].args[0].chatClientToolSearch, true);
   await p.read().handleSaveModelRules(); assert.equal(p.calls[p.calls.length - 1].args[0][0].alias, 'alias');
   assert.equal(p.calls[p.calls.length - 1].args[1][0], 'blocked'); p.h.unmount();
 });

@@ -18,15 +18,15 @@ function oauthAccount(overrides: Partial<CodexAccount> = {}): CodexAccount {
   };
 }
 
-test('重新授权默认沿用账号生效出口，首次添加与 macOS 保持原行为', () => {
+test('重新授权默认沿用账号生效出口，首次添加与不支持代理的系统 保持原行为', () => {
   const account = oauthAccount();
-  assert.equal(shouldDefaultReauthProxy({ active: true, isMacOS: false, account }), true);
+  assert.equal(shouldDefaultReauthProxy({ active: true, browserProxySupported: true, account }), true);
   // 首次添加没有账号记录，不推断任何账号代理。
-  assert.equal(shouldDefaultReauthProxy({ active: true, isMacOS: false, account: null }), false);
-  // macOS 当前构建不支持内置授权窗口代理。
-  assert.equal(shouldDefaultReauthProxy({ active: true, isMacOS: true, account }), false);
+  assert.equal(shouldDefaultReauthProxy({ active: true, browserProxySupported: true, account: null }), false);
+  // 旧版 macOS不支持内置授权窗口代理。
+  assert.equal(shouldDefaultReauthProxy({ active: true, browserProxySupported: false, account }), false);
   // 弹框未打开在 OAuth 页签时不改默认值。
-  assert.equal(shouldDefaultReauthProxy({ active: false, isMacOS: false, account }), false);
+  assert.equal(shouldDefaultReauthProxy({ active: false, browserProxySupported: true, account }), false);
   // 非普通 OAuth 账号没有账号代理。
   for (const overrides of [
     { auth_mode: 'apikey' },
@@ -44,7 +44,7 @@ test('重新授权默认沿用账号生效出口，首次添加与 macOS 保持�
     { api_provider_id: 'provider-1' },
   ] satisfies Partial<CodexAccount>[]) {
     assert.equal(
-      shouldDefaultReauthProxy({ active: true, isMacOS: false, account: oauthAccount(overrides) }),
+      shouldDefaultReauthProxy({ active: true, browserProxySupported: true, account: oauthAccount(overrides) }),
       false,
     );
   }
@@ -122,4 +122,30 @@ test('账号没有生效出口时回到默认授权路径，手填地址模式�
     }),
     null,
   );
+});
+
+test('only an existing OAuth account on a supported embedded browser defaults to its effective exit', () => {
+  const account = { id: 'account' } as CodexAccount;
+  const base = { active: true, account, browserProxySupported: true };
+  assert.equal(shouldDefaultReauthProxy(base), true);
+  assert.equal(shouldDefaultReauthProxy({ ...base, active: false }), false);
+  assert.equal(shouldDefaultReauthProxy({ ...base, account: null }), false);
+  for (const browserProxySupported of [false, null]) {
+    assert.equal(shouldDefaultReauthProxy({ ...base, browserProxySupported }), false);
+  }
+  for (const extra of [{ auth_mode: 'apikey' }, { authorization_status: 'pending' }, { api_provider_id: 'other' }]) {
+    assert.equal(shouldDefaultReauthProxy({ ...base, account: { ...account, ...extra } as CodexAccount }), false);
+  }
+});
+
+test('OAuth proxy selection distinguishes account, explicit, disabled and no configured exit', () => {
+  const selection = { enabled: true, input: '', usesAccountExit: true, reauthAccountId: 'account' };
+  assert.deepEqual(oauthStartProxyArgs(selection), { proxyUrl: null, reauthAccountId: 'account' });
+  const explicit = 'socks5://127.0.0.1:18281';
+  assert.deepEqual(oauthStartProxyArgs({ ...selection, input: explicit }),
+    { proxyUrl: explicit, reauthAccountId: null });
+  assert.deepEqual(oauthStartProxyArgs({ ...selection, enabled: false, input: explicit }),
+    { proxyUrl: null, reauthAccountId: null });
+  assert.deepEqual(oauthProxyUseAfterStart({ ...selection, proxy: null }),
+    { enabled: false, usesAccountExit: false, input: null, label: null });
 });

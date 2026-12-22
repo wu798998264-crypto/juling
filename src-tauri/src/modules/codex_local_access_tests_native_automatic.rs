@@ -160,7 +160,7 @@ async fn pool_wakeup_uses_current_active_accounts_in_saved_order_and_cancels_wit
     let result = codex_wakeup::run_batch(
         None, ids, None,
         codex_wakeup::CodexWakeupExecutionConfig { model: None, model_display_name: None, model_reasoning_effort: None },
-        codex_wakeup::TaskRunContext { trigger_type: "startup".into(), task_id: Some("pool".into()), task_name: Some("Fixture pool".into()) },
+        codex_wakeup::TaskRunContext { stagger_claim_id: None, trigger_type: "startup".into(), task_id: Some("pool".into()), task_name: Some("Fixture pool".into()) },
         None, Some(scope),
     ).await;
     codex_wakeup::release_wakeup_scope(scope).unwrap();

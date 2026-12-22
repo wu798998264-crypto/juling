@@ -2,7 +2,7 @@
 use crate::modules::codex_native_api::deadline::{self, Deadline};
 use super::{
     contract::{
-        ExecutionPolicy, OfficialFallbackFailure, Route, ServiceError, WireApi,
+        recoverable_cooldown_wait_limit, ExecutionPolicy, OfficialFallbackFailure, Route, ServiceError, WireApi,
         MIXED_MODEL_ROUTING_CALLER_ID,
     },
     events::retry_after_headers,
@@ -308,6 +308,19 @@ async fn send_inner(
                 )?);
         } else {
             prepared.plan_tools_context = None;
+            if !compact
+                && raw.is_none()
+                && prepared.route.chatgpt
+                && prepared.route.wire_api == WireApi::Responses
+                && !super::grok_errors::applies(&prepared.route)
+                && prepared.raw_chat.is_none()
+                && prepared.image_route_request.is_none()
+                && prepared.request.auxiliary.is_none()
+                && !headers.contains_key("x-codex-turn-state")
+                && !headers.contains_key("conversation_id")
+            {
+                super::codex_wire::trim_redundant_compacted_history(&mut body);
+            }
             super::codex_wire::normalize(
                 &mut headers,
                 &mut body,
@@ -412,6 +425,11 @@ async fn send_inner(
         prepared.reasoning_ceiling_proof = super::reasoning_policy::check_dispatch_with_parent(
             state, &prepared.caller, &prepared.route, &prepared.source_body, &body, protocol, parent,
         ).await?;
+        if codex_backend && !prepared.route.chatgpt_plan && !compact && protocol == WireApi::Responses {
+            super::request_metrics::trace_continuation(
+                tracker.diagnostic_request_id(), &prepared.source_body, &body,
+            );
+        }
         let request = prepared.route.client.post(url).headers(headers).json(&body);
         let (client, request) = request.build_split();
         let request = request.map_err(|error| super::diagnostics::transport_failure(
@@ -1169,6 +1187,7 @@ async fn cooldown_round_inner(
     deadline: Deadline,
     status: u16,
 ) -> Result<bool, ServiceError> {
+    let cooldown_wait_limit = recoverable_cooldown_wait_limit(policy.retry_max_delay, status);
     let mut request = prepared.request.clone();
     request.excluded_account_ids.retain(|id| tracker.quota_exhausted_accounts.contains(id));
     if let Some(image_request) = &prepared.image_route_request {
@@ -1186,23 +1205,28 @@ async fn cooldown_round_inner(
         );
     }
     let excluded = request.excluded_account_ids.clone();
-    let mut stop = state.stop.clone();
-    let wait = tokio::select! {
-        _ = stop.wait() => return Err(stopping_error()),
-        result = deadline::timeout_at(deadline, state.host.retry_cooldown_wait(&prepared.caller, request, policy.retry_max_delay)) => result.map_err(|_| total_timeout())??,
-    };
-    let Some(mut wait) = wait else {
+    let wait_execution = prepared.execution.renew_open();
+    let wait = wait_execution
+        .run(super::execution::within(state, async {
+            let mut stop = state.stop.clone();
+            tokio::select! {
+                _ = stop.wait() => Err(stopping_error()),
+                result = deadline::timeout_at(
+                    deadline,
+                    state.host.retry_cooldown_wait(&prepared.caller, request, cooldown_wait_limit),
+                ) => result.map_err(|_| total_timeout())?,
+            }
+        }))
+        .await?;
+    let Some(wait) = wait else {
         return Ok(false);
     };
-    if status == 429 && !wait.is_zero() {
-        wait = wait.max(std::time::Duration::from_secs(10));
-    }
-    if wait > policy.retry_max_delay || tokio::time::Instant::now() + wait >= deadline {
+    if wait > cooldown_wait_limit || tokio::time::Instant::now() + wait >= deadline {
         return Ok(false);
     }
     tracker.release_route();
     prepared.route.permit = None;
-    delay(state, wait, policy.retry_max_delay, deadline).await?;
+    delay(state, wait, cooldown_wait_limit, deadline).await?;
     let mut stop = state.stop.clone();
     tokio::select! {
         _ = stop.wait() => return Err(stopping_error()),

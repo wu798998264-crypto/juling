@@ -1,6 +1,7 @@
 import { useRefreshSafeDraft } from "../hooks/useRefreshSafeDraft";
 import { CodexSessionIdentityMappingControl } from "./codex/CodexSessionIdentityMappingControl";
 import { CodexMemberAccessMode } from './codex/CodexMemberAccessMode';
+import { CodexChatToolSearchControl } from "./codex/CodexChatToolSearchControl";
 import { canChooseCodexServiceAuthorization } from '../utils/codexAccountServiceNavigation';
 import { useCodexServiceMemberDraft } from "../hooks/useCodexServiceMemberDraft";
 import { chatGptPlanErrorKey } from "../services/chatgptPlanService";
@@ -199,6 +200,7 @@ interface CodexLocalAccessModalProps {
     backupAccountIds: string[];
     preferredAccountIds: string[];
     sessionIdentityMappingEnabled: boolean;
+    chatClientToolSearch: boolean;
     sessionAffinity: boolean;
     sessionAffinityTtlMs: number;
     imageGenerationAccountPolicies: Record<string, CodexLocalAccessImageGenerationPolicy>;
@@ -298,6 +300,7 @@ export function CodexLocalAccessModal({
   const [tagFilter, setTagFilter] = useState<string[]>([]);
   const [groupFilter, setGroupFilter] = useState<string[]>([]);
   const [restrictFreeAccounts, setRestrictFreeAccounts] = useState(true);
+  const [chatClientToolSearch, setChatClientToolSearch] = useState(false);
   const [sessionIdentityMappingEnabled, setSessionIdentityMappingEnabled] = useState(true);
   const [sessionAffinity, setSessionAffinity] = useState(true);
   const [sessionAffinityTtlSeconds, setSessionAffinityTtlSeconds] =
@@ -467,6 +470,7 @@ export function CodexLocalAccessModal({
     ],
   );
   const initialRestrictFreeAccounts = collection?.restrictFreeAccounts ?? true;
+  const initialChatClientToolSearch = collection?.chatClientToolSearch ?? false;
   const initialSessionIdentityMappingEnabled = collection?.sessionIdentityMappingEnabled ?? true;
   const initialSessionAffinity = collection?.sessionAffinity ?? true;
   useEffect(() => {
@@ -535,6 +539,7 @@ export function CodexLocalAccessModal({
     if (shouldResetMembersDraft) {
       setSelected(new Set(normalizedInitialSelectedIds));
       setRestrictFreeAccounts(initialRestrictFreeAccounts);
+      setChatClientToolSearch(initialChatClientToolSearch);
       setSessionIdentityMappingEnabled(initialSessionIdentityMappingEnabled);
       setSessionAffinity(initialSessionAffinity);
       setSessionAffinityTtlSeconds(String(initialSessionAffinityTtlSeconds));
@@ -603,6 +608,7 @@ export function CodexLocalAccessModal({
     customRoutingOpen,
     initialRestrictFreeAccounts,
     initialSessionIdentityMappingEnabled,
+    initialChatClientToolSearch,
     initialSessionAffinity,
     initialSessionAffinityTtlSeconds,
     isOpen,
@@ -958,6 +964,7 @@ export function CodexLocalAccessModal({
     () =>
       !areSetsEqual(selected, new Set(normalizedInitialSelectedIds)) ||
       restrictFreeAccounts !== (collection?.restrictFreeAccounts ?? true) ||
+      chatClientToolSearch !== initialChatClientToolSearch ||
       sessionIdentityMappingEnabled !== initialSessionIdentityMappingEnabled ||
       sessionAffinity !== initialSessionAffinity ||
       sessionAffinityTtlSeconds !== String(initialSessionAffinityTtlSeconds) ||
@@ -971,6 +978,7 @@ export function CodexLocalAccessModal({
       currentBackupAccountIds,
       currentPreferredAccountIds,
       initialSessionIdentityMappingEnabled,
+      initialChatClientToolSearch,
       initialSessionAffinity,
       initialSessionAffinityTtlSeconds,
       initialBackupAccountIds,
@@ -978,6 +986,7 @@ export function CodexLocalAccessModal({
       normalizedInitialSelectedIds,
       restrictFreeAccounts,
       sessionIdentityMappingEnabled,
+      chatClientToolSearch,
       sessionAffinity,
       sessionAffinityTtlSeconds,
       selected,
@@ -1480,6 +1489,7 @@ export function CodexLocalAccessModal({
         backupAccountIds,
         preferredAccountIds,
         sessionIdentityMappingEnabled,
+        chatClientToolSearch,
         sessionAffinity,
         sessionAffinityTtlMs: parsedSessionAffinityTtlSeconds * 1000,
         officialAccountBindings: preparedBindings,
@@ -2913,6 +2923,17 @@ export function CodexLocalAccessModal({
                         </small>
                       )}
                     </div>
+                    {collection?.gatewayMode === "native" && (
+                      <CodexChatToolSearchControl
+                        compact
+                        checked={chatClientToolSearch}
+                        disabled={membersInteractionDisabled}
+                        onChange={(enabled) => {
+                          setMembersDraftDirty(true);
+                          setChatClientToolSearch(enabled);
+                        }}
+                      />
+                    )}
                     <CodexSessionIdentityMappingControl
                       compact
                       checked={sessionIdentityMappingEnabled}

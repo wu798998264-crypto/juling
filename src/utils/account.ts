@@ -5,6 +5,12 @@ import {
   getAntigravityModelDisplayName,
 } from './antigravityModels';
 
+export function isAntigravityQuotaUnsupported(account?: Account | null): boolean {
+  if (!account || account.quota?.is_forbidden || account.quota?.models?.length) return false;
+  return account.quota?.quota_unsupported === true
+    || account.quota_error?.reason === 'ANTIGRAVITY_QUOTA_UNSUPPORTED';
+}
+
 export const DISPLAY_MODEL_ORDER = [
   ...AUTH_RECOMMENDED_LABELS.map((label) => ({ ids: [label], label })),
 ];
@@ -76,6 +82,11 @@ const ANTIGRAVITY_TIER_DEFINITIONS: Record<string, Omit<AntigravityTierBadge, 'r
   legacy: { tier: 'FREE', label: 'FREE', className: 'free' },
   'unlicensed-tier': { tier: 'FREE', label: 'FREE', className: 'free' },
   unlicensed: { tier: 'FREE', label: 'FREE', className: 'free' },
+  'gemini-enterprise-standard': { tier: 'PRO', label: 'ENTERPRISE', className: 'enterprise' },
+  'gemini-teams-standard': { tier: 'PRO', label: 'TEAM', className: 'enterprise' },
+  'gemini-team-standard': { tier: 'PRO', label: 'TEAM', className: 'enterprise' },
+  'team-tier': { tier: 'PRO', label: 'TEAM', className: 'enterprise' },
+  team: { tier: 'PRO', label: 'TEAM', className: 'enterprise' },
   'gcp-enterprise-tier': { tier: 'PRO', label: 'ENTERPRISE', className: 'enterprise' },
   'enterprise-agent-tier': { tier: 'PRO', label: 'ENTERPRISE', className: 'enterprise' },
   'enterprise-tier': { tier: 'PRO', label: 'ENTERPRISE', className: 'enterprise' },

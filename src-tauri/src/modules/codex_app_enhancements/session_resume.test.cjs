@@ -110,3 +110,41 @@ test("previous desktop selection never falls back to a different session", async
   assert.equal(prepared.status, "ready");
   assert.equal(retained.methods[0].params.threadId, threadId);
 });
+
+test("recent automatic selection skips child threads and follows a cursor only once", async () => {
+  const child = { id: randomUUID(), source: { subAgent: { thread_spawn: { parent_thread_id: threadId } } } };
+  const page = { method: "thread/list", result: { data: [child], nextCursor: "more" } };
+  const client = renderer([
+    page,
+    { method: "thread/list", result: { data: [{ id: randomUUID(), parentThreadId: threadId }, { id: threadId }] } },
+    read("idle"),
+  ]);
+  const config = { target: "lastCreated" };
+  const result = await client.run("prepare", config);
+  assert.equal(result.status, "ready");
+  assert.equal(result.threadId, threadId);
+  assert.equal(client.methods[0].params.sortKey, "created_at");
+  assert.equal(client.methods[1].params.cursor, "more");
+  assert.equal(client.methods[2].params.threadId, threadId);
+  const repeated = renderer([page, page]);
+  assert.equal((await repeated.run("prepare", config)).status, "missingThread");
+  assert.equal(repeated.methods.length, 2);
+  assert.equal(repeated.listeners.size, 0);
+});
+
+test("automatic selection rechecks child metadata before resume and send without resubmitting", async () => {
+  for (const mode of ["prepare", "send"]) {
+    const reply = read("idle");
+    reply.result.thread.parentThreadId = randomUUID();
+    const client = renderer([reply]);
+    const result = await client.run(mode, { ...settings, target: "recentActivity" }, threadId);
+    assert.equal(result.status, "unavailableThread");
+    assert.equal(client.methods.length, 1);
+    assert.equal(client.routes.length, 0);
+  }
+  const resumed = { ...read("idle"), method: "thread/resume" };
+  resumed.result.thread.source = { subAgent: "review" };
+  const client = renderer([read("notLoaded"), resumed]);
+  assert.equal((await client.run("prepare", { target: "lastCreated" }, threadId)).status, "unavailableThread");
+  assert.equal(client.routes.length, 0);
+});

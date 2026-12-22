@@ -43,7 +43,7 @@ async fn automation_parallel_provider_imports_and_member_changes_keep_every_acco
     assert_eq!(saved.account_ids.iter().cloned().collect::<std::collections::HashSet<_>>(), expected);
     assert_eq!(saved.chatgpt_plan_service_revision, collection.chatgpt_plan_service_revision + 4);
     let after_save = super::save_local_access_accounts_with_official_bindings(
-        saved.account_ids.clone(), true, None, None, None, None, None, None, None,
+        saved.account_ids.clone(), true, None, None, None, None, None, None, None, None,
     ).await.unwrap().collection.unwrap();
     assert_eq!(after_save.account_ids, saved.account_ids);
 

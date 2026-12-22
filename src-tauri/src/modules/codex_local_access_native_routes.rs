@@ -1031,6 +1031,9 @@ fn native_catalog(
                 if key.is_some_and(|key| key.provider_gateway.is_some())
                     && !exposed.eq_ignore_ascii_case(upstream)
                 {
+                    if let Some(fields) = model.as_object_mut() {
+                        codex_protocol::apply_routed_gpt_instructions(fields, upstream);
+                    }
                     apply_provider_upstream_context(model, upstream);
                 }
                 model["prefer_websockets"] = json!(native_catalog_prefers_websockets(
@@ -1268,11 +1271,18 @@ async fn native_select_candidate<'a>(
     // Route preparation contains credential, proxy and installation futures.
     // Keep its state on the heap when nested inside an HTTP cooldown retry;
     // otherwise repeated polling/moves approach the default thread stack limit.
-    let first = Box::pin(native_select_route_once(host, caller, request.clone(), rebuild_available)).await;
+    let mut cooldown = None;
+    let first = Box::pin(native_select_route_once(host, caller, request.clone(), rebuild_available, &mut cooldown)).await;
     let Err(error) = &first else {
         return first;
     };
-    let max_wait = Duration::from_millis(host.collection().await?.max_retry_interval_ms);
+    let configured = Duration::from_millis(host.collection().await?.max_retry_interval_ms);
+    let max_wait = if cooldown.is_some_and(|candidate: NativeRetryWait| candidate.quota_limited)
+        || error.code == "usage_limit_reached" {
+        native_contract::recoverable_route_cooldown_wait_limit(configured)
+    } else {
+        configured
+    };
     if let Some(wait) = error
         .retry_after
         .filter(|wait| !wait.is_zero() && *wait <= max_wait)
@@ -1282,7 +1292,7 @@ async fn native_select_candidate<'a>(
             "no_available_account" | "account_cooling" | "usage_limit_reached"
         ) {
             tokio::time::sleep(wait).await;
-            return Box::pin(native_select_route_once(host, caller, request, rebuild_available)).await;
+            return Box::pin(native_select_route_once(host, caller, request, rebuild_available, &mut cooldown)).await;
         }
     }
     first
@@ -1293,6 +1303,7 @@ async fn native_select_route_once<'a>(
     caller: &native_contract::Caller,
     mut request: native_contract::RouteRequest,
     rebuild_available: bool,
+    nearest: &mut Option<NativeRetryWait>,
 ) -> Result<(native_contract::Route, native_contract::RouteCommit<'a>), native_contract::ServiceError> {
     let mut collection = host.collection().await?;
     if caller.id == NATIVE_INTERNAL_CALLER {
@@ -1544,17 +1555,16 @@ async fn native_select_route_once<'a>(
             let Some(quota_wait) = *quota_wait else {
                 return false;
             };
-            let memory_wait = if native_is_chatgpt_plan_account(account) {
-                Duration::ZERO
+            let (quota, soft) = if native_is_chatgpt_plan_account(account) {
+                (None, None)
             } else {
-                native_cooldown_wait(
+                native_cooldown_waits(
                     &cooldowns,
                     &account.id,
                     upstream,
                     collection.disable_cooling,
                     now,
                 )
-                .unwrap_or(Duration::ZERO)
             };
             if rebuild_available && request.preferred_account_id.as_ref() == Some(&account.id) {
                 owner_quota_exhausted = !quota_wait.is_zero()
@@ -1562,15 +1572,16 @@ async fn native_select_route_once<'a>(
             }
             // Both barriers must expire; an ordinary cooldown cannot shorten
             // the real quota window, including when soft cooling is disabled.
-            let wait = quota_wait.max(memory_wait);
+            let candidate = NativeRetryWait::new(quota_wait.max(quota.unwrap_or_default()), soft.unwrap_or_default());
+            let wait = candidate.delay;
             if request
                 .preferred_account_id
                 .as_ref()
                 .is_none_or(|id| id == &account.id)
             {
                 if !wait.is_zero() {
-                    closest_cooldown =
-                        Some(closest_cooldown.map_or(wait, |current: Duration| current.min(wait)));
+                    *nearest = Some(nearest.map_or(candidate, |current| current.earlier(candidate)));
+                    closest_cooldown = nearest.map(|wait| wait.delay);
                 }
             }
             wait.is_zero()
@@ -1762,14 +1773,14 @@ async fn native_select_route_once<'a>(
         // Recheck the mapped model after admission, without holding the state
         // lock across a wait or charging an upstream attempt for a local skip.
         let (cooldown, quota_exhausted) = if native_is_chatgpt_plan_account(account) {
-            (None, false)
+            ((None, None), false)
         } else {
             let states = host.cooldowns.lock().map_err(|_| {
                 native_error(503, "service_unavailable", "Account state is unavailable")
             })?;
             let now = Instant::now();
             (
-                native_cooldown_wait(
+                native_cooldown_waits(
                     &states,
                     &account.id,
                     &upstream_model,
@@ -1779,12 +1790,14 @@ async fn native_select_route_once<'a>(
                 native_confirmed_quota_active(&states, &account.id, &upstream_model, now),
             )
         };
-        let Some(wait) = cooldown else {
+        let Some(wait) = cooldown.0.max(cooldown.1) else {
             break (accounts.swap_remove(position), upstream_model, permit);
         };
         drop(permit);
         accounts.remove(position);
-        closest_cooldown = Some(closest_cooldown.map_or(wait, |current| current.min(wait)));
+        let candidate = NativeRetryWait::new(cooldown.0.unwrap_or_default(), cooldown.1.unwrap_or_default());
+        *nearest = Some(nearest.map_or(candidate, |current| current.earlier(candidate)));
+        closest_cooldown = nearest.map(|wait| wait.delay);
         if request.preferred_account_id.is_some() {
             return Err(native_error(503, "account_cooling",
                 "The original account is temporarily cooling; retry this conversation after the indicated delay")

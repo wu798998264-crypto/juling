@@ -142,6 +142,61 @@ pub struct QuotaCalibrationEra {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SmartTierEstimate {
+    pub tier: String,
+    pub account_count: usize,
+    pub weekly_usd: Option<f64>,
+    pub h5_usd: Option<f64>,
+    pub ratio_5h_to_weekly: Option<f64>,
+    pub neon_weekly_tokens: Option<f64>,
+    pub neon_h5_tokens: Option<f64>,
+    pub neon_remaining_weekly_tokens: Option<f64>,
+    pub neon_blended_usd_per_million: f64,
+    pub model_capacities: Vec<QuotaModelCapacity>,
+    pub cache_hit_pct: f64,
+    pub mix_is_observed: bool,
+    pub sample_spend_usd: f64,
+    pub sample_weekly_drop: i64,
+    pub sample_h5_drop: i64,
+    pub sample_window_days: u32,
+    pub sample_window_start_ms: i64,
+    pub sample_window_end_ms: i64,
+    pub confidence: String,
+    pub is_shared_pool_detected: bool,
+    pub remote_drop_ratio: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartAccountUsageBreakdown {
+    pub account_id: String,
+    pub email: String,
+    pub tier: String,
+    pub subscription_tier: Option<String>,
+    pub weekly_remaining: Option<i32>,
+    pub weekly_reset_at: Option<i64>,
+    pub h5_remaining: Option<i32>,
+    pub h5_reset_at: Option<i64>,
+    pub is_shared_carpool: bool,
+    pub remote_drop_ratio: f64,
+    pub current_weekly_total_used_pct: Option<i32>,
+    pub current_weekly_local_used_pct: Option<f64>,
+    pub current_weekly_local_spend_usd: f64,
+    pub current_weekly_local_tokens: u64,
+    pub current_h5_total_used_pct: Option<i32>,
+    pub current_h5_local_used_pct: Option<f64>,
+    pub current_h5_local_spend_usd: f64,
+    pub current_h5_local_tokens: u64,
+    pub last_7d_local_spend_usd: f64,
+    pub last_7d_local_tokens: u64,
+    pub last_7d_turns: u64,
+    pub window_local_spend_usd: f64,
+    pub window_local_tokens: u64,
+    pub window_turns: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct QuotaCalibrationResponse {
     pub generated_at_ms: i64,
     pub has_quota_history: bool,
@@ -153,6 +208,8 @@ pub struct QuotaCalibrationResponse {
     pub reset_events: Vec<QuotaResetEvent>,
     pub eras: Vec<QuotaCalibrationEra>,
     pub custom_window: Option<QuotaCalibrationEra>,
+    pub tier_estimates: Vec<SmartTierEstimate>,
+    pub account_breakdowns: Vec<SmartAccountUsageBreakdown>,
 }
 
 #[derive(Debug, Clone)]
@@ -250,7 +307,9 @@ fn normalize_tier_hint(subscription_tier: Option<&str>, tier_id: Option<&str>) -
 }
 
 fn classify_account_tier(meta: &CalibrationAccountMeta) -> String {
-    meta.tier_hint.clone().unwrap_or_else(|| "unknown".to_string())
+    meta.tier_hint
+        .clone()
+        .unwrap_or_else(|| "unknown".to_string())
 }
 
 fn is_third_party_model(model_id: &str) -> bool {
@@ -818,6 +877,869 @@ fn analyze_window(
     }
 }
 
+// Infer ownership only from quota changes recorded by this installation.
+// Keep separate windows for models billed to distinct pools. Overlapping
+// accounts or turns without timestamps remain unassigned.
+#[derive(Default)]
+pub(super) struct AccountWindows {
+    gemini: HashMap<String, Vec<(i64, i64)>>,
+    third_party: HashMap<String, Vec<(i64, i64)>>,
+}
+
+impl AccountWindows {
+    fn drops(points: &[(i64, i32, Option<i64>)], bucket: i64) -> Vec<(i64, i64)> {
+        let mut windows = Vec::new();
+        let cleaned = clean_spike_points(points);
+        for pair in cleaned.windows(2) {
+            let (a, before, reset_a) = pair[0];
+            let (b, after, reset_b) = pair[1];
+            let same_bucket = match (reset_a, reset_b) {
+                (Some(left), Some(right)) => left.abs_diff(right) <= (bucket * 1000) as u64,
+                (None, None) => true,
+                _ => false,
+            };
+            if same_bucket && before > after && b > a && b.saturating_sub(a) <= 3_600_000 {
+                windows.push((a, b));
+            }
+        }
+        windows
+    }
+
+    fn new(history: &HashMap<String, AccountObservationSeries>) -> Self {
+        let mut result = Self::default();
+        for (id, series) in history {
+            let primary = if series.h5.len() >= 2 {
+                Self::drops(&series.h5, H5_BUCKET_SEC)
+            } else {
+                Self::drops(&series.weekly, WEEKLY_BUCKET_SEC)
+            };
+            if !primary.is_empty() {
+                result.gemini.insert(id.clone(), primary);
+            }
+            let third = Self::drops(&series.third_party, WEEKLY_BUCKET_SEC);
+            if !third.is_empty() {
+                result.third_party.insert(id.clone(), third);
+            }
+        }
+        result
+    }
+
+    pub(super) fn estimate(&self, group: &ResolvedTurnGroup) -> Option<&str> {
+        let windows = if is_gemini_pool_model(&group.model_id) {
+            &self.gemini
+        } else if is_third_party_model(&group.model_id) {
+            &self.third_party
+        } else {
+            return None;
+        };
+        let end = group.max_ts_ms?;
+        let start = if group
+            .exact_turn_count
+            .saturating_add(group.estimated_turn_count)
+            > 1
+        {
+            end.div_euclid(60_000).checked_mul(60_000)?
+        } else {
+            end
+        };
+        let mut matches = windows.iter().filter_map(|(id, periods)| {
+            let idx = periods.partition_point(|(_, b)| *b < end);
+            let &(a, b) = periods.get(idx)?;
+            (a <= start && end <= b).then_some(id.as_str())
+        });
+        let id = matches.next()?;
+        matches.next().is_none().then_some(id)
+    }
+}
+
+pub(super) fn selection_data(
+    now: i64,
+    filter: bool,
+) -> (Vec<super::types::CatalogAccountOption>, AccountWindows) {
+    let metas = calibration_accounts().unwrap_or_default();
+    let windows = if filter {
+        load_quota_observations(&metas, now, None)
+            .map(|(_, history)| AccountWindows::new(&history))
+            .unwrap_or_default()
+    } else {
+        AccountWindows::default()
+    };
+    let accounts = metas
+        .into_iter()
+        .map(|meta| super::types::CatalogAccountOption {
+            tier: classify_account_tier(&meta),
+            account_id: meta.account_id,
+            email: meta.email,
+            subscription_tier: meta.subscription_tier,
+        })
+        .collect();
+    (accounts, windows)
+}
+
+fn compute_tier_smart_estimates_and_breakdowns(
+    all_accounts: &[CalibrationAccountInfo],
+    obs_by_acc: &HashMap<String, AccountObservationSeries>,
+    sorted_turns: &[&ResolvedTurnGroup],
+    since_ms: Option<i64>,
+    until_ms: Option<i64>,
+    now_ms: i64,
+) -> (Vec<SmartTierEstimate>, Vec<SmartAccountUsageBreakdown>) {
+    const DEFAULT_SMART_LOOKBACK_DAYS: u32 = 14;
+    const BUCKET_MS: i64 = 3_600_000;
+    const MAX_STEP_GAP_MS: i64 = 3_600_000;
+
+    let raw_start = since_ms.unwrap_or_else(|| {
+        now_ms.saturating_sub(i64::from(DEFAULT_SMART_LOOKBACK_DAYS) * 86_400_000)
+    });
+    let raw_end = until_ms
+        .unwrap_or(now_ms)
+        .min(now_ms.saturating_add(60_000));
+    let (lookback_start_ms, lookback_end_ms) = if raw_end > raw_start {
+        (raw_start, raw_end)
+    } else {
+        (
+            raw_end.saturating_sub(86_400_000),
+            raw_end.max(raw_start.saturating_add(60_000)),
+        )
+    };
+    let sample_window_days = (((lookback_end_ms.saturating_sub(lookback_start_ms)) as f64)
+        / 86_400_000.0)
+        .ceil()
+        .clamp(1.0, 365.0) as u32;
+    let last_7d_start_ms = now_ms.saturating_sub(7 * 86_400_000);
+
+    // 1. Collect clean drop steps for each account in the 14d lookback window.
+    let mut acc_bucket_5h: HashMap<(String, i64), i64> = HashMap::new();
+    let mut acc_bucket_wk: HashMap<(String, i64), i64> = HashMap::new();
+    let mut tier_bucket_5h: HashMap<(String, i64), i64> = HashMap::new();
+    let mut tier_bucket_wk: HashMap<(String, i64), i64> = HashMap::new();
+    let mut tier_clean_5h: HashMap<String, i64> = HashMap::new();
+    let mut tier_clean_wk: HashMap<String, i64> = HashMap::new();
+    let mut tier_window_ratios: HashMap<String, Vec<f64>> = HashMap::new();
+
+    // Helper: accumulate strictly monotonic-floor drops per reset bucket so server ±1%
+    // rounding jitter (e.g. 92% -> 91% -> 92% -> 91%) is NEVER double-counted in 1h buckets.
+    let record_monotonic_drops = |pts: &[(i64, i32, Option<i64>)],
+                                  bucket_sec: i64,
+                                  acc_id: &str,
+                                  tier: &str,
+                                  acc_map: &mut HashMap<(String, i64), i64>,
+                                  tier_map: &mut HashMap<(String, i64), i64>|
+     -> Vec<(i64, i64, i64)> {
+        let mut by_rst: HashMap<i64, Vec<(i64, i32, Option<i64>)>> = HashMap::new();
+        for &pt in pts {
+            let bkey = pt
+                .2
+                .map(|rst| ((rst as f64 / 1000.0) / bucket_sec as f64).round() as i64 * bucket_sec)
+                .unwrap_or(0);
+            by_rst.entry(bkey).or_default().push(pt);
+        }
+        let mut ordered: Vec<Vec<(i64, i32, Option<i64>)>> = by_rst.into_values().collect();
+        ordered.sort_by_key(|b| b.first().map_or(0, |p| p.0));
+        let mut window_summaries = Vec::new();
+        for bucket in ordered {
+            let cleaned = clean_spike_points(&bucket);
+            if cleaned.len() < 2 {
+                continue;
+            }
+            let mut floor = cleaned[0].1;
+            let mut prev_ts = cleaned[0].0;
+            let mut win_drop = 0i64;
+            for &(ts, rem, _) in &cleaned[1..] {
+                if rem < floor {
+                    let delta = i64::from(floor - rem);
+                    floor = rem;
+                    win_drop += delta;
+                    if ts >= prev_ts && (ts - prev_ts) <= MAX_STEP_GAP_MS {
+                        let bk = ts.div_euclid(BUCKET_MS);
+                        *acc_map.entry((acc_id.to_string(), bk)).or_insert(0) += delta;
+                        *tier_map.entry((tier.to_string(), bk)).or_insert(0) += delta;
+                    }
+                }
+                prev_ts = ts;
+            }
+            if win_drop > 0 {
+                window_summaries.push((cleaned[0].0, cleaned[cleaned.len() - 1].0, win_drop));
+            }
+        }
+        window_summaries
+    };
+
+    for acc in all_accounts {
+        let Some(series) = obs_by_acc.get(&acc.account_id) else {
+            continue;
+        };
+        let w_pts = filter_window_pts(&series.weekly, lookback_start_ms, lookback_end_ms);
+        let h5_pts = filter_window_pts(&series.h5, lookback_start_ms, lookback_end_ms);
+
+        let dw_clean = calc_series_drop(&w_pts, WEEKLY_BUCKET_SEC, 3, true);
+        let d5_clean = calc_series_drop(&h5_pts, H5_BUCKET_SEC, 3, true);
+        *tier_clean_wk.entry(acc.tier.clone()).or_insert(0) += dw_clean;
+        *tier_clean_5h.entry(acc.tier.clone()).or_insert(0) += d5_clean;
+
+        let h5_windows = record_monotonic_drops(
+            &h5_pts,
+            H5_BUCKET_SEC,
+            &acc.account_id,
+            &acc.tier,
+            &mut acc_bucket_5h,
+            &mut tier_bucket_5h,
+        );
+        let _ = record_monotonic_drops(
+            &w_pts,
+            WEEKLY_BUCKET_SEC,
+            &acc.account_id,
+            &acc.tier,
+            &mut acc_bucket_wk,
+            &mut tier_bucket_wk,
+        );
+
+        // Compute true same-window 5h-to-weekly ratio (unaffected by unpolled 5h windows when
+        // Juling was closed/asleep, where weekly still dropped across the gap).
+        if !w_pts.is_empty() {
+            for (t0, t1, d5) in h5_windows {
+                if d5 < 15 {
+                    continue;
+                }
+                let i0 = w_pts.partition_point(|p| p.0 < t0);
+                let i1_end = w_pts.partition_point(|p| p.0 <= t1);
+                if i0 < w_pts.len() && i1_end > i0 + 1 {
+                    let p0 = w_pts[i0];
+                    let p1 = w_pts[i1_end - 1];
+                    let same_wk_cycle = match (p0.2, p1.2) {
+                        (Some(r0), Some(r1)) => (r1 - r0).abs() <= WEEKLY_BUCKET_SEC * 1_000,
+                        _ => true,
+                    };
+                    if same_wk_cycle && p0.1 > p1.1 {
+                        let dw = i64::from(p0.1 - p1.1);
+                        if dw >= 3 {
+                            tier_window_ratios
+                                .entry(acc.tier.clone())
+                                .or_default()
+                                .push(d5 as f64 / dw as f64);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Bucket local Gemini spend & observed token mix across the selected window.
+    let recent_turns = slice_window_turns(sorted_turns, lookback_start_ms, lookback_end_ms);
+    let mut bucket_gemini_spend: HashMap<i64, f64> = HashMap::new();
+    let mut global_inp = 0u64;
+    let mut global_out = 0u64;
+    let mut global_cr = 0u64;
+    let mut global_cw = 0u64;
+
+    for item in recent_turns {
+        let g = *item;
+        let Some(to) = g.max_ts_ms else {
+            continue;
+        };
+        if !is_gemini_pool_model(&g.model_id) {
+            continue;
+        }
+        let (cost, _) = estimate_exact_cost_usd_at(&g.model_id, &g.exact, Some(to));
+        let bk = to.div_euclid(BUCKET_MS);
+        *bucket_gemini_spend.entry(bk).or_insert(0.0) += cost;
+
+        let combined_out = g
+            .exact
+            .output_tokens
+            .saturating_add(g.exact.thinking_tokens);
+        global_inp = global_inp.saturating_add(g.exact.input_tokens);
+        global_out = global_out.saturating_add(combined_out);
+        global_cr = global_cr.saturating_add(g.exact.cache_read_tokens);
+        global_cw = global_cw.saturating_add(g.exact.cache_write_tokens);
+    }
+
+    let global_total_tokens = global_inp
+        .saturating_add(global_out)
+        .saturating_add(global_cr)
+        .saturating_add(global_cw);
+    let (w_in, w_out, w_cr, w_cw, mix_is_observed) =
+        if global_total_tokens >= MIN_OBSERVED_MIX_TOKENS {
+            let denom = global_total_tokens as f64;
+            (
+                global_inp as f64 / denom,
+                global_out as f64 / denom,
+                global_cr as f64 / denom,
+                global_cw as f64 / denom,
+                true,
+            )
+        } else {
+            (0.09, 0.01, 0.90, 0.0, false)
+        };
+    let cache_denom = global_cr.saturating_add(global_inp);
+    let global_cache_hit_pct = if cache_denom > 0 {
+        round_ratio_2(global_cr as f64 / cache_denom as f64 * 100.0)
+    } else {
+        90.0
+    };
+
+    // 3. Detect remote/shared carpool behavior per account:
+    //    If an account drops quota in 1h buckets where local Gemini spend is ~$0 (< $0.05)
+    //    AND the adjacent hours (±1h) ALSO have zero local spend (excluding pure boundary lag
+    //    when a local session ends right before the hour mark and Juling polls minutes later),
+    //    someone else (e.g. a family group / carpool) is consuming that account remotely.
+    let mut acc_remote_ratio: HashMap<String, f64> = HashMap::new();
+    let mut acc_is_carpool: HashMap<String, bool> = HashMap::new();
+    for acc in all_accounts {
+        let mut total_d = 0i64;
+        let mut remote_d = 0i64;
+        let mut remote_hours = 0usize;
+        let has_nearby_local_spend =
+            |bk: i64| -> bool { bucket_gemini_spend.get(&bk).copied().unwrap_or(0.0) >= 0.05 };
+        let is_isolated_remote_hour = |bk: i64| -> bool {
+            !has_nearby_local_spend(bk)
+                && bucket_gemini_spend.get(&(bk - 1)).copied().unwrap_or(0.0) < 0.50
+                && bucket_gemini_spend.get(&(bk + 1)).copied().unwrap_or(0.0) < 0.50
+        };
+        let mut isolated_remote_hours = 0usize;
+        for ((aid, bk), &d) in &acc_bucket_5h {
+            if aid == &acc.account_id {
+                total_d += d;
+                if !has_nearby_local_spend(*bk) {
+                    remote_d += d;
+                    remote_hours += 1;
+                    if is_isolated_remote_hour(*bk) {
+                        isolated_remote_hours += 1;
+                    }
+                }
+            }
+        }
+        if total_d == 0 {
+            for ((aid, bk), &d) in &acc_bucket_wk {
+                if aid == &acc.account_id {
+                    total_d += d;
+                    if !has_nearby_local_spend(*bk) {
+                        remote_d += d;
+                        remote_hours += 1;
+                        if is_isolated_remote_hour(*bk) {
+                            isolated_remote_hours += 1;
+                        }
+                    }
+                }
+            }
+        }
+        let ratio = if total_d > 0 {
+            round_ratio_2((remote_d as f64 / total_d as f64) * 100.0) / 100.0
+        } else {
+            0.0
+        };
+        let is_shared = acc.tier == "ultra"
+            && total_d >= 15
+            && remote_d >= 5
+            && (isolated_remote_hours >= 1 || remote_hours >= 2)
+            && ratio >= 0.12;
+        acc_remote_ratio.insert(acc.account_id.clone(), ratio);
+        acc_is_carpool.insert(acc.account_id.clone(), is_shared);
+    }
+
+    // 4. Build per-tier smart capacity estimates for every present tier (pro, ultra, free).
+    let mut tier_estimates: Vec<SmartTierEstimate> = Vec::new();
+    let mut tier_capacity_map: HashMap<String, (Option<f64>, Option<f64>)> = HashMap::new();
+
+    for tier_name in ["pro", "ultra", "free"] {
+        let tier_accounts: Vec<&CalibrationAccountInfo> = all_accounts
+            .iter()
+            .filter(|a| a.tier == tier_name)
+            .collect();
+        if tier_accounts.is_empty() {
+            continue;
+        }
+
+        let clean_wk = tier_clean_wk.get(tier_name).copied().unwrap_or(0);
+        let clean_5h = tier_clean_5h.get(tier_name).copied().unwrap_or(0);
+        let ratio_5h_to_weekly = tier_window_ratios
+            .get_mut(tier_name)
+            .filter(|v| !v.is_empty())
+            .map(|v| {
+                v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                round_ratio_2(v[v.len() / 2])
+            })
+            .or_else(|| {
+                (clean_wk > 0 && clean_5h > 0)
+                    .then(|| round_ratio_2(clean_5h as f64 / clean_wk as f64))
+            });
+        let effective_ratio = ratio_5h_to_weekly.unwrap_or(4.0).clamp(1.5, 6.0);
+
+        let mut tier_total_drop_5h = 0i64;
+        let mut tier_remote_drop_5h = 0i64;
+        let mut all_bks: HashSet<i64> = HashSet::new();
+        for ((t, bk), &d) in &tier_bucket_5h {
+            if t == tier_name {
+                all_bks.insert(*bk);
+                tier_total_drop_5h += d;
+                if bucket_gemini_spend.get(bk).copied().unwrap_or(0.0) < 0.05 {
+                    tier_remote_drop_5h += d;
+                }
+            }
+        }
+        for ((t, bk), _) in &tier_bucket_wk {
+            if t == tier_name {
+                all_bks.insert(*bk);
+            }
+        }
+
+        let remote_drop_ratio = if tier_total_drop_5h > 0 {
+            (tier_remote_drop_5h as f64 / tier_total_drop_5h as f64).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let is_shared_pool_detected = tier_accounts
+            .iter()
+            .any(|a| acc_is_carpool.get(&a.account_id).copied().unwrap_or(false));
+
+        // Compute clean (non-cross-tier-contaminated) 1h buckets for this tier.
+        let mut clean_spend = 0.0f64;
+        let mut clean_d5 = 0i64;
+        let mut clean_dw = 0i64;
+        let mut pure_5h_rates: Vec<(f64, f64, i64)> = Vec::new();
+        let mut pure_wk_rates: Vec<(f64, f64, i64)> = Vec::new();
+
+        for &bk in &all_bks {
+            let sp = bucket_gemini_spend.get(&bk).copied().unwrap_or(0.0);
+            if sp < 0.05 {
+                continue;
+            }
+            let d5 = tier_bucket_5h
+                .get(&(tier_name.to_string(), bk))
+                .copied()
+                .unwrap_or(0);
+            let dw = tier_bucket_wk
+                .get(&(tier_name.to_string(), bk))
+                .copied()
+                .unwrap_or(0);
+            if d5 == 0 && dw == 0 {
+                continue;
+            }
+
+            // Sum drops in OTHER tiers in this same 1h bucket.
+            // Ignore tiny background drops (<= 3% 5h) from a known shared-carpool Ultra tier
+            // when estimating Pro, because remote Ultra teammates tick -1~2% even while local uses Pro.
+            let mut other_significant_drop = false;
+            for other_tier in ["pro", "ultra", "free", "unknown"] {
+                if other_tier == tier_name {
+                    continue;
+                }
+                let od5 = tier_bucket_5h
+                    .get(&(other_tier.to_string(), bk))
+                    .copied()
+                    .unwrap_or(0);
+                let odw = tier_bucket_wk
+                    .get(&(other_tier.to_string(), bk))
+                    .copied()
+                    .unwrap_or(0);
+                if tier_name == "pro" && other_tier == "ultra" {
+                    // Only treat Ultra as active locally in this hour if Ultra dropped > 3% 5h
+                    // or if Pro's own 5h drop was tiny (< 4%).
+                    if od5 > 3 || (od5 > 0 && d5 < 4) {
+                        other_significant_drop = true;
+                        break;
+                    }
+                } else if tier_name == "ultra" && other_tier == "pro" {
+                    // Ignore minor 1~2% Pro 99<->100 rounding ticks while Ultra is actively used.
+                    if od5 > 2 || odw > 1 {
+                        other_significant_drop = true;
+                        break;
+                    }
+                } else if od5 > 0 || odw > 0 {
+                    other_significant_drop = true;
+                    break;
+                }
+            }
+            if other_significant_drop {
+                continue;
+            }
+
+            clean_spend += sp;
+            clean_d5 += d5;
+            clean_dw += dw;
+            if d5 >= 3 && sp >= 2.0 {
+                pure_5h_rates.push((sp / d5 as f64 * 100.0, sp, d5));
+            }
+            if dw >= 2 && sp >= 2.0 {
+                pure_wk_rates.push((sp / dw as f64 * 100.0, sp, dw));
+            }
+        }
+
+        // Decide best 100% 5h and 100% weekly USD for this tier.
+        let (mut est_5h, mut est_wk, sample_spend, sample_wk_drop, sample_h5_drop) =
+            if is_shared_pool_detected {
+                // Carpool/shared account: teammates add extra quota drop in shared hours, so
+                // `local_spend / total_drop` is a strict lower bound. The upper envelope (P90
+                // of high-spend hours with >=5% monotonic 5h drop, falling back to >=3%)
+                // isolates solo local bursts and converges to the true 100% pool capacity.
+                pure_5h_rates
+                    .sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+                let hi_strong: Vec<(f64, f64, i64)> = pure_5h_rates
+                    .iter()
+                    .copied()
+                    .filter(|(_, sp, d5)| *sp >= 12.0 && *d5 >= 5)
+                    .collect();
+                let hi_5h: Vec<(f64, f64, i64)> = pure_5h_rates
+                    .iter()
+                    .copied()
+                    .filter(|(_, sp, d5)| *sp >= 6.0 && *d5 >= 3)
+                    .collect();
+                let source_5h = if hi_strong.len() >= 6 {
+                    &hi_strong
+                } else if hi_5h.len() >= 4 {
+                    &hi_5h
+                } else {
+                    &pure_5h_rates
+                };
+                let q90_5h = if !source_5h.is_empty() {
+                    let idx = ((source_5h.len() as f64) * 0.90).floor() as usize;
+                    let idx = idx.min(source_5h.len() - 1);
+                    Some(round_usd_2(source_5h[idx].0))
+                } else if clean_d5 > 0 {
+                    Some(round_usd_2(clean_spend / clean_d5 as f64 * 100.0))
+                } else {
+                    None
+                };
+
+                let q90_wk = q90_5h
+                    .map(|v5| round_usd_2(v5 * effective_ratio))
+                    .or_else(|| {
+                        pure_wk_rates.sort_by(|a, b| {
+                            a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal)
+                        });
+                        if !pure_wk_rates.is_empty() {
+                            let idx = ((pure_wk_rates.len() as f64) * 0.90).floor() as usize;
+                            let idx = idx.min(pure_wk_rates.len() - 1);
+                            Some(round_usd_2(pure_wk_rates[idx].0))
+                        } else if clean_dw > 0 {
+                            Some(round_usd_2(clean_spend / clean_dw as f64 * 100.0))
+                        } else {
+                            None
+                        }
+                    });
+
+                (q90_5h, q90_wk, clean_spend, clean_dw, clean_d5)
+            } else {
+                let h5 = (clean_d5 > 0).then(|| round_usd_2(clean_spend / clean_d5 as f64 * 100.0));
+                let wk = if clean_dw >= 10 {
+                    Some(round_usd_2(clean_spend / clean_dw as f64 * 100.0))
+                } else {
+                    h5.map(|v| round_usd_2(v * effective_ratio)).or_else(|| {
+                        (clean_dw > 0).then(|| round_usd_2(clean_spend / clean_dw as f64 * 100.0))
+                    })
+                };
+                let h5 = h5.or_else(|| wk.map(|v| round_usd_2(v / effective_ratio)));
+                (h5, wk, clean_spend, clean_dw, clean_d5)
+            };
+
+        // Fallback when 14d bucketed drops were sparse (e.g. single synthetic or sparse test data):
+        // if no other tier dropped at all across the entire dataset, use total spend / total drop.
+        if est_wk.is_none() && est_5h.is_none() {
+            let other_tier_dropped = all_accounts.iter().any(|a| {
+                if a.tier == tier_name {
+                    return false;
+                }
+                obs_by_acc.get(&a.account_id).is_some_and(|s| {
+                    calc_series_drop(&s.weekly, WEEKLY_BUCKET_SEC, 2, true) > 0
+                        || calc_series_drop(&s.h5, H5_BUCKET_SEC, 2, true) > 0
+                })
+            });
+            if !other_tier_dropped {
+                let tot_wk_all: i64 = tier_accounts
+                    .iter()
+                    .filter_map(|a| obs_by_acc.get(&a.account_id))
+                    .map(|s| calc_series_drop(&s.weekly, WEEKLY_BUCKET_SEC, 2, true))
+                    .sum();
+                let tot_5h_all: i64 = tier_accounts
+                    .iter()
+                    .filter_map(|a| obs_by_acc.get(&a.account_id))
+                    .map(|s| calc_series_drop(&s.h5, H5_BUCKET_SEC, 2, true))
+                    .sum();
+                let tot_spend: f64 = sorted_turns
+                    .iter()
+                    .filter(|it| is_gemini_pool_model(&it.model_id))
+                    .map(|it| estimate_exact_cost_usd_at(&it.model_id, &it.exact, it.max_ts_ms).0)
+                    .sum();
+                if tot_spend > 0.0 && (tot_wk_all > 0 || tot_5h_all > 0) {
+                    est_wk = (tot_wk_all > 0)
+                        .then(|| round_usd_2(tot_spend / tot_wk_all as f64 * 100.0));
+                    est_5h = (tot_5h_all > 0)
+                        .then(|| round_usd_2(tot_spend / tot_5h_all as f64 * 100.0));
+                    if est_wk.is_none() {
+                        est_wk = est_5h.map(|v| round_usd_2(v * effective_ratio));
+                    }
+                    if est_5h.is_none() {
+                        est_5h = est_wk.map(|v| round_usd_2(v / effective_ratio));
+                    }
+                }
+            }
+        }
+
+        tier_capacity_map.insert(tier_name.to_string(), (est_wk, est_5h));
+
+        let rem_weekly_factor: f64 = tier_accounts
+            .iter()
+            .filter_map(|acc| acc.weekly_remaining)
+            .map(|rem| f64::from(rem.clamp(0, 100)) / 100.0)
+            .sum();
+        let rem_5h_factor: f64 = tier_accounts
+            .iter()
+            .filter_map(|acc| acc.h5_remaining)
+            .map(|rem| f64::from(rem.clamp(0, 100)) / 100.0)
+            .sum();
+        let has_wk_rem = tier_accounts.iter().any(|a| a.weekly_remaining.is_some());
+        let has_5h_rem = tier_accounts.iter().any(|a| a.h5_remaining.is_some());
+
+        let model_capacities: Vec<QuotaModelCapacity> = [
+            ("gemini-4-neon", "Gemini 4 Neon"),
+            ("gemini-4-hydrogen", "Gemini 4 Hydrogen"),
+            ("gemini-4-helium", "Gemini Helium"),
+            ("gemini-4-carbon", "Gemini 4 Carbon"),
+        ]
+        .into_iter()
+        .map(|(model_id, display_name)| {
+            let rate = resolve_model_pricing_at(model_id, Some(now_ms));
+            let blended = w_in * rate.input_usd_per_million
+                + w_out * rate.output_usd_per_million
+                + w_cr * rate.cache_read_usd_per_million
+                + w_cw * rate.cache_write_usd_per_million;
+            let weekly_tokens = est_wk
+                .filter(|_| blended > 0.0)
+                .map(|usd| (usd / blended) * 1_000_000.0);
+            let h5_tokens = est_5h
+                .filter(|_| blended > 0.0)
+                .map(|usd| (usd / blended) * 1_000_000.0);
+            let estimated_remaining_weekly_tokens = if has_wk_rem {
+                weekly_tokens.map(|tok| tok * rem_weekly_factor)
+            } else {
+                None
+            };
+            let estimated_remaining_h5_tokens = if has_5h_rem {
+                h5_tokens.map(|tok| tok * rem_5h_factor)
+            } else {
+                None
+            };
+            QuotaModelCapacity {
+                model_id: model_id.to_string(),
+                display_name: display_name.to_string(),
+                blended_usd_per_million: round_usd_4(blended),
+                weekly_tokens,
+                h5_tokens,
+                estimated_remaining_weekly_tokens,
+                estimated_remaining_h5_tokens,
+            }
+        })
+        .collect();
+
+        let neon = model_capacities
+            .iter()
+            .find(|m| m.model_id == "gemini-4-neon");
+        let confidence = if est_wk.is_none() && est_5h.is_none() {
+            "low"
+        } else if sample_wk_drop >= 40 || sample_h5_drop >= 100 {
+            "high"
+        } else if sample_wk_drop >= 10 || sample_h5_drop >= 30 {
+            "medium"
+        } else {
+            "low"
+        }
+        .to_string();
+
+        tier_estimates.push(SmartTierEstimate {
+            tier: tier_name.to_string(),
+            account_count: tier_accounts.len(),
+            weekly_usd: est_wk,
+            h5_usd: est_5h,
+            ratio_5h_to_weekly,
+            neon_weekly_tokens: neon.and_then(|n| n.weekly_tokens),
+            neon_h5_tokens: neon.and_then(|n| n.h5_tokens),
+            neon_remaining_weekly_tokens: neon.and_then(|n| n.estimated_remaining_weekly_tokens),
+            neon_blended_usd_per_million: neon.map_or(0.0, |n| n.blended_usd_per_million),
+            model_capacities,
+            cache_hit_pct: global_cache_hit_pct,
+            mix_is_observed,
+            sample_spend_usd: round_usd_2(sample_spend),
+            sample_weekly_drop: sample_wk_drop,
+            sample_h5_drop: sample_h5_drop,
+            sample_window_days,
+            sample_window_start_ms: lookback_start_ms,
+            sample_window_end_ms: lookback_end_ms,
+            confidence,
+            is_shared_pool_detected,
+            remote_drop_ratio: round_ratio_2(remote_drop_ratio * 100.0) / 100.0,
+        });
+    }
+
+    let sessions = AccountWindows::new(obs_by_acc);
+
+    // Determine each account's current weekly window start and current 5h window start.
+    let mut acc_windows: HashMap<String, (i64, i64)> = HashMap::new();
+    for acc in all_accounts {
+        let obs = obs_by_acc.get(&acc.account_id);
+        let wk_start = acc
+            .weekly_reset_at
+            .map(|rst| rst.saturating_sub(7 * 86_400_000))
+            .or_else(|| {
+                let s = obs?;
+                let last = s.weekly.last()?;
+                let rst = last.2?;
+                s.weekly
+                    .iter()
+                    .find(|p| {
+                        p.2.is_some_and(|r| (r - rst).abs() <= WEEKLY_BUCKET_SEC * 1_000)
+                    })
+                    .map(|p| p.0)
+            })
+            .unwrap_or(last_7d_start_ms);
+        let h5_start = acc
+            .h5_reset_at
+            .map(|rst| rst.saturating_sub(5 * 3_600_000))
+            .or_else(|| {
+                let s = obs?;
+                let last = s.h5.last()?;
+                let rst = last.2?;
+                s.h5.iter()
+                    .find(|p| {
+                        p.2.is_some_and(|r| (r - rst).abs() <= H5_BUCKET_SEC * 1_000)
+                    })
+                    .map(|p| p.0)
+            })
+            .unwrap_or(now_ms.saturating_sub(5 * 3_600_000));
+        acc_windows.insert(acc.account_id.clone(), (wk_start, h5_start));
+    }
+
+    #[derive(Default)]
+    struct AccLocalUsage {
+        cur_wk_spend: f64,
+        cur_wk_tokens: u64,
+        cur_h5_spend: f64,
+        cur_h5_tokens: u64,
+        d7_spend: f64,
+        d7_tokens: u64,
+        d7_turns: u64,
+        win_spend: f64,
+        win_tokens: u64,
+        win_turns: u64,
+    }
+    let mut local_by_acc: HashMap<String, AccLocalUsage> = HashMap::new();
+
+    for item in recent_turns {
+        let g = *item;
+        let Some(to) = g.max_ts_ms else {
+            continue;
+        };
+        if !is_gemini_pool_model(&g.model_id) {
+            continue;
+        }
+        let Some(owner_id) = sessions.estimate(g) else {
+            continue;
+        };
+        let (cost, _) = estimate_exact_cost_usd_at(&g.model_id, &g.exact, Some(to));
+        let toks = g.exact.total_tokens;
+        let entry = local_by_acc.entry(owner_id.to_string()).or_default();
+        if let Some(&(wk_start, h5_start)) = acc_windows.get(owner_id) {
+            if to >= wk_start {
+                entry.cur_wk_spend += cost;
+                entry.cur_wk_tokens = entry.cur_wk_tokens.saturating_add(toks);
+            }
+            if to >= h5_start {
+                entry.cur_h5_spend += cost;
+                entry.cur_h5_tokens = entry.cur_h5_tokens.saturating_add(toks);
+            }
+        }
+        if to >= last_7d_start_ms {
+            entry.d7_spend += cost;
+            entry.d7_tokens = entry.d7_tokens.saturating_add(toks);
+            entry.d7_turns += g.exact_turn_count as u64;
+        }
+        entry.win_spend += cost;
+        entry.win_tokens = entry.win_tokens.saturating_add(toks);
+        entry.win_turns += g.exact_turn_count as u64;
+    }
+
+    let mut account_breakdowns: Vec<SmartAccountUsageBreakdown> = all_accounts
+        .iter()
+        .map(|acc| {
+            let usage = local_by_acc.get(&acc.account_id);
+            let is_carpool = acc_is_carpool
+                .get(&acc.account_id)
+                .copied()
+                .unwrap_or(false);
+            let remote_ratio = acc_remote_ratio
+                .get(&acc.account_id)
+                .copied()
+                .unwrap_or(0.0);
+            let (tier_wk_usd, tier_5h_usd) = tier_capacity_map
+                .get(&acc.tier)
+                .copied()
+                .unwrap_or((None, None));
+
+            let cur_wk_total_used = acc.weekly_remaining.map(|r| (100 - r).clamp(0, 100));
+            let cur_5h_total_used = acc.h5_remaining.map(|r| (100 - r).clamp(0, 100));
+
+            let cur_wk_spend = usage.map_or(0.0, |u| u.cur_wk_spend);
+            let cur_5h_spend = usage.map_or(0.0, |u| u.cur_h5_spend);
+
+            let cur_wk_local_pct = tier_wk_usd.filter(|&cap| cap > 0.0).map(|cap| {
+                let raw = (cur_wk_spend / cap) * 100.0;
+                let capped = cur_wk_total_used.map_or(raw, |tot| raw.min(f64::from(tot)));
+                round_ratio_2(capped.max(0.0))
+            });
+            let cur_5h_local_pct = tier_5h_usd.filter(|&cap| cap > 0.0).map(|cap| {
+                let raw = (cur_5h_spend / cap) * 100.0;
+                let capped = cur_5h_total_used.map_or(raw, |tot| raw.min(f64::from(tot)));
+                round_ratio_2(capped.max(0.0))
+            });
+
+            SmartAccountUsageBreakdown {
+                account_id: acc.account_id.clone(),
+                email: acc.email.clone(),
+                tier: acc.tier.clone(),
+                subscription_tier: acc.subscription_tier.clone(),
+                weekly_remaining: acc.weekly_remaining,
+                weekly_reset_at: acc.weekly_reset_at,
+                h5_remaining: acc.h5_remaining,
+                h5_reset_at: acc.h5_reset_at,
+                is_shared_carpool: is_carpool,
+                remote_drop_ratio: remote_ratio,
+                current_weekly_total_used_pct: cur_wk_total_used,
+                current_weekly_local_used_pct: cur_wk_local_pct,
+                current_weekly_local_spend_usd: round_usd_2(cur_wk_spend),
+                current_weekly_local_tokens: usage.map_or(0, |u| u.cur_wk_tokens),
+                current_h5_total_used_pct: cur_5h_total_used,
+                current_h5_local_used_pct: cur_5h_local_pct,
+                current_h5_local_spend_usd: round_usd_2(cur_5h_spend),
+                current_h5_local_tokens: usage.map_or(0, |u| u.cur_h5_tokens),
+                last_7d_local_spend_usd: round_usd_2(usage.map_or(0.0, |u| u.d7_spend)),
+                last_7d_local_tokens: usage.map_or(0, |u| u.d7_tokens),
+                last_7d_turns: usage.map_or(0, |u| u.d7_turns),
+                window_local_spend_usd: round_usd_2(usage.map_or(0.0, |u| u.win_spend)),
+                window_local_tokens: usage.map_or(0, |u| u.win_tokens),
+                window_turns: usage.map_or(0, |u| u.win_turns),
+            }
+        })
+        .collect();
+
+    account_breakdowns.sort_by(|a, b| {
+        let tier_rank = |t: &str| match t {
+            "ultra" => 0,
+            "pro" => 1,
+            "free" => 2,
+            _ => 3,
+        };
+        tier_rank(&a.tier)
+            .cmp(&tier_rank(&b.tier))
+            .then_with(|| {
+                b.window_local_spend_usd
+                    .partial_cmp(&a.window_local_spend_usd)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .then_with(|| a.email.cmp(&b.email))
+    });
+
+    (tier_estimates, account_breakdowns)
+}
+
 fn compute_quota_calibration(
     accounts_meta: &[CalibrationAccountMeta],
     obs_by_acc: &HashMap<String, AccountObservationSeries>,
@@ -1001,6 +1923,15 @@ fn compute_quota_calibration(
         None
     };
 
+    let (tier_estimates, account_breakdowns) = compute_tier_smart_estimates_and_breakdowns(
+        &all_accounts,
+        obs_by_acc,
+        &sorted_turns,
+        request.since_ms,
+        request.until_ms,
+        now_ms,
+    );
+
     all_accounts.sort_by(|a, b| {
         let a_in = scoped_set.contains(&a.account_id);
         let b_in = scoped_set.contains(&b.account_id);
@@ -1050,6 +1981,8 @@ fn compute_quota_calibration(
         reset_events,
         eras,
         custom_window,
+        tier_estimates,
+        account_breakdowns,
     }
 }
 
@@ -1124,7 +2057,9 @@ fn load_quota_observations(
             match metric.as_str() {
                 "gemini-weekly" => collected.weekly.push((observed_at, remaining, reset_at)),
                 "gemini-5h" => collected.h5.push((observed_at, remaining, reset_at)),
-                "3p-weekly" => collected.third_party.push((observed_at, remaining, reset_at)),
+                "3p-weekly" => collected
+                    .third_party
+                    .push((observed_at, remaining, reset_at)),
                 _ => {}
             }
         }
@@ -1141,12 +2076,7 @@ fn load_quota_observations(
     Ok((has_any_rows, obs_by_acc))
 }
 
-pub fn analyze_quota_capacity(
-    request: Option<QuotaCalibrationRequest>,
-) -> Result<QuotaCalibrationResponse, String> {
-    let request = request.unwrap_or_default();
-    let now_ms = Utc::now().timestamp_millis();
-
+fn calibration_accounts() -> Result<Vec<CalibrationAccountMeta>, String> {
     let raw_accounts = account::list_accounts()?;
     let accounts_meta: Vec<CalibrationAccountMeta> = raw_accounts
         .into_iter()
@@ -1177,6 +2107,16 @@ pub fn analyze_quota_capacity(
             }
         })
         .collect();
+    Ok(accounts_meta)
+}
+
+pub fn analyze_quota_capacity(
+    request: Option<QuotaCalibrationRequest>,
+) -> Result<QuotaCalibrationResponse, String> {
+    let request = request.unwrap_or_default();
+    let now_ms = Utc::now().timestamp_millis();
+
+    let accounts_meta = calibration_accounts()?;
 
     let (has_quota_history, obs_by_acc) =
         load_quota_observations(&accounts_meta, now_ms, request.since_ms)?;
@@ -1186,7 +2126,10 @@ pub fn analyze_quota_capacity(
         Some(hit) => hit,
         None => run_coordinated_scan(storage_dir, false, true)?,
     };
-    let turn_items: Vec<_> = entry.scan.conversations.iter()
+    let turn_items: Vec<_> = entry
+        .scan
+        .conversations
+        .iter()
         .flat_map(|conversation| conversation.turn_groups.iter())
         .collect();
 
@@ -1401,11 +2344,7 @@ mod tests {
             0,
         );
         let g_claude = make_group(post_dec1 + 1600, "claude-opus-5-5-high", 1_000_000, 0, 0, 0);
-        let turns = vec![
-            &g1,
-            &g2,
-            &g_claude,
-        ];
+        let turns = vec![&g1, &g2, &g_claude];
 
         let resp = compute_quota_calibration(
             &accounts_meta,
@@ -1417,6 +2356,8 @@ mod tests {
         );
 
         assert_eq!(resp.resolved_tier, "pro");
+        assert_eq!(resp.account_breakdowns.len(), accounts_meta.len());
+        assert!(resp.tier_estimates.iter().any(|entry| entry.tier == "pro"));
         assert_eq!(resp.attribution_mode, "local_pool");
         assert_eq!(resp.reset_events.len(), 1);
         assert_eq!(resp.eras.len(), 2);
@@ -1467,12 +2408,16 @@ mod tests {
             post_dec1 + 5_000,
             true,
         );
-        assert_eq!(single_unattributed.eras.last().unwrap().best_weekly_usd, None);
+        assert_eq!(
+            single_unattributed.eras.last().unwrap().best_weekly_usd,
+            None
+        );
         assert_eq!(single_unattributed.eras.last().unwrap().confidence, "low");
     }
 
     #[test]
-    fn current_cycle_crossing_price_transition_uses_now_pricing_for_remaining_tokens_and_never_guesses_unknown_tier() {
+    fn current_cycle_crossing_price_transition_uses_now_pricing_for_remaining_tokens_and_never_guesses_unknown_tier(
+    ) {
         let pre_dec1 = TS_DEC_1_2026_MS - 4 * 86_400_000;
         let now_post_dec1 = TS_DEC_1_2026_MS + 86_400_000; // Midpoint would still be < Dec 1!
         let rst = now_post_dec1 + 2 * 86_400_000;
@@ -1523,5 +2468,47 @@ mod tests {
         assert!((carbon.blended_usd_per_million - 4.0).abs() < 0.001);
         assert!((carbon.weekly_tokens.unwrap() - 12_500_000.0).abs() < 100.0);
         assert!((carbon.estimated_remaining_weekly_tokens.unwrap() - 6_250_000.0).abs() < 100.0);
+    }
+
+    #[test]
+    fn account_filter_skips_missing_and_ambiguous_owners_and_keeps_pools_separate() {
+        let mut history = HashMap::new();
+        let start = 1_700_000_000_000i64;
+        let to = start + 300_000;
+        let turn = make_group(start + 60_000, "gemini-4-carbon-high", 22, 0, 0, 0);
+        let other = make_group(start + 60_000, "claude-opus-5-5-high", 33, 0, 0, 0);
+        let points = vec![(start, 90, None), (to, 89, None)];
+        history.insert(
+            "one".to_string(),
+            AccountObservationSeries {
+                h5: points.clone(),
+                ..Default::default()
+            },
+        );
+        history.insert(
+            "two".to_string(),
+            AccountObservationSeries {
+                third_party: points.clone(),
+                ..Default::default()
+            },
+        );
+        let windows = AccountWindows::new(&history);
+        assert_eq!(windows.estimate(&turn), Some("one"));
+        assert_eq!(windows.estimate(&other), Some("two"));
+        let mut missing = turn.clone();
+        missing.max_ts_ms = None;
+        assert_eq!(windows.estimate(&missing), None);
+        history.get_mut("two").unwrap().weekly = points;
+        assert_eq!(AccountWindows::new(&history).estimate(&turn), None);
+        assert!(AccountWindows::drops(
+            &[(start, 70, Some(100)), (to, 40, Some(9_000_000))],
+            H5_BUCKET_SEC
+        )
+        .is_empty());
+        assert!(AccountWindows::drops(
+            &[(start, 70, None), (start + 3_600_001, 40, None)],
+            H5_BUCKET_SEC
+        )
+        .is_empty());
     }
 }

@@ -186,6 +186,7 @@ enum ParentResolution {
     None,
     Parent,
     Paginated,
+    LocalContinuation,
     Continuation,
     Deferred,
 }
@@ -876,11 +877,12 @@ fn sync_single_file(
             ..Default::default()
         });
     }
-    let mut parsed = parse_codex_file_batch(
+    let mut parsed = parse_codex_file_batch_indexed(
         file_path,
         thread_id_from_filename(file_path),
         checkpoint,
         reader,
+        rollout_index,
     )?;
     let more = !parsed.checkpoint.complete && parsed.checkpoint.byte_offset > prior_offset;
     let cursor_modified = if parsed.checkpoint.complete {
@@ -949,7 +951,7 @@ fn sync_single_file(
         0
     } else {
         match parsed.parent {
-            ParentResolution::None | ParentResolution::Paginated => 0,
+            ParentResolution::None | ParentResolution::Paginated | ParentResolution::LocalContinuation => 0,
             ParentResolution::Deferred => {
                 return Ok(mark_deferred(
                     file_path,
@@ -1042,7 +1044,7 @@ fn sync_single_file(
             }
         }
     };
-    parsed.checkpoint.replay_closed |= matches!(parsed.parent, ParentResolution::None | ParentResolution::Paginated)
+    parsed.checkpoint.replay_closed |= matches!(parsed.parent, ParentResolution::None | ParentResolution::Paginated | ParentResolution::LocalContinuation)
         || replay_prefix < parsed.token_events.len();
 
     if let Ok(mut caches) = replay_caches().lock() {
@@ -1212,11 +1214,32 @@ fn parse_codex_file(
     Ok(parsed)
 }
 
+// A continuation carries its ancestor's session_meta timestamp. Only the
+// trailing UUIDv7 dates the creation of this local branch (in UTC milliseconds).
+fn continuation_start(id: &str) -> Option<DateTime<Utc>> {
+    let uuid = uuid::Uuid::parse_str(id).ok()?;
+    if uuid.get_version_num() != 7 {
+        return None;
+    }
+    DateTime::from_timestamp_millis((uuid.as_u128() >> 80) as i64)
+}
+
+#[cfg(test)]
 fn parse_codex_file_batch(
     file_path: &Path,
     root_thread_id: Option<String>,
     checkpoint: Option<ParserCheckpoint>,
     cache: &mut UsageReaderCache,
+) -> Result<ParsedCodexFile, String> {
+    parse_codex_file_batch_indexed(file_path, root_thread_id, checkpoint, cache, &RolloutIndex::new())
+}
+
+fn parse_codex_file_batch_indexed(
+    file_path: &Path,
+    root_thread_id: Option<String>,
+    checkpoint: Option<ParserCheckpoint>,
+    cache: &mut UsageReaderCache,
+    rollout_index: &RolloutIndex,
 ) -> Result<ParsedCodexFile, String> {
     let previous = checkpoint.unwrap_or_default();
     let compressed = is_compressed_rollout(file_path);
@@ -1224,6 +1247,11 @@ fn parse_codex_file_batch(
     let mut root_meta_seen = previous.root_meta_seen;
     let mut root_timestamp = previous.root_timestamp;
     let mut parent = previous.parent;
+    let mut local_start = if parent == ParentResolution::LocalContinuation {
+        root_thread_id.as_deref().and_then(continuation_start)
+    } else {
+        None
+    };
     let mut parent_id = previous.parent_id.clone();
     let mut deferred_reason = previous.deferred_reason.clone();
     let mut current_model = previous.current_model.clone();
@@ -1326,9 +1354,24 @@ fn parse_codex_file_batch(
                         let continuation_root = continuation_root_thread_id(file_path)
                             .filter(|root_uuid| *root_uuid == meta_id);
                         if let Some(root_uuid) = continuation_root {
-                            if matches!(parent, ParentResolution::None) {
+                            if parent == ParentResolution::None {
                                 parent = ParentResolution::Continuation;
                                 parent_id = Some(root_uuid);
+                            } else if parent == ParentResolution::Parent
+                                && parent_id.as_ref().is_some_and(|id| !rollout_index.contains_key(id))
+                            {
+                                // forked_from_id here belongs to the copied root. Prefer a
+                                // locally available original, otherwise use the new leaf's
+                                // creation time. Never relax an inconsistent meta identity.
+                                if let Some(start) = continuation_start(filename_id) {
+                                    if rollout_index.contains_key(&root_uuid) {
+                                        parent_id = Some(root_uuid);
+                                        root_timestamp = Some(start);
+                                    } else {
+                                        parent = ParentResolution::LocalContinuation;
+                                        local_start = Some(start);
+                                    }
+                                }
                             }
                         } else {
                             parent = ParentResolution::Deferred;
@@ -1396,7 +1439,10 @@ fn parse_codex_file_batch(
                 }
                 previous_token_signature = Some(signature.clone());
 
-                let delta = if duplicate_snapshot {
+                let timestamp = parse_timestamp(value.get("timestamp"));
+                // Copied totals still set the baseline for this branch.
+                let copied = local_start.is_some_and(|start| timestamp.is_none_or(|at| at < start));
+                let delta = if duplicate_snapshot || copied {
                     DeltaTokens::default()
                 } else if let Some(last) = last {
                     DeltaTokens {
@@ -1405,7 +1451,7 @@ fn parse_codex_file_batch(
                         output: last.output,
                     }
                 } else if let Some(total) = total.as_ref() {
-                    if parent == ParentResolution::Paginated && total_high_water.is_none() {
+                    if matches!(parent, ParentResolution::Paginated | ParentResolution::LocalContinuation) && total_high_water.is_none() {
                         // The first cumulative snapshot also includes the ancestor's usage.
                         // Without a per-turn counter it can only establish a baseline.
                         DeltaTokens::default()
@@ -1439,8 +1485,7 @@ fn parse_codex_file_batch(
                     delta,
                     event_index: nonzero_index,
                     model: current_model.clone(),
-                    timestamp: parse_timestamp(value.get("timestamp"))
-                        .map(|value| value.timestamp()),
+                    timestamp: timestamp.map(|value| value.timestamp()),
                 });
             }
             _ => {}
@@ -2323,6 +2368,58 @@ mod tests {
         assert_eq!(report.by_model.len(), 1);
         assert_eq!(report.by_model[0].key, "gpt-5.4");
         fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn missing_ancestor_keeps_new_continuation_usage_without_recounting_history() {
+        use std::io::Write;
+        let _sync = sync_lock().lock().unwrap_or_else(|e| e.into_inner());
+        let temp = tempfile::tempdir().unwrap();
+        let store = SessionUsageStore::open_path(temp.path().join("usage.sqlite"));
+        let profile = temp.path().join("profile");
+        let sessions = profile.join("sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        let instances = [UsageInstance {
+            id: "instance".into(),
+            name: "Instance".into(),
+            data_dir: profile,
+        }];
+        let root = "019ff99d-0000-7000-8000-000000000001";
+        // UUIDv7 for 2026-12-15 15:05:47.776 UTC. The first two records are
+        // historical context copied from a previous machine.
+        let leaf = "01a27a3d-0000-7000-8000-000000000002";
+        let file = sessions.join(format!("rollout-2026-12-15T23-06-00-{root}_{leaf}.jsonl"));
+        let event = |timestamp: &str, input: i64| {
+            serde_json::json!({"timestamp":timestamp,"type":"event_msg","payload":{
+                "type":"token_count","info":{"total_token_usage":{
+                    "input_tokens":input,"output_tokens":3,"total_tokens":input+3
+                }}
+            }}).to_string() + "\n"
+        };
+        let mut content = serde_json::json!({
+            "timestamp":"2026-10-01T00:00:00Z", "type":"session_meta",
+            "payload":{"id":root, "forked_from_id":"019e8e4d-0000-7000-8000-000000000003"}
+        }).to_string() + "\n";
+        content.push_str(&event("2026-10-01T00:05:00Z", 8100));
+        content.push_str(&event("2026-12-15T15:05:47.750Z", 8200));
+        content.push_str("{\"type\":\"turn_context\",\"payload\":{\"model\":\"gpt-6.3-astra\"}}\n");
+        content.push_str(&event("2026-12-15T15:05:48Z", 8230));
+        content.push_str(&event("2026-12-15T15:05:49Z", 8230));
+        std::fs::write(&file, content).unwrap();
+        let totals = || {
+            let report = store.query(&CodexSessionUsageQuery::default()).unwrap();
+            (report.totals.request_count, report.totals.total_tokens)
+        };
+        let first = store.sync(true, &instances).unwrap();
+        assert_eq!(first.deferred_files, 0);
+        assert_eq!(totals(), (1, 30));
+        assert_eq!(store.sync(false, &instances).unwrap().imported, 0);
+        let mut writer = std::fs::OpenOptions::new().append(true).open(&file).unwrap();
+        writer.write_all(event("2026-12-18T19:41:42Z", 8240).as_bytes()).unwrap();
+        assert_eq!(store.sync(false, &instances).unwrap().imported, 1);
+        assert_eq!(totals(), (2, 40));
+        store.sync(true, &instances).unwrap();
+        assert_eq!(totals(), (2, 40));
     }
 
     #[test]

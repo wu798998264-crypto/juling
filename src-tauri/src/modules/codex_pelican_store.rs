@@ -146,6 +146,7 @@ fn project(
     if batch.status == "interrupted" {
         for item in &mut batch.items {
             if matches!(item.status.as_str(), "running" | "queued") {
+                super::fingerprint::interrupt(item, "cancelled");
                 item.status = "interrupted".into();
                 item.finished_at = finished_at;
             }
@@ -439,6 +440,8 @@ mod tests {
 
     fn batch() -> Batch {
         Batch {
+            mode: Default::default(),
+            fingerprint: None,
             id: uuid::Uuid::new_v4().to_string(),
             revision: 1,
             created_at: 1,
@@ -452,6 +455,7 @@ mod tests {
             error: None,
             delivery_instructions: "standalone HTML".into(),
             items: vec![super::super::Item {
+                fingerprint: None,
                 provider: None,
                 id: uuid::Uuid::new_v4().to_string(),
                 account_id: "account".into(),
@@ -547,6 +551,7 @@ mod tests {
         let path = artifact_path(&dir.0, &batch.id, &batch.items[0].id).unwrap();
         assert!(path.starts_with(dir.0.canonicalize().unwrap().join("artifacts")));
         let original = Artifact {
+            fingerprint: None,
             raw_reply: "鹈鹕\n```html\n<html></html>\n```".into(),
             html: Some("<html></html>".into()),
         };

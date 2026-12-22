@@ -818,6 +818,9 @@ pub struct CodexLocalAccessCollection {
     pub session_affinity_default_enabled_migrated: bool,
     #[serde(default)]
     pub responses_websockets_enabled: bool,
+    /// Opt in to the native Chat adapter's local tool discovery bridge.
+    #[serde(default)]
+    pub chat_client_tool_search: bool,
     /// Zero (including older configurations without this field) uses the eligible pool.
     #[serde(default)]
     pub max_retry_credentials: u16,

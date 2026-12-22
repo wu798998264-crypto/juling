@@ -1,6 +1,6 @@
 //! Capability replacement always rebuilds from the untouched logical request.
 use super::*;
-use crate::modules::codex_native_api::{capabilities, diagnostics::CapabilityFallbackTrace};
+use crate::modules::codex_native_api::{capabilities, contract::WireApi, diagnostics::CapabilityFallbackTrace};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Reason {
@@ -154,6 +154,14 @@ pub(super) async fn select<'a>(
                         "The selected {:?} provider does not support {}. {}. Use a model that supports these capabilities or omit the unsupported features.",
                         selected.wire_api, decision.unsupported.join(", "), error.message
                     );
+                    if selected.wire_api == WireApi::Chat && decision.unsupported.iter().any(|c| c == "web_search") {
+                        let hint = crate::modules::i18n::translate(
+                            &crate::modules::config::get_user_config().language,
+                            "capabilityFallback.chatWebSearch", &[],
+                        );
+                        error.message.push(' ');
+                        error.message.push_str(&hint);
+                    }
                 }
                 return Err(error);
             }
@@ -332,7 +340,7 @@ async fn retry_inner(state: &AppState, prepared: &mut Prepared, reason: Reason) 
 }
 
 // Count the serialized request without allocating a second full history.
-fn json_byte_len(value: &Value) -> usize {
+pub(super) fn json_byte_len(value: &Value) -> usize {
     struct Counter(usize);
     impl std::io::Write for Counter {
         fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {

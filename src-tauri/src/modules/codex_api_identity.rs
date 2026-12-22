@@ -134,10 +134,15 @@ pub(crate) fn resolve_at(
                 .map_err(|_| "Account identity store permissions could not be secured")?;
         }
     }
-    let failure = |_| "Account identity store is unavailable or invalid".to_string();
+    let failure = |error: rusqlite::Error| match error.sqlite_error_code() {
+        Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => {
+            "Account identity store is busy. Retry after the pending write completes.".to_string()
+        }
+        _ => "Account identity store is unavailable or invalid".to_string(),
+    };
     let mut connection = Connection::open(path).map_err(failure)?;
     connection
-        .busy_timeout(Duration::from_millis(250))
+        .busy_timeout(Duration::from_secs(2))
         .map_err(failure)?;
     let version: u32 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
@@ -152,6 +157,19 @@ pub(crate) fn resolve_at(
             return profile(scope, id, revision);
         }
     }
+    // The first concurrent requests may all have observed an empty store.
+    // Serialize creation within this process, leaving the existing-account
+    // fast path above independent. SQLite still arbitrates other processes.
+    static CREATION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _creation = CREATION.lock().unwrap_or_else(|error| error.into_inner());
+    let version: u32 = connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .map_err(failure)?;
+    if version == 1 {
+        if let Some((id, revision)) = read_profile(&connection, &scope)? {
+            return profile(scope, id, revision);
+        }
+    }
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(failure)?;
@@ -161,14 +179,16 @@ pub(crate) fn resolve_at(
     if version > 1 {
         return Err("Unsupported account identity store version".into());
     }
-    transaction
-        .execute_batch(
-            "CREATE TABLE IF NOT EXISTS account_installation_v1 (
-           scope TEXT PRIMARY KEY, installation_id TEXT NOT NULL UNIQUE,
-           revision INTEGER NOT NULL CHECK(revision > 0)
-         ); PRAGMA user_version=1;",
-        )
-        .map_err(failure)?;
+    if version == 0 {
+        transaction
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS account_installation_v1 (
+               scope TEXT PRIMARY KEY, installation_id TEXT NOT NULL UNIQUE,
+               revision INTEGER NOT NULL CHECK(revision > 0)
+             ); PRAGMA user_version=1;",
+            )
+            .map_err(failure)?;
+    }
     let existing = read_profile(&transaction, &scope)?;
     let (installation_id, revision) = if let Some((id, revision)) = existing {
         profile(scope.clone(), id.clone(), revision)?;

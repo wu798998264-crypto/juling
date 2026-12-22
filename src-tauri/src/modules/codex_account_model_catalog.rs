@@ -3293,10 +3293,19 @@ pub(crate) fn rebuild_stale_managed_model_catalogs() -> usize {
 
 pub(crate) fn rebuild_stale_managed_model_catalog(base_dir: &Path) -> Result<bool, String> {
     let catalog_path = base_dir.join(CODEX_MANAGED_MODEL_CATALOG_FILE);
-    if !crate::modules::codex_managed_model_catalog_version::managed_catalog_needs_rebuild(&catalog_path) {
-        return Ok(false);
+    use crate::modules::codex_managed_model_catalog_version::{self as version, CatalogRefresh};
+    match version::catalog_refresh(&catalog_path) {
+        CatalogRefresh::Current => return Ok(false),
+        CatalogRefresh::Instructions(existing) => {
+            let mut catalog = serde_json::from_str(&existing).map_err(|e| e.to_string())?;
+            if !version::refresh_catalog_instructions(&mut catalog) {
+                version::write_managed_catalog_meta(&catalog_path)?;
+                return Ok(false);
+            }
+            save_rebuilt_managed_model_catalog(&catalog_path, &existing, &catalog)?;
+        }
+        CatalogRefresh::Rebuild => rebuild_managed_catalog_from_existing(&catalog_path)?,
     }
-    rebuild_managed_catalog_from_existing(&catalog_path)?;
     Ok(true)
 }
 
@@ -3466,7 +3475,12 @@ fn rebuild_managed_catalog_from_existing(catalog_path: &Path) -> Result<(), Stri
             Err(error) => return Err(error.to_string()),
         }
     }
-    let mut content = serde_json::to_string_pretty(&rebuilt)
+    save_rebuilt_managed_model_catalog(catalog_path, &existing, &rebuilt)
+}
+
+fn save_rebuilt_managed_model_catalog(catalog_path: &Path, existing: &str, rebuilt: &serde_json::Value) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let mut content = serde_json::to_string_pretty(rebuilt)
         .map_err(|e| format!("序列化重建后的模型目录失败: {}", e))?;
     content.push('\n');
     let expected_hash: [u8; 32] = Sha256::digest(existing.as_bytes()).into();

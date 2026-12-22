@@ -1917,3 +1917,28 @@ fn inherit_capability_trace(previous: &Prepared, next: &mut Prepared) {
         });
     }
 }
+
+pub(super) async fn websocket_checkpoint_plan(
+    state: &AppState,
+    prepared: &Prepared,
+    body: Value,
+) -> Result<Option<super::identity::rebuild::Plan>, ServiceError> {
+    let identity = state.identity.clone();
+    let caller = prepared.caller.id.clone();
+    let headers = prepared.source_headers.clone();
+    let limit = state.options.max_body_bytes;
+    let execution = prepared.execution.renew_open();
+    execution
+        .run(super::blocking::run_prepared(state, move || {
+            if limit != usize::MAX && capability::json_byte_len(&body) > limit {
+                return Ok(None);
+            }
+            let mut context = identity.inspect_for_forwarding(&caller, &headers, &body, true)?;
+            let plan = identity.configure_rebuild(&mut context, &headers, &body, true)?;
+            Ok(plan.filter(|plan| {
+                local_quota_references_are_clean(&plan.headers, &plan.body, true)
+                    && (limit == usize::MAX || capability::json_byte_len(&plan.body) <= limit)
+            }))
+        }))
+        .await
+}

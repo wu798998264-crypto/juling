@@ -47,9 +47,26 @@ pub struct ServerStatus {
     pub auth_token: String,
     #[serde(default)]
     pub automation_version: u32,
+    #[serde(default)]
+    pub automation_features: Vec<String>,
 }
 
-/// 用户配置（持久化存储）
+/// Codex 自动切换优先级。默认保持原策略。
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CodexSwitchCriterion {
+    Plan,
+    Expiry,
+    Remaining,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct CodexSwitchOrder {
+    pub rules: Vec<CodexSwitchCriterion>,
+    pub plans: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserConfig {
     /// WebSocket 服务是否启用
@@ -526,6 +543,8 @@ pub struct UserConfig {
     /// 是否启用 Codex 自动切号
     #[serde(default = "default_codex_auto_switch_enabled")]
     pub codex_auto_switch_enabled: bool,
+    #[serde(default)]
+    pub codex_auto_switch_order: CodexSwitchOrder,
     /// Codex 短周期自动切号阈值；缺少时长时用于 primary_window（百分比）
     #[serde(default = "default_codex_auto_switch_primary_threshold")]
     pub codex_auto_switch_primary_threshold: i32,
@@ -1495,6 +1514,7 @@ impl Default for UserConfig {
             auto_switch_account_scope_mode: default_auto_switch_account_scope_mode(),
             auto_switch_selected_account_ids: default_auto_switch_selected_account_ids(),
             codex_auto_switch_enabled: default_codex_auto_switch_enabled(),
+            codex_auto_switch_order: CodexSwitchOrder::default(),
             codex_auto_switch_primary_threshold: default_codex_auto_switch_primary_threshold(),
             codex_auto_switch_secondary_threshold: default_codex_auto_switch_secondary_threshold(),
             codex_auto_switch_account_scope_mode: default_codex_auto_switch_account_scope_mode(),
@@ -2796,6 +2816,7 @@ pub fn init_server_status(actual_port: u16, auth_token: String) -> Result<(), St
         started_at: chrono::Utc::now().timestamp(),
         auth_token,
         automation_version: super::automation_protocol::VERSION,
+        automation_features: vec![super::automation_protocol::PELICAN_TESTS_FEATURE.to_string()],
     };
 
     save_server_status(&status)?;

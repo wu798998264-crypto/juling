@@ -242,9 +242,17 @@ export interface CatalogWorkspaceOption {
   count: number;
 }
 
+export interface CatalogAccountOption {
+  accountId: string;
+  email: string;
+  tier: string;
+  subscriptionTier?: string | null;
+}
+
 export interface FilterOptionsCatalog {
   models: CatalogModelOption[];
   workspaces: CatalogWorkspaceOption[];
+  accounts?: CatalogAccountOption[];
   minDate: string | null;
   maxDate: string | null;
 }
@@ -279,6 +287,7 @@ export interface AppliedFilters {
   workspace: string;
   kind: string;
   search: string;
+  accountId?: string;
   tzOffsetMinutes: number;
 }
 
@@ -336,6 +345,7 @@ export interface DashboardQueryRequest {
   workspace?: string;
   kind?: string;
   search?: string;
+  accountId?: string;
   tzOffsetMinutes?: number;
   sort?: string;
   order?: string;
@@ -445,6 +455,57 @@ export interface QuotaCalibrationEra {
   perAccount: QuotaCalibrationAccountDrop[];
 }
 
+export interface SmartTierEstimate {
+  tier: string;
+  accountCount: number;
+  weeklyUsd: number | null;
+  h5Usd: number | null;
+  ratio5hToWeekly: number | null;
+  neonWeeklyTokens: number | null;
+  neonH5Tokens: number | null;
+  neonRemainingWeeklyTokens: number | null;
+  neonBlendedUsdPerMillion: number;
+  modelCapacities: QuotaModelCapacity[];
+  cacheHitPct: number;
+  mixIsObserved: boolean;
+  sampleSpendUsd: number;
+  sampleWeeklyDrop: number;
+  sampleH5Drop: number;
+  sampleWindowDays: number;
+  sampleWindowStartMs?: number;
+  sampleWindowEndMs?: number;
+  confidence: QuotaCalibrationConfidence | string;
+  isSharedPoolDetected: boolean;
+  remoteDropRatio: number;
+}
+
+export interface SmartAccountUsageBreakdown {
+  accountId: string;
+  email: string;
+  tier: string;
+  subscriptionTier?: string | null;
+  weeklyRemaining: number | null;
+  weeklyResetAt: number | null;
+  h5Remaining: number | null;
+  h5ResetAt: number | null;
+  isSharedCarpool: boolean;
+  remoteDropRatio: number;
+  currentWeeklyTotalUsedPct: number | null;
+  currentWeeklyLocalUsedPct: number | null;
+  currentWeeklyLocalSpendUsd: number;
+  currentWeeklyLocalTokens: number;
+  currentH5TotalUsedPct: number | null;
+  currentH5LocalUsedPct: number | null;
+  currentH5LocalSpendUsd: number;
+  currentH5LocalTokens: number;
+  last7dLocalSpendUsd: number;
+  last7dLocalTokens: number;
+  last7dTurns: number;
+  windowLocalSpendUsd?: number;
+  windowLocalTokens?: number;
+  windowTurns?: number;
+}
+
 export interface QuotaCalibrationResponse {
   generatedAtMs: number;
   hasQuotaHistory: boolean;
@@ -456,4 +517,6 @@ export interface QuotaCalibrationResponse {
   resetEvents: QuotaResetEvent[];
   eras: QuotaCalibrationEra[];
   customWindow: QuotaCalibrationEra | null;
+  tierEstimates?: SmartTierEstimate[];
+  accountBreakdowns?: SmartAccountUsageBreakdown[];
 }

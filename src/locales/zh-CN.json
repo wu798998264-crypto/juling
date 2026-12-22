@@ -130,7 +130,11 @@
       "historyMissing": "未找到测试记录",
       "invalidId": "记录标识无效",
       "providerUnavailable": "供应商或已保存的 API Key 不可用。",
-      "providerChanged": "供应商地址或协议已变更，请新建测试。"
+      "providerChanged": "供应商地址或协议已变更，请新建测试。",
+      "fingerprintDataUnavailable": "无法加载指纹参考库，请检查网络后点击更新重试。",
+      "fingerprintImageFailed": "挑战图片渲染失败。",
+      "fingerprintImageRequired": "开启图片挑战模式前需要先完成题目图片渲染。",
+      "fingerprintProbeUnavailable": "该目标当前不支持分词器探测。"
     },
     "title": "账号测智",
     "description": "同题并行比较账号表现，单题结果不能判定账号降智。",
@@ -203,7 +207,93 @@
     "savePromptFailed": "自定义题目保存失败，请重试。",
     "unpinPrompt": "取消固定题目",
     "replacePinnedPrompt": "替换已固定题目",
-    "pinPrompt": "固定自定义题目"
+    "pinPrompt": "固定自定义题目",
+    "fingerprint": {
+      "accountModel": "官方账号模型",
+      "advancedOptions": "高级选项",
+      "bankBuiltAt": "构建时间",
+      "bankDownloadNow": "立即下载",
+      "bankModels": "{{count}} 个参考模型",
+      "bankReady": "{{models}} 个参考模型 · 更新于 {{date}}",
+      "bankRefresh": "检查更新",
+      "bankTitle": "Dubias 参考库",
+      "bankWillDownload": "尚未下载（首次检测将自动下载约 7.5 MB 压缩参考库）",
+      "baselineDriftHint": "相同基线请求的输入 Token 数发生变化（{{start}} → {{end}}）。渠道可能存在动态附加内容、路由切换或用量统计差异，结果需谨慎参考。",
+      "baselineRange": "首尾基线 Token：{{start}} → {{end}}",
+      "challengeIndex": "挑战 {{index}}",
+      "description": "基于 Dubias 三轮随机数字输出偏好识别底层模型。支持在同一批次中混合对比官方 OAuth 账号与第三方 API 供应商。",
+      "detailOverview": "候选排名",
+      "detailSamples": "三次采集",
+      "detailTokenizer": "分词器报告",
+      "disclaimer": "置信度为 Dubias 参考库内的闭集相对概率，仅供交叉验证，不能单独证明模型真实身份。",
+      "effortDefault": "默认（不发送）",
+      "effortMinimal": "极低",
+      "effortNone": "关闭",
+      "family": "模型家族",
+      "imageModeBadge": "图片模式",
+      "imageModeHelp": "将提示词渲染为随机样式灰度 PNG，降低中转站文本关键词拦截风险。需要支持视觉输入的模型。",
+      "imageModeLabel": "图片挑战模式",
+      "inspectDetails": "查看详情",
+      "mixedBatchHint": "两个页签可同时勾选，在同批次内并排对比。",
+      "modeBenchmark": "能力测智",
+      "modeFingerprint": "模型指纹",
+      "modeSwitchAria": "测试模式",
+      "phase": {
+        "finished": "已完成",
+        "preparing": "正在准备参考库…",
+        "probing": "正在执行分词器探测…",
+        "sampling": "正在并行采集 3 轮挑战…",
+        "scoring": "正在计算指纹排名…"
+      },
+      "prediction": "指纹预测",
+      "preparingImages": "正在渲染挑战图片…",
+      "probUnavailable": "未校准",
+      "probability": "置信度",
+      "probeExtraSummary": "另最多 {{max}} 次分词器探针",
+      "rawTokenizerReport": "原始分词器报告",
+      "requestSummary": "{{targets}} 个目标 · {{requests}} 次主检请求",
+      "requested": "请求模型",
+      "resultsTitle": "模型指纹检测结果",
+      "returned": "返回模型",
+      "score": "得分",
+      "sequencePassed": "序列检查通过",
+      "sourceAccounts": "官方账号",
+      "sourceProviders": "API 供应商",
+      "startAction": "开始指纹检测",
+      "stopProbe": "停止副检",
+      "tokenizerClass": "分词器类别",
+      "tokenizerLabel": "分词器",
+      "tokenizerOptionHelp": "额外发送约 12–22 次短请求，识别底层分词器并检测输入基线是否漂移。",
+      "tokenizerOptionLabel": "差分分词器探测",
+      "tokenizerProbing": "探测中 {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "已完成",
+        "failed": "探测失败",
+        "pending": "等待探测",
+        "running": "探测中",
+        "stopped": "已提前停止",
+        "unavailable": "渠道未提供输入用量"
+      },
+      "transport": "传输通道",
+      "verdict": {
+        "low_confidence": "置信度较低",
+        "match": "与请求型号一致",
+        "mismatch": "指纹与声称型号差异较大",
+        "not_model": "数字序列异常，已扣留排名",
+        "same_family": "同家族，型号存在差异",
+        "unlisted": "参考库未收录该型号",
+        "unscorable": "有效数字不足，无法评分"
+      },
+      "warning": {
+        "baseline_drift": "输入基线漂移",
+        "calibration_unavailable": "置信度校准不可用",
+        "claimed_model_unlisted": "声称型号未收录",
+        "low_confidence": "置信度低于 75%",
+        "partial_samples": "部分样本有效",
+        "response_model_changed": "检测期间返回型号发生变化",
+        "sequence_rejected": "数字序列异常"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "周额度最先重置优先",
@@ -372,7 +462,10 @@
       "averageSpeed": "平均输出速度",
       "serviceUnavailable": "API 服务暂不可用，请重试。",
       "tierAdjusted": "已调整为标准",
-      "averageCache": "平均缓存命中率"
+      "averageCache": "平均缓存命中率",
+      "accountRefreshFailed": "账号额度刷新失败，请重试。",
+      "quotaReadAfterRefreshFailed": "账号额度已刷新，但无法读取最新统计。",
+      "quotaReadFailed": "无法读取最新额度，请重试。"
     },
     "apiKeyAccount": "API Key 账号",
     "status": "状态",
@@ -648,7 +741,9 @@
         "copyAuthFailed": "复制授权链接失败，请重试。",
         "sessionTimeout": "授权已超时，请重新打开浏览器授权。",
         "denied": "Google 未授予访问权限，请重新授权。",
-        "copyError": "复制错误信息"
+        "copyError": "复制错误信息",
+        "emptyCode": "agy 未收到授权码。请重新打开授权链接，粘贴这次生成的完整授权码。",
+        "exchangeNetwork": "无法连接 Google 完成授权。请检查网络和代理，然后重新获取授权码。"
       },
       "refreshAll": "刷新全部",
       "refreshSuccess": "刷新成功",
@@ -816,7 +911,8 @@
       "removed": "已移除的本地账号"
     },
     "operationFailedTitle": "操作失败",
-    "secondUnit": "秒"
+    "secondUnit": "秒",
+    "remainingQuota": "剩余额度"
   },
   "floatingCard": {
     "selectPlatform": "切换平台",
@@ -1901,7 +1997,9 @@
       "general": "通用",
       "network": "网络服务",
       "data": "数据管理",
-      "about": "关于"
+      "about": "关于",
+      "appearance": "外观",
+      "platforms": "平台设置"
     },
     "transfer": {
       "backup": {
@@ -2164,7 +2262,8 @@
       "proxyNoProxy": "NO_PROXY 白名单",
       "proxyNoProxyDesc": "逗号分隔；匹配项将绕过代理",
       "proxyNoProxyPlaceholder": "例如：127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "启用全局代理时，代理地址不能为空。"
+      "proxyUrlRequired": "启用全局代理时，代理地址不能为空。",
+      "externalTitle": "外部网络"
     },
     "about": {
       "appName": "聚灵",
@@ -2638,6 +2737,10 @@
       "claudeAndGptModels": "Claude 与 GPT 模型",
       "weeklyLimit": "每周限额",
       "fiveHourLimit": "5 小时限额"
+    },
+    "agyQuota": {
+      "unsupported": "当前 Team / 企业账号暂不支持额度显示",
+      "unsupportedShort": "暂不支持额度"
     }
   },
   "overview": {
@@ -3181,7 +3284,7 @@
     "oauthProxy": {
       "toggle": "带代理授权",
       "hint": "内置授权窗口、令牌交换与首次配额查询使用此代理。 需要弹窗登录时请关闭此选项。",
-      "macUnavailable": "当前 macOS 构建不支持内置授权窗口代理。",
+      "macUnavailable": "内置授权窗口使用代理需要 macOS 14 或更高版本。",
       "reauthExit": "本次登录将使用该出口：{{name}}",
       "urlLabel": "代理链接",
       "urlPlaceholder": "HTTP(S)、SOCKS5 或节点链接",
@@ -5012,7 +5115,23 @@
         "ultra": "极致"
       },
       "quotaSkipped": "已跳过",
-      "quotaExhausted": "额度已用尽，已跳过"
+      "quotaExhausted": "额度已用尽，已跳过",
+      "accountStaggerAnchorBadge": "首号触发",
+      "accountStaggerDisabledPoolHint": "使用 API 服务账号池时暂不支持错峰排队，请切换为手动选账号。",
+      "accountStaggerHint": "大于 0 时，仅在列表第 1 个账号额度重置后开启本轮唤醒，并按该间隔依次唤醒后续账号。",
+      "accountStaggerInvalid": "请输入 0 到 1440 之间的整数分钟。",
+      "accountStaggerLabel": "账号间错峰间隔",
+      "accountStaggerMoveDown": "下移",
+      "accountStaggerMoveUp": "上移",
+      "accountStaggerNeedTwoAccountsHint": "选择至少 2 个账号后错峰排队才会生效。",
+      "accountStaggerOrderLabel": "唤醒顺序（第 1 个为重置触发账号）",
+      "accountStaggerWindowWarn": "当前 ({{count}} − 1) 个账号 × {{minutes}} 分钟 = {{total}} 分钟，超过常见 5 小时窗口，请确认间隔设置。",
+      "cancelStaggerRound": "中止队列",
+      "manualRunStaggerConfirm": "确定立即启动错峰唤醒“{{name}}”吗？将立即唤醒 1 号账号，其余 {{rest}} 个账号每隔 {{minutes}} 分钟由后台依次唤醒。",
+      "noticeStaggerCancelled": "已中止当前错峰唤醒队列",
+      "scheduleStaggerBadge": "错峰间隔 {{minutes}} 分钟",
+      "staggerNextAccount": "下一号：{{account}}（{{time}}）",
+      "staggerProgressLabel": "错峰队列 {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "会话管理",
@@ -5657,7 +5776,9 @@
         "accountConcurrencyUnlimited": "不限",
         "accountConcurrencyHint": "覆盖此账号的并发上限（0 表示不限，1–64 为上限）。留空则沿用全局并发数。",
         "accountConcurrencyInvalid": "请输入 0 到 64 的整数。",
-        "accountConcurrencySaveFailed": "无法保存账号并发上限。"
+        "accountConcurrencySaveFailed": "无法保存账号并发上限。",
+        "chatToolSearch": "Chat 工具搜索",
+        "chatToolSearchHint": "让 Codex 按需加载工具。仅用于支持函数调用的 Chat 渠道，不提供联网搜索。"
       },
       "timeouts": {
         "retryTitle": "发送与账号重试",
@@ -5784,7 +5905,8 @@
         "officialDefaultSpeed": "官方套餐通道不支持速度覆盖，本次已按默认速度发送。",
         "sentTier": "发送：{{tier}}",
         "originalTier": "原档位：{{tier}}",
-        "moreFilters": "更多筛选"
+        "moreFilters": "更多筛选",
+        "turnAccounting": "按整轮结算"
       },
       "recovery": {
         "progress": "正在自动恢复账号配置（{{attempt}}/{{total}}）",
@@ -7120,6 +7242,30 @@
       "legacyReasonQuota": "低额度使用",
       "legacyReasonManual": "手动重置",
       "legacyReasonCheck": "后台检查"
+    },
+    "accountAlias": {
+      "edit": "编辑账号显示名",
+      "error": "无法保存显示名",
+      "name": "显示名",
+      "placeholder": "留空则显示邮箱"
+    },
+    "desktopResume": {
+      "observed": "已检测到新回合"
+    },
+    "skydive": {
+      "resetAt": "{{date}} 重置",
+      "trial": "试用",
+      "trialRemaining": "剩余约 {{minutes}} / 60 分钟"
+    },
+    "switchOrder": {
+      "default": "默认策略",
+      "expiry": "最早到期",
+      "global": "跟随全局",
+      "hint": "按顺序比较可用账号。剩余额度优先取短周期，仅有周额度时取周额度。条件相同时优先最久未使用的账号。",
+      "limitHint": "任一周期剩余达到或低于阈值时切号。0% 表示用完再切。",
+      "limits": "自动切号阈值",
+      "plan": "套餐类型",
+      "title": "切号优先级"
     }
   },
   "codebuddy": {
@@ -8464,7 +8610,8 @@
       "signIn": "在浏览器中登录你的 WorkBuddy AI 账号。",
       "switch": "授权后可在账号列表中切换国际版客户端。",
       "credits": "账号卡片可查看剩余积分。"
-    }
+    },
+    "dailyReset": "每日额度重置 · {{time}}"
   },
   "workbuddy": {
     "desktopEdition": "WorkBuddy 国内版",
@@ -9680,7 +9827,8 @@
       "audio_input": "音频输入",
       "video_input": "视频输入",
       "compact": "上下文压缩"
-    }
+    },
+    "chatWebSearch": "若网关支持独立搜索，可在 config.toml 的 [features] 下设置 standalone_web_search = true。无需联网搜索时，可在顶层设置 web_search = \"disabled\"。"
   },
   "multiAgent": {
     "title": "子智能体兼容",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "会话用量",
-      "calibration": "配额容量测算"
+      "calibration": "配额容量测算",
+      "estimates": "用量估算"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "周剩余",
         "resetAt": "周重置时间",
         "windowDrop": "窗口内扣减"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} 个账号",
+        "accountsHint": "共 {{total}} 个账号 · 点击右侧按钮可筛选该账号会话用量",
+        "accountsTitle": "各账号配额与本机消耗明细",
+        "cacheBasis": "实测缓存命中 {{pct}}% · 基于近 {{days}} 天自动校准",
+        "carpoolBadge": "车队 / 共享",
+        "carpoolSectionHint": "按本机实际归属消费拆分，直观区分本机用量与车队总消耗",
+        "carpoolSectionTitle": "Ultra 车队共享 · 本机已用额度",
+        "carpoolShort": "车队",
+        "carpoolTag": "家庭组 / 车队共享",
+        "carpoolTooltip": "检测到共享/车队特征（约 {{pct}}% 的配额扣减发生在本机零调用时段）。系统已自动取高负载独占时段反推 100% 真实池容量。",
+        "colLocal7d": "本机近 7 天",
+        "colLocalQuota": "本机本周期已用（周 / 5h）",
+        "colLocalWindow": "本机所选区间",
+        "customEnd": "结束时间",
+        "customStart": "开始时间",
+        "h5PoolInline": "5h 池 {{usd}} · 5h/周 {{ratio}}×",
+        "h5ResetLabel": "5h 重置：{{time}}",
+        "inspectBtn": "看用量",
+        "local7dSummary": "本机近 7 天：{{usd}}（{{tokens}}）",
+        "local7dTitle": "{{turns}} 轮 · {{tokens}}",
+        "localH5Used": "本机已用（当前 5h 额度）",
+        "localWeeklyUsed": "本机已用（本周额度）",
+        "modelTableTitle": "{{tier}} 各模型等效 Token 容量",
+        "neonH5Inline": "5h {{h5}} · 加权 {{rate}}/1M",
+        "neonRateOnly": "加权单价 {{rate}}/1M",
+        "neonWeeklyTokens": "Gemini 4 Neon 等效 Token（100% 周）",
+        "pendingSample": "正在累积配额扣减样本…",
+        "poolTotalUsed": "全队共耗 {{pct}}",
+        "range14d": "近 14 天",
+        "remainingNeon": "当前套餐预计剩余：{{tokens}} Neon",
+        "showAllModels": "展开全部模型",
+        "showNeonOnly": "仅看 Neon",
+        "subtitle": "自动结合近 14 天配额扣减与本机消耗，直接测算 Pro / Ultra 单号 100% 周额度等价 API 价格与 Gemini 4 Neon 等效 Token，无需手动切周期。",
+        "tierCardTitle": "{{tier}} 周额度等效估算",
+        "viewAccountUsage": "查看此号用量",
+        "weeklyApiValue": "100% 周额度等价 API 价格",
+        "weeklyResetLabel": "周重置：{{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "近 7 天",
       "30d": "近 30 天",
       "month": "本月",
-      "all": "全部"
+      "all": "全部",
+      "custom": "自定义区间",
+      "customFrom": "开始日期",
+      "customInterval": "起止日期",
+      "customTo": "结束日期"
     },
     "granularity": {
       "label": "时间粒度",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "工作区",
       "allModels": "全部模型",
       "allWorkspaces": "全部工作区",
-      "searchPlaceholder": "搜索标题、会话 ID、工作区、模型…"
+      "searchPlaceholder": "搜索标题、会话 ID、工作区、模型…",
+      "accountLabel": "账号",
+      "allAccounts": "全部账号",
+      "estimateHint": "按本机额度变化估算。多个账号同时消耗或缺少记录时，相关用量仅计入全部账号。"
     },
     "dataDir": {
       "label": "数据目录：",
@@ -10304,5 +10499,27 @@
     "login": "按页面提示完成官方登录，或选择自己导出的文件。聚灵不会自动读取其他客户端的登录信息。",
     "hidden": "添加账号后，在账号卡片或列表中选择启动或切换。若找不到目标账号，请检查搜索和分组。",
     "action": "从账号卡片或列表进入启动或切换操作。需要重新登录时，请在官方客户端完成。"
+  },
+  "codexRepair": {
+    "backup": "上次恢复时间 {{time}}",
+    "changed": "配置已变化，请核对后重试。",
+    "conflict": "HTTP 供应商名称已被占用，未覆盖现有配置。",
+    "description": "重置 config.toml，保留登录信息和聊天记录。只保留最近一次本地备份。",
+    "disable": "关闭 WebSocket",
+    "disableConfirm": "将关闭当前供应商的 WebSocket。官方账号会改用独立的 HTTPS 配置，历史会话的可见性可能变化。请先保存正在进行的工作。",
+    "enable": "开启 WebSocket",
+    "enableConfirm": "将允许当前供应商使用 WebSocket。通过本工具关闭的官方连接将切回内置配置。请先保存正在进行的工作。",
+    "hint": "若经常从 Reconnecting 1/5 重连到 5/5 才收到回复，可尝试关闭，改用 HTTP 流式传输。",
+    "invalid": "无法识别当前连接配置，请检查 config.toml 或恢复默认配置。",
+    "prepare": "应用并准备 CLI",
+    "reset": "恢复配置",
+    "resetConfirm": "将移除本实例的自定义设置，包括 MCP 和模型配置。启动时会重新写入已绑定服务所需的连接设置。请先保存正在进行的工作。",
+    "restart": "应用并重启",
+    "saved": "已应用配置。",
+    "target": "作用于 {{name}}",
+    "title": "恢复默认配置",
+    "transport": "WebSocket 传输",
+    "undo": "撤销恢复",
+    "undoConfirm": "上次备份将覆盖当前 config.toml，恢复后做的修改会丢失。请先保存正在进行的工作。"
   }
 }

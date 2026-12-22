@@ -18,7 +18,9 @@ import {
   type CodexAccountGroup,
 } from '../services/codexAccountGroupService';
 import { usePlatformRuntimeSupport } from '../hooks/usePlatformRuntimeSupport';
-import { usePlatformLayoutStore } from '../stores/usePlatformLayoutStore';
+import { useSideNavEntries } from '../components/layout/useSideNavEntries';
+import { defaultOrder, type CodexSwitchOrder } from '../components/codex/CodexSwitchRules';
+import { platformSettingsOrderForMenu } from '../utils/platformSettingsOrder';
 import { useSideNavLayoutStore } from '../stores/useSideNavLayoutStore';
 import {
   type AutoSwitchAccountScopeMode,
@@ -97,7 +99,7 @@ import {
   getTraeAccountPlatformId,
 } from '../types/trae';
 import { getZedAccountDisplayEmail } from '../types/zed';
-import { ALL_PLATFORM_IDS, PlatformId } from '../types/platform';
+import type { PlatformId } from '../types/platform';
 import { useEscClose } from '../hooks/useEscClose';
 import './settings/Settings.css';
 import { RefreshCw } from 'lucide-react';
@@ -276,6 +278,7 @@ interface GeneralConfig {
   auto_switch_account_scope_mode?: string;
   auto_switch_selected_account_ids?: string[];
   codex_auto_switch_enabled?: boolean;
+  codex_auto_switch_order?: CodexSwitchOrder;
   codex_auto_switch_primary_threshold?: number;
   codex_auto_switch_secondary_threshold?: number;
   codex_auto_switch_account_scope_mode?: string;
@@ -345,31 +348,6 @@ const AUTO_SWITCH_SCOPE_SELECTED_ACCOUNTS: AutoSwitchAccountScopeMode = 'selecte
 const SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX = 'settings-page';
 export type MenuBarQuotaPlatform = PlatformId | "claude_cli";
 
-const FALLBACK_PLATFORM_SETTINGS_ORDER: Record<PlatformId, number> = {
-  antigravity: 0,
-  antigravity_ide: 1,
-  codex: 2,
-  codex_api_service: 3,
-  claude_manager: 4,
-  'github-copilot': 5,
-  windsurf: 6,
-  kiro: 7,
-  cursor: 8,
-  grok: 9,
-  codebuddy: 10,
-  codebuddy_cn: 11,
-  qoder: 12,
-  zcode: 13,
-  t3code: 23,
-  trae: 14,
-  trae_solo: 15,
-  trae_cn: 16,
-  trae_solo_cn: 17,
-  workbuddy: 18,
-  workbuddy_ai: 22,
-  zed: 19,
-  minimaxcode: 20,
-};
 type ConfigUpdatedEventDetail = {
   source?: string;
 };
@@ -453,12 +431,14 @@ export function useSettingsPageController() {
   const isLinux = usePlatformRuntimeSupport('linux-only');
   const sideNavLayoutMode = useSideNavLayoutStore((state) => state.mode);
   const setSideNavLayoutMode = useSideNavLayoutStore((state) => state.setMode);
-  const [activeTab, setActiveTab] = useState<'general' | 'network' | 'data' | 'about'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'appearance' | 'platforms' | 'network' | 'data' | 'about'>('general');
   const [availableTerminals, setAvailableTerminals] = useState<string[]>(['system']);
 
   useEffect(() => {
     invoke<string[]>('get_available_terminals')
-      .then(setAvailableTerminals)
+      .then(values => {
+        if (Array.isArray(values)) setAvailableTerminals(values.filter(value => typeof value === 'string'));
+      })
       .catch(err => console.error('获取可用终端失败:', err));
   }, []);
 
@@ -501,17 +481,11 @@ export function useSettingsPageController() {
     ];
   }, [isMacOS, isWindows, isLinux, availableTerminals, t]);
 
-  const orderedPlatformIds = usePlatformLayoutStore((state) => state.orderedPlatformIds);
-  const platformSettingsOrder = useMemo<Record<PlatformId, number>>(() => {
-    const next: Record<PlatformId, number> = { ...FALLBACK_PLATFORM_SETTINGS_ORDER };
-    let order = 0;
-    for (const id of orderedPlatformIds) {
-      if (!ALL_PLATFORM_IDS.includes(id)) continue;
-      next[id] = order;
-      order += 1;
-    }
-    return next;
-  }, [orderedPlatformIds]);
+  const { sidebarMenuEntries, moreMenuEntries } = useSideNavEntries();
+  const platformSettingsOrder = useMemo(
+    () => platformSettingsOrderForMenu(sidebarMenuEntries, moreMenuEntries),
+    [sidebarMenuEntries, moreMenuEntries],
+  );
 
   const languageOptions = [
     { value: 'zh-cn', label: '简体中文' },
@@ -729,7 +703,6 @@ export function useSettingsPageController() {
   const [codexRestartSpecifiedAppOnSwitch, setCodexRestartSpecifiedAppOnSwitch] = useState(false);
   const [codexLocalAccessEntryVisible, setCodexLocalAccessEntryVisible] = useState(true);
   const [codexHideRelayQuota, setCodexHideRelayQuota] = useState(false);
-  const [topRightAdVisible, setTopRightAdVisible] = useState(true);
   const [antigravityDualSwitchNoRestartEnabled, setAntigravityDualSwitchNoRestartEnabled] = useState(false);
   const [autoSwitchEnabled, setAutoSwitchEnabled] = useState(false);
   const [autoSwitchWeeklyResetFirst, setAutoSwitchWeeklyResetFirst] = useState(false);
@@ -743,6 +716,7 @@ export function useSettingsPageController() {
     useState<AutoSwitchAccountScopeMode>(AUTO_SWITCH_SCOPE_ALL_ACCOUNTS);
   const [autoSwitchSelectedAccountIds, setAutoSwitchSelectedAccountIds] = useState<string[]>([]);
   const [codexAutoSwitchEnabled, setCodexAutoSwitchEnabled] = useState(false);
+  const [codexSwitchOrder, setCodexSwitchOrder] = useState(defaultOrder);
   const [codexAutoSwitchAccountScopeMode, setCodexAutoSwitchAccountScopeMode] =
     useState<AutoSwitchAccountScopeMode>(AUTO_SWITCH_SCOPE_ALL_ACCOUNTS);
   const [codexAutoSwitchSelectedAccountIds, setCodexAutoSwitchSelectedAccountIds] = useState<
@@ -889,7 +863,7 @@ export function useSettingsPageController() {
       }
     };
 
-    if (activeTab === 'general') {
+    if (activeTab === 'general' || activeTab === 'platforms') {
       void loadAutoSwitchScopeData();
     }
 
@@ -1243,7 +1217,7 @@ export function useSettingsPageController() {
       codex_restart_specified_app_on_switch: codexRestartSpecifiedAppOnSwitch,
       codex_local_access_entry_visible: codexLocalAccessEntryVisible,
       codex_hide_relay_quota: codexHideRelayQuota,
-      top_right_ad_visible: topRightAdVisible,
+      top_right_ad_visible: false,
       antigravity_dual_switch_no_restart_enabled: antigravityDualSwitchNoRestartEnabled,
       auto_switch_enabled: autoSwitchEnabled,
       auto_switch_weekly_reset_first: autoSwitchWeeklyResetFirst,
@@ -1261,6 +1235,7 @@ export function useSettingsPageController() {
       auto_switch_selected_account_ids: autoSwitchSelectedAccountIds,
       codex_auto_switch_account_scope_mode: codexAutoSwitchAccountScopeMode,
       codex_auto_switch_selected_account_ids: codexAutoSwitchSelectedAccountIds,
+      codex_auto_switch_order: codexSwitchOrder,
       quota_alert_enabled: quotaAlertEnabled,
       quota_alert_threshold: Number.isNaN(parsedQuotaAlertThreshold)
         ? 20
@@ -1496,7 +1471,6 @@ export function useSettingsPageController() {
     codexRestartSpecifiedAppOnSwitch,
     codexLocalAccessEntryVisible,
     codexHideRelayQuota,
-    topRightAdVisible,
     antigravityDualSwitchNoRestartEnabled,
     autoSwitchEnabled,
     autoSwitchWeeklyResetFirst,
@@ -1510,6 +1484,7 @@ export function useSettingsPageController() {
     autoSwitchSelectedAccountIds,
     codexAutoSwitchAccountScopeMode,
     codexAutoSwitchSelectedAccountIds,
+    codexSwitchOrder,
     quotaAlertEnabled,
     quotaAlertThreshold,
     codexQuotaAlertEnabled,
@@ -1850,7 +1825,6 @@ export function useSettingsPageController() {
       );
       setCodexLocalAccessEntryVisible(config.codex_local_access_entry_visible ?? true);
       setCodexHideRelayQuota(config.codex_hide_relay_quota ?? false);
-      setTopRightAdVisible(config.top_right_ad_visible ?? true);
       setAntigravityDualSwitchNoRestartEnabled(
         config.antigravity_dual_switch_no_restart_enabled ?? false
       );
@@ -1867,6 +1841,7 @@ export function useSettingsPageController() {
       );
       setAutoSwitchSelectedAccountIds(config.auto_switch_selected_account_ids ?? []);
       setCodexAutoSwitchEnabled(config.codex_auto_switch_enabled ?? false);
+      setCodexSwitchOrder(config.codex_auto_switch_order ?? defaultOrder);
       setCodexAutoSwitchAccountScopeMode(
         normalizeAutoSwitchAccountScopeMode(config.codex_auto_switch_account_scope_mode),
       );
@@ -3364,6 +3339,8 @@ export function useSettingsPageController() {
     codexAutoRefreshIsPreset,
     codexAutoSwitchAccountScopeMode,
     codexAutoSwitchEnabled,
+    codexSwitchOrder,
+    setCodexSwitchOrder,
     codexAutoSwitchSelectedAccountIds,
     codexGroups,
     codexHideRelayQuota,
@@ -3655,7 +3632,6 @@ export function useSettingsPageController() {
     setTheme,
     setThemeColor,
     setTokenKeeperEnabled,
-    setTopRightAdVisible,
     setTraeAppPath,
     setTraeAutoRefresh,
     setTraeAutoRefreshCustomMode,
@@ -3725,7 +3701,6 @@ export function useSettingsPageController() {
     themeColor,
     THRESHOLD_PRESET_VALUES,
     tokenKeeperEnabled,
-    topRightAdVisible,
     traeAppPath,
     traeAutoRefresh,
     traeAutoRefreshCustomMode,

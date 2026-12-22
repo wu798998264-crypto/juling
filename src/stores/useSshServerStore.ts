@@ -19,6 +19,11 @@ interface SshServerState {
 }
 
 function stateFromList(list: SshServerList) {
+  if (!Array.isArray(list?.servers) || !Array.isArray(list?.selected_server_ids)
+      || list.servers.some(server => !server || typeof server.id !== 'string')) {
+    // Let the caller retain its last valid list when a service returns incomplete data.
+    throw new Error('Invalid server list');
+  }
   return {
     servers: list.servers,
     selectedServerIds: [...new Set(list.selected_server_ids)]

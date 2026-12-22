@@ -48,7 +48,7 @@ function harness(overrides: Record<string, unknown> = {}) {
   const deviceStarts: ReturnType<typeof deferred<any>>[] = [];
   const cancellations: { id: string; task: ReturnType<typeof deferred<void>> }[] = [];
   const c: Record<string, any> = {
-    oauthProxyEnabled: false, oauthProxyReady: false, oauthProxyInput: '', oauthProxyUsesAccountExit: false,
+    oauthProxySupported: true, oauthProxyEnabled: false, oauthProxyReady: false, oauthProxyInput: '', oauthProxyUsesAccountExit: false,
     oauthProxyExitLabel: null, oauthProxyFieldError: null, oauthPrepareError: null, oauthTimeoutInfo: null,
     oauthCallbackError: null, deviceAuthInfo: null, deviceAuthError: null, deviceAuthStarting: false,
     oauthMethod: 'browser', oauthUrl: 'old-url', oauthSessionRevision: 0, oauthPortInUse: null,

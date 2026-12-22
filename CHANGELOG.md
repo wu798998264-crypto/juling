@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.6.6] - 2026-12-22
 
+- Rank Codex accounts by plan, expiration and remaining quota. Set separate per-account limits for short and weekly windows. A 0% threshold waits for exhaustion. Stale billing details no longer override a renewed entitlement.
+- Show Skydive balances and reset times in cards, lists and launch previews. Add local account aliases, ordered wakeups with intervals and cancellation, and optional Dubias fingerprint tests that consume the selected account's quota.
+- Restore or undo instance configuration and change WebSocket transport. Handle archived and compressed sessions, project assignment, forked usage and index schemas 10 and 11. Exclude child threads from automatic recent-session selection.
+- Allow rate-limit failover before output only with complete history and verified tool results. Client tool search for compatible Chat providers is opt-in. Keep the last usable quota snapshot on read failures.
+- Fix Codex startup with managed SOCKS proxies on Windows without changing system settings. Support proxied private sign-in on macOS 14 and later.
+- Separate appearance and platform settings. Wrap platform buttons in sidebar order and retain edits on tab switches. Windows caption controls follow the current theme.
+- Add per-account date filters and Pro/Ultra capacity estimates in Antigravity and distinguish unsupported enterprise quotas. Separate daily WorkBuddy AI resets from plan renewals. Reject stale sign-in responses.
 - Improve Windows startup, single-instance handling and shutdown. In-app upgrades wait for the previous process to release its files. Portable copies link to the matching ZIP.
 - Preserve separate Codex model catalogs and defaults for ordinary accounts and API service profiles. Image generation and editing respect the key's account pool. Compatible native-only pools support remote context compaction V2.
 - Queue large uploads and bound transport recovery. Avoid replay after output, tool activity or ambiguous partial frames. Explicit input rejections such as oversized audio now reach the caller.

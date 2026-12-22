@@ -65,6 +65,7 @@ where
 }
 
 struct OAuthFlowState {
+    target: Option<String>,
     auth_url: String,
     redirect_uri: String,
     expected_state: String,
@@ -73,14 +74,48 @@ struct OAuthFlowState {
     code_rx: Option<oneshot::Receiver<CallbackResult>>,
 }
 
-static OAUTH_FLOW_STATE: OnceLock<Mutex<Option<OAuthFlowState>>> = OnceLock::new();
+type FlowId = uuid::Uuid;
+type Flows = std::collections::HashMap<FlowId, OAuthFlowState>;
+static OAUTH_FLOW_STATE: OnceLock<Mutex<Flows>> = OnceLock::new();
+const MAX_ACTIVE_FLOWS: usize = 8;
 const OAUTH_CALLBACK_PATH: &str = "/oauth-callback";
 const MAX_HTTP_REQUEST_BYTES: usize = 32 * 1024;
 const REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(5);
 const OAUTH_FLOW_WAIT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+const EXPIRED: &str = "ANTIGRAVITY_OAUTH_TIMEOUT";
 
-fn get_oauth_flow_state() -> &'static Mutex<Option<OAuthFlowState>> {
-    OAUTH_FLOW_STATE.get_or_init(|| Mutex::new(None))
+fn get_oauth_flow_state() -> &'static Mutex<Flows> {
+    OAUTH_FLOW_STATE.get_or_init(|| Mutex::new(Flows::new()))
+}
+
+impl OAuthFlowState {
+    fn for_target(&self, target: Option<&str>) -> Result<String, String> {
+        if self.target.as_deref() != target {
+            return Err("ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH".into());
+        }
+        Ok(self.auth_url.clone())
+    }
+}
+
+// A delayed timeout or waiter must never remove a newer link, even if its
+// owner has reused a flow ID or the OS has reused a callback port.
+fn remove_current(flows: &mut Flows, id: FlowId, state: &str) -> bool {
+    if !flows
+        .get(&id)
+        .is_some_and(|flow| flow.expected_state == state)
+    {
+        return false;
+    }
+    if let Some(flow) = flows.remove(&id) {
+        let _ = flow.cancel_tx.send(true);
+    }
+    true
+}
+
+fn finish_flow(id: FlowId, state: &str) -> bool {
+    get_oauth_flow_state()
+        .lock()
+        .is_ok_and(|mut flows| remove_current(&mut flows, id, state))
 }
 
 // Stream a single, non-cacheable page. No polling endpoint, callback URL or
@@ -170,44 +205,49 @@ fn oauth_options_response() -> &'static str {
     Content-Length: 0\r\n\r\n"
 }
 
-fn clear_oauth_flow_state(redirect_uri: &str) {
-    if let Ok(mut lock) = get_oauth_flow_state().lock() {
-        if lock
-            .as_ref()
-            .is_some_and(|flow| flow.redirect_uri == redirect_uri)
-        {
-            *lock = None;
-        }
-    }
-}
-
 fn extract_code_from_callback_url(
     callback_url: &Url,
     expected_state: &str,
 ) -> Result<String, String> {
     let mut code = None;
     let mut state = None;
+    let mut error = None;
     for (key, value) in callback_url.query_pairs() {
-        match key.as_ref() {
-            "code" if code.is_none() => code = Some(value.into_owned()),
-            "state" if state.is_none() => state = Some(value.into_owned()),
-            _ => {}
+        let field = match key.as_ref() {
+            "code" => &mut code,
+            "state" => &mut state,
+            "error" => &mut error,
+            _ => continue,
+        };
+        if field.replace(value.into_owned()).is_some() {
+            return Err("OAuth 回调参数重复".into());
         }
     }
-
-    let Some(code) = code.filter(|value| !value.trim().is_empty()) else {
-        return Err("未能在回调中获取 Authorization Code".to_string());
-    };
-
-    let Some(state) = state.filter(|value| !value.trim().is_empty()) else {
-        return Err("未能在回调中获取 OAuth state".to_string());
-    };
-
-    if state != expected_state {
-        return Err("OAuth state 校验失败".to_string());
+    if expected_state.is_empty() || state.as_deref() != Some(expected_state) {
+        return Err("OAuth state 校验失败".into());
     }
-
-    Ok(code)
+    if let Some(error) = error {
+        if code.is_some() {
+            return Err("OAuth 回调参数冲突".into());
+        }
+        // Only echo documented, non-sensitive error names. Descriptions can
+        // contain the original callback, email, request parameters or URLs.
+        let safe = match error.as_str() {
+            "access_denied"
+            | "admin_policy_enforced"
+            | "unauthorized_client"
+            | "invalid_request"
+            | "invalid_scope"
+            | "org_internal"
+            | "disallowed_useragent"
+            | "temporarily_unavailable"
+            | "server_error" => error.as_str(),
+            _ => "authorization_failed",
+        };
+        return Err(format!("ANTIGRAVITY_OAUTH_GOOGLE_ERROR:{safe}"));
+    }
+    code.filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| "ANTIGRAVITY_OAUTH_EMPTY_CODE".to_string())
 }
 
 fn parse_manual_callback_url(raw_callback_url: &str, redirect_uri: &str) -> Result<Url, String> {
@@ -347,23 +387,12 @@ async fn process_callback_request(
 
     let code = match extract_code_from_callback_url(&callback_url, expected_state) {
         Ok(code) => code,
-        Err(err) if err == "未能在回调中获取 Authorization Code" => {
-            let response = oauth_fail_html(&browser_text("common.shared.oauth.checkInApp"));
-            let _ = stream.write_all(response.as_bytes()).await;
-            let _ = stream.flush().await;
-            return Some(Err(err));
-        }
-        Err(err) if err == "未能在回调中获取 OAuth state" => {
-            let response = oauth_fail_html(&browser_text("common.shared.oauth.checkInApp"));
-            let _ = stream.write_all(response.as_bytes()).await;
-            let _ = stream.flush().await;
-            return Some(Err(err));
-        }
         Err(err) => {
             let response = oauth_fail_html(&browser_text("common.shared.oauth.checkInApp"));
             let _ = stream.write_all(response.as_bytes()).await;
             let _ = stream.flush().await;
-            return Some(Err(err));
+            // Unrelated or ambiguous requests must not use up the one-shot login.
+            return err.starts_with("ANTIGRAVITY_OAUTH_").then_some(Err(err));
         }
     };
 
@@ -440,12 +469,15 @@ fn deliver_callback(
         .map_err(|_| "OAuth 回调发送失败，请重新发起授权".to_string())
 }
 
-async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<String, String> {
+async fn ensure_oauth_flow_prepared(
+    app_handle: &tauri::AppHandle,
+    id: FlowId,
+    target: Option<&str>,
+) -> Result<String, String> {
     use tauri::Emitter;
-
-    if let Ok(state) = get_oauth_flow_state().lock() {
-        if let Some(s) = state.as_ref() {
-            return Ok(s.auth_url.clone());
+    if let Ok(flows) = get_oauth_flow_state().lock() {
+        if let Some(flow) = flows.get(&id) {
+            return flow.for_target(target);
         }
     }
 
@@ -454,8 +486,11 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
     let mut state = get_oauth_flow_state()
         .lock()
         .map_err(|_| "OAuth 状态锁被污染".to_string())?;
-    if let Some(flow) = state.as_ref() {
-        return Ok(flow.auth_url.clone());
+    if let Some(flow) = state.get(&id) {
+        return flow.for_target(target);
+    }
+    if state.len() >= MAX_ACTIVE_FLOWS {
+        return Err("请先关闭未完成的授权窗口".into());
     }
     let port = listeners.port;
     let redirect_uri =
@@ -470,6 +505,7 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
     let app_handle_clone = app_handle.clone();
 
     let tx = code_tx.clone();
+    let mut expiry = cancel_rx.clone();
     let mut rx = cancel_rx;
     let expected_state = state_token.clone();
     tokio::spawn(async move {
@@ -501,7 +537,7 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
                         }
                     });
                     let _ = deliver_callback(sender, callback, || {
-                        let _ = app_handle_clone.emit("oauth-callback-received", ());
+                        let _ = app_handle_clone.emit("oauth-callback-received", id);
                     });
                 } else if result.is_ok() {
                     let _ = stream
@@ -516,37 +552,50 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
         }
     });
 
-    *state = Some(OAuthFlowState {
-        auth_url: auth_url.clone(),
-        redirect_uri,
-        expected_state: state_token.clone(),
-        cancel_tx,
-        code_tx: code_tx.clone(),
-        code_rx: Some(code_rx),
-    });
+    state.insert(
+        id,
+        OAuthFlowState {
+            target: target.map(str::to_owned),
+            auth_url: auth_url.clone(),
+            redirect_uri,
+            expected_state: state_token.clone(),
+            cancel_tx,
+            code_tx: code_tx.clone(),
+            code_rx: Some(code_rx),
+        },
+    );
     drop(state);
 
-    let _ = app_handle.emit("oauth-url-generated", &auth_url);
+    // Also retire links that were prepared but never opened or claimed.
+    tokio::spawn(async move {
+        tokio::select! {
+            _ = tokio::time::sleep(OAUTH_FLOW_WAIT_TIMEOUT) => { finish_flow(id, &state_token); },
+            _ = expiry.changed() => {},
+        }
+    });
 
     Ok(auth_url)
 }
 
-/// 预生成 OAuth URL
-pub async fn prepare_oauth_url(app_handle: tauri::AppHandle) -> Result<String, String> {
-    ensure_oauth_flow_prepared(&app_handle).await
+pub async fn prepare_oauth_url(
+    app_handle: tauri::AppHandle,
+    id: FlowId,
+    target: Option<&str>,
+) -> Result<String, String> {
+    ensure_oauth_flow_prepared(&app_handle, id, target).await
 }
 
-/// 取消当前的 OAuth 流程
-pub fn cancel_oauth_flow() {
-    if let Ok(mut state) = get_oauth_flow_state().lock() {
-        if let Some(s) = state.take() {
-            let _ = s.cancel_tx.send(true);
+pub fn cancel_oauth_flow(id: FlowId) {
+    if let Ok(mut flows) = get_oauth_flow_state().lock() {
+        if let Some(state) = flows.remove(&id) {
+            let _ = state.cancel_tx.send(true);
         }
     }
 }
 
 pub async fn submit_oauth_callback_url(
     app_handle: tauri::AppHandle,
+    id: FlowId,
     callback_url: &str,
 ) -> Result<(), String> {
     use tauri::Emitter;
@@ -555,9 +604,7 @@ pub async fn submit_oauth_callback_url(
         let lock = get_oauth_flow_state()
             .lock()
             .map_err(|_| "OAuth 状态锁被污染".to_string())?;
-        let state = lock
-            .as_ref()
-            .ok_or_else(|| "OAuth 状态不存在，请先发起授权".to_string())?;
+        let state = lock.get(&id).ok_or(EXPIRED)?;
         (
             state.redirect_uri.clone(),
             state.expected_state.clone(),
@@ -583,85 +630,153 @@ pub async fn submit_oauth_callback_url(
             outcome: None,
         }),
         || {
-            let _ = app_handle.emit("oauth-callback-received", ());
+            let _ = app_handle.emit("oauth-callback-received", id);
         },
     )
 }
 
-/// 启动 OAuth 流程并等待回调
-pub(crate) async fn start_oauth_flow(
-    app_handle: tauri::AppHandle,
-) -> Result<(OAuthCallback, String), String> {
-    let auth_url = ensure_oauth_flow_prepared(&app_handle).await?;
-
-    let (code_rx, redirect_uri) = {
-        let mut lock = get_oauth_flow_state()
-            .lock()
-            .map_err(|_| "OAuth 状态锁被污染".to_string())?;
-        let Some(state) = lock.as_mut().filter(|state| state.auth_url == auth_url) else {
-            return Err("OAuth 状态不存在".to_string());
-        };
-        let rx = state
-            .code_rx
-            .take()
-            .ok_or_else(|| "OAuth 授权已在进行中".to_string())?;
-        (rx, state.redirect_uri.clone())
-    };
-
-    use tauri_plugin_opener::OpenerExt;
-    if let Err(error) = app_handle.opener().open_url(&auth_url, None::<String>) {
-        if let Ok(mut lock) = get_oauth_flow_state().lock() {
-            if let Some(state) = lock.as_mut().filter(|state| state.auth_url == auth_url) {
-                state.code_rx = Some(code_rx);
-            }
-        }
-        return Err(format!("无法打开浏览器: {error}"));
-    }
-
-    wait_for_callback(code_rx, redirect_uri).await
+fn claim_callback(
+    flows: &mut Flows,
+    id: FlowId,
+    target: Option<&str>,
+) -> Result<(oneshot::Receiver<CallbackResult>, String, String, String), String> {
+    let state = flows.get_mut(&id).ok_or(EXPIRED)?;
+    let url = state.for_target(target)?;
+    let receiver = state.code_rx.take().ok_or("OAuth 授权已在进行中")?;
+    Ok((
+        receiver,
+        state.redirect_uri.clone(),
+        state.expected_state.clone(),
+        url,
+    ))
 }
 
-async fn wait_for_callback(
-    code_rx: oneshot::Receiver<CallbackResult>,
-    redirect_uri: String,
+pub(crate) async fn authorize(
+    app_handle: tauri::AppHandle,
+    id: FlowId,
+    target: Option<&str>,
+    open_browser: bool,
 ) -> Result<(OAuthCallback, String), String> {
+    // A manual completion must never create a new callback URL.
+    if open_browser {
+        ensure_oauth_flow_prepared(&app_handle, id, target).await?;
+    }
+    let (code_rx, redirect_uri, generation, auth_url) = {
+        let mut flows = get_oauth_flow_state()
+            .lock()
+            .map_err(|_| "OAuth 状态锁被污染")?;
+        claim_callback(&mut flows, id, target)?
+    };
+    if open_browser {
+        use tauri_plugin_opener::OpenerExt;
+        if app_handle
+            .opener()
+            .open_url(&auth_url, None::<String>)
+            .is_err()
+        {
+            if let Ok(mut flows) = get_oauth_flow_state().lock() {
+                if let Some(flow) = flows
+                    .get_mut(&id)
+                    .filter(|f| f.expected_state == generation)
+                {
+                    flow.code_rx = Some(code_rx);
+                }
+            }
+            return Err("无法打开浏览器，请复制链接完成授权".into());
+        }
+    }
+
     let result = timeout(OAUTH_FLOW_WAIT_TIMEOUT, code_rx).await;
-    clear_oauth_flow_state(&redirect_uri);
+    if !finish_flow(id, &generation) {
+        return Err(EXPIRED.into());
+    }
     match result {
         Ok(Ok(callback)) => callback.map(|value| (value, redirect_uri)),
-        Ok(Err(_)) => Err("等待 OAuth 回调失败".to_string()),
-        Err(_) => Err("等待 OAuth 回调超时，请重试".to_string()),
+        Ok(Err(_)) => Err("等待 OAuth 回调失败".into()),
+        Err(_) => Err(EXPIRED.into()),
     }
-}
-
-/// 完成 OAuth 流程（不打开浏览器）
-
-pub(crate) async fn complete_oauth_flow(
-    app_handle: tauri::AppHandle,
-) -> Result<(OAuthCallback, String), String> {
-    let auth_url = ensure_oauth_flow_prepared(&app_handle).await?;
-
-    let (code_rx, redirect_uri) = {
-        let mut lock = get_oauth_flow_state()
-            .lock()
-            .map_err(|_| "OAuth 状态锁被污染".to_string())?;
-        let Some(state) = lock.as_mut().filter(|state| state.auth_url == auth_url) else {
-            return Err("OAuth 状态不存在".to_string());
-        };
-        let rx = state
-            .code_rx
-            .take()
-            .ok_or_else(|| "OAuth 授权已在进行中".to_string())?;
-        (rx, state.redirect_uri.clone())
-    };
-
-    wait_for_callback(code_rx, redirect_uri).await
 }
 
 #[cfg(test)]
 mod antigravity_oauth_callback_tests {
     use super::*;
     use tokio::net::TcpStream;
+
+    fn test_flow(target: Option<&str>, state: &str) -> OAuthFlowState {
+        let (cancel_tx, _) = watch::channel(false);
+        let (tx, rx) = oneshot::channel();
+        OAuthFlowState {
+            target: target.map(str::to_owned),
+            auth_url: format!("https://example.test/?state={state}"),
+            expected_state: state.into(),
+            redirect_uri: "http://localhost:1234/oauth-callback".into(),
+            cancel_tx,
+            code_tx: Arc::new(tokio::sync::Mutex::new(Some(tx))),
+            code_rx: Some(rx),
+        }
+    }
+
+    #[test]
+    fn add_and_reauthorize_have_independent_callbacks_and_targets() {
+        let add = uuid::Uuid::new_v4();
+        let reauth = uuid::Uuid::new_v4();
+        let mut flows = Flows::from([
+            (add, test_flow(None, "first")),
+            (reauth, test_flow(Some("acct"), "second")),
+        ]);
+        assert!(claim_callback(&mut flows, add, Some("acct")).is_err());
+        assert!(claim_callback(&mut flows, reauth, None).is_err());
+        assert!(claim_callback(&mut flows, reauth, Some("other")).is_err());
+        let (_, _, gen, url) = claim_callback(&mut flows, reauth, Some("acct")).unwrap();
+        assert_eq!(gen, "second");
+        assert!(url.ends_with("state=second"));
+        assert!(claim_callback(&mut flows, reauth, Some("acct")).is_err());
+        assert!(remove_current(&mut flows, reauth, "second"));
+        flows.insert(reauth, test_flow(Some("acct"), "third"));
+        assert!(!remove_current(&mut flows, reauth, "second"));
+        assert!(claim_callback(&mut flows, add, None)
+            .unwrap()
+            .3
+            .ends_with("state=first"));
+        assert_eq!(
+            claim_callback(&mut flows, reauth, Some("acct")).unwrap().2,
+            "third"
+        );
+    }
+
+    #[test]
+    fn stale_callback_cannot_cancel_a_fresh_flow_or_expose_private_errors() {
+        let parse = |query: &str| {
+            extract_code_from_callback_url(
+                &Url::parse(&format!("http://localhost:1234/oauth-callback?{query}")).unwrap(),
+                "right",
+            )
+        };
+        for query in [
+            "state=wrong&code=secret",
+            "state=wrong&error=access_denied",
+            "code=secret",
+            "state=right&state=wrong&code=secret",
+            "state=right&code=secret&code=other",
+            "state=right&code=secret&error=access_denied",
+        ] {
+            let err = parse(query).unwrap_err();
+            assert!(!err.contains("secret"));
+            assert!(!err.starts_with("ANTIGRAVITY_OAUTH_"));
+        }
+        assert_eq!(
+            parse("state=right&code=%20").unwrap_err(),
+            "ANTIGRAVITY_OAUTH_EMPTY_CODE"
+        );
+        assert_eq!(
+            parse("state=right&error=access_denied&error_description=secret").unwrap_err(),
+            "ANTIGRAVITY_OAUTH_GOOGLE_ERROR:access_denied"
+        );
+        assert_eq!(
+            parse("state=right&error=secret").unwrap_err(),
+            "ANTIGRAVITY_OAUTH_GOOGLE_ERROR:authorization_failed"
+        );
+    }
 
     async fn browser() -> (TcpStream, oneshot::Sender<Outcome>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

@@ -71,7 +71,7 @@ test('local gateway application selects its source and inactive member dialogs d
   }
 });
 
-function saveMembersContext(options: { mappingEnabled?: boolean; selected?: Set<string>; accounts?: Map<string, { id: string }>; pausedAccountIds?: string[]; bindings?: Record<string, string>; save?: (payload: any) => Promise<unknown>; prepare?: (ids: string[], bindings: Record<string, string>) => Promise<Record<string, string> | null> } = {}) {
+function saveMembersContext(options: { mappingEnabled?: boolean; chatSearch?: boolean; selected?: Set<string>; accounts?: Map<string, { id: string }>; pausedAccountIds?: string[]; bindings?: Record<string, string>; save?: (payload: any) => Promise<unknown>; prepare?: (ids: string[], bindings: Record<string, string>) => Promise<Record<string, string> | null> } = {}) {
   const source = ts.createSourceFile('modal.tsx', readFileSync(new URL('./CodexLocalAccessModal.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let callback: ts.Expression | undefined;
   const visit = (node: ts.Node) => {
@@ -95,6 +95,7 @@ function saveMembersContext(options: { mappingEnabled?: boolean; selected?: Set<
     prepareMemberSave: options.prepare ?? (async (_ids: string[], bindings: Record<string, string>) => bindings),
     sessionAffinityTtlSeconds: '3600', sessionAffinity: true, restrictFreeAccounts: true,
     sessionIdentityMappingEnabled: options.mappingEnabled ?? true,
+    chatClientToolSearch: options.chatSearch ?? false,
     customRoutingDraft: {}, customRoutingRuleByAccountId: new Map(), imageGenerationPolicies: {}, officialAccountBindings: options.bindings ?? {},
     setError: (value: string) => { error = value; }, setNotice() {}, setSessionAffinityTtlError() {},
     t: (key: string) => key, chatGptPlanErrorKey,
@@ -412,10 +413,11 @@ test('an old Save completion cannot close or clear the busy state of a reopened 
 
 test('member settings save each explicit mapping choice independently of session affinity', async () => {
   for (const enabled of [false, true]) {
-    const h = saveMembersContext({ mappingEnabled: enabled, selected: new Set(['source']), accounts: new Map([['source', { id: 'source' }]]) });
+    const h = saveMembersContext({ mappingEnabled: enabled, chatSearch: !enabled, selected: new Set(['source']), accounts: new Map([['source', { id: 'source' }]]) });
     await h.action();
     assert.equal(h.saved.length, 1);
     assert.equal(h.saved[0].sessionIdentityMappingEnabled, enabled);
+    assert.equal(h.saved[0].chatClientToolSearch, !enabled);
     assert.equal(h.saved[0].sessionAffinity, true);
     assert.equal(h.closed(), true);
   }

@@ -87,6 +87,7 @@ async fn save_oauth_account(
 #[tauri::command]
 pub async fn start_oauth_login(
     app_handle: AppHandle,
+    flow_id: uuid::Uuid,
     note: Option<String>,
     two_factor_secret: Option<String>,
     account_password: Option<String>,
@@ -95,7 +96,9 @@ pub async fn start_oauth_login(
     aux_email: Option<String>,
     target_account_id: Option<String>,
 ) -> Result<models::Account, String> {
-    let (callback, redirect_uri) = modules::oauth_server::start_oauth_flow(app_handle).await?;
+    let (callback, redirect_uri) =
+        modules::oauth_server::authorize(app_handle, flow_id, target_account_id.as_deref(), true)
+            .await?;
     let details = modules::account::AccountNoteUpdate {
         note,
         two_factor_secret,
@@ -105,7 +108,9 @@ pub async fn start_oauth_login(
         aux_email,
     };
     let account = callback
-        .exchange_and_save(&redirect_uri, |token| save_oauth_account(token, details, target_account_id))
+        .exchange_and_save(&redirect_uri, |token| {
+            save_oauth_account(token, details, target_account_id)
+        })
         .await?;
     Ok(refresh_account_quota_after_login(account).await)
 }
@@ -113,6 +118,7 @@ pub async fn start_oauth_login(
 #[tauri::command]
 pub async fn complete_oauth_login(
     app_handle: AppHandle,
+    flow_id: uuid::Uuid,
     note: Option<String>,
     two_factor_secret: Option<String>,
     account_password: Option<String>,
@@ -121,7 +127,9 @@ pub async fn complete_oauth_login(
     aux_email: Option<String>,
     target_account_id: Option<String>,
 ) -> Result<models::Account, String> {
-    let (callback, redirect_uri) = modules::oauth_server::complete_oauth_flow(app_handle).await?;
+    let (callback, redirect_uri) =
+        modules::oauth_server::authorize(app_handle, flow_id, target_account_id.as_deref(), false)
+            .await?;
     let details = modules::account::AccountNoteUpdate {
         note,
         two_factor_secret,
@@ -131,26 +139,35 @@ pub async fn complete_oauth_login(
         aux_email,
     };
     let account = callback
-        .exchange_and_save(&redirect_uri, |token| save_oauth_account(token, details, target_account_id))
+        .exchange_and_save(&redirect_uri, |token| {
+            save_oauth_account(token, details, target_account_id)
+        })
         .await?;
     Ok(refresh_account_quota_after_login(account).await)
 }
 
 #[tauri::command]
-pub async fn prepare_oauth_url(app_handle: AppHandle) -> Result<String, String> {
-    modules::oauth_server::prepare_oauth_url(app_handle).await
+pub async fn prepare_oauth_url(
+    app_handle: AppHandle,
+    flow_id: uuid::Uuid,
+    target_account_id: Option<String>,
+) -> Result<String, String> {
+    modules::oauth_server::prepare_oauth_url(app_handle, flow_id, target_account_id.as_deref())
+        .await
 }
 
 #[tauri::command]
 pub async fn submit_oauth_callback_url(
     app_handle: AppHandle,
+    flow_id: uuid::Uuid,
     callback_url: String,
 ) -> Result<(), String> {
-    modules::oauth_server::submit_oauth_callback_url(app_handle, callback_url.as_str()).await
+    modules::oauth_server::submit_oauth_callback_url(app_handle, flow_id, callback_url.as_str())
+        .await
 }
 
 #[tauri::command]
-pub async fn cancel_oauth_login() -> Result<(), String> {
-    modules::oauth_server::cancel_oauth_flow();
+pub async fn cancel_oauth_login(flow_id: uuid::Uuid) -> Result<(), String> {
+    modules::oauth_server::cancel_oauth_flow(flow_id);
     Ok(())
 }

@@ -2124,6 +2124,7 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
                 session_affinity_ttl_ms: DEFAULT_SESSION_AFFINITY_TTL_MS,
                 session_affinity_default_enabled_migrated: true,
                 responses_websockets_enabled: false,
+                chat_client_tool_search: false,
                 max_retry_credentials: 0,
                 max_retry_interval_ms: DEFAULT_MAX_RETRY_INTERVAL_MS,
                 continuous_overload_retry: false,

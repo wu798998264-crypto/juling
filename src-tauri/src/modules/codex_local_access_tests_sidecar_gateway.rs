@@ -1121,6 +1121,7 @@
 
     fn test_local_access_collection(account_ids: Vec<String>) -> CodexLocalAccessCollection {
         CodexLocalAccessCollection {
+            chat_client_tool_search: false,
             enabled: true,
             port: 14998,
             api_key: "local-api-key".to_string(),

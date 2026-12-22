@@ -130,7 +130,11 @@
       "historyMissing": "Không tìm thấy bản ghi lần thử.",
       "invalidId": "Mã bản ghi không hợp lệ.",
       "providerUnavailable": "Nhà cung cấp hoặc khóa API đã lưu không khả dụng.",
-      "providerChanged": "Địa chỉ hoặc giao thức đã thay đổi. Hãy tạo phép thử mới."
+      "providerChanged": "Địa chỉ hoặc giao thức đã thay đổi. Hãy tạo phép thử mới.",
+      "fingerprintDataUnavailable": "Không thể tải dữ liệu bộ nhận diện tham chiếu. Kiểm tra mạng rồi thử làm mới.",
+      "fingerprintImageFailed": "Kết xuất ảnh thử thách thất bại.",
+      "fingerprintImageRequired": "Chế độ ảnh cần kết xuất ảnh thử thách trước khi bắt đầu.",
+      "fingerprintProbeUnavailable": "Thăm dò bộ tách từ không khả dụng cho mục tiêu này."
     },
     "title": "Kiểm tra tài khoản",
     "description": "So sánh tài khoản song song với cùng lời nhắc. Một câu không chứng minh sự giảm năng lực.",
@@ -203,7 +207,93 @@
     "savePromptFailed": "Không thể lưu câu hỏi tùy chỉnh. Vui lòng thử lại.",
     "unpinPrompt": "Bỏ ghim câu hỏi",
     "replacePinnedPrompt": "Thay thế câu hỏi đã ghim",
-    "pinPrompt": "Ghim câu hỏi tùy chỉnh"
+    "pinPrompt": "Ghim câu hỏi tùy chỉnh",
+    "fingerprint": {
+      "accountModel": "Mô hình tài khoản",
+      "advancedOptions": "Tùy chọn nâng cao",
+      "bankBuiltAt": "Tạo lúc",
+      "bankDownloadNow": "Tải ngay",
+      "bankModels": "{{count}} mô hình tham chiếu",
+      "bankReady": "{{models}} mô hình · bản {{date}}",
+      "bankRefresh": "Kiểm tra",
+      "bankTitle": "Kho tham chiếu Dubias",
+      "bankWillDownload": "Chưa tải (~7,5 MB sẽ tự tải ở lần chạy đầu tiên)",
+      "baselineDriftHint": "Số token đầu vào thay đổi giữa hai lượt nền giống hệt nhau ({{start}} → {{end}}). Có thể có nội dung chèn động, đổi tuyến hoặc sai lệch thống kê.",
+      "baselineRange": "Token nền: {{start}} → {{end}}",
+      "challengeIndex": "Vòng {{index}}",
+      "description": "Nhận diện mô hình thực tế qua xu hướng sinh số ngẫu nhiên Dubias trong 3 vòng độc lập. Hỗ trợ so sánh đồng thời tài khoản OAuth chính thức và nhà cung cấp API.",
+      "detailOverview": "Ứng viên",
+      "detailSamples": "Mẫu thu thập",
+      "detailTokenizer": "Bộ tách từ",
+      "disclaimer": "Xác suất chỉ mang tính tương đối trong tập mẫu tham chiếu Dubias và chỉ dùng để đối chiếu chéo.",
+      "effortDefault": "Mặc định (bỏ qua)",
+      "effortMinimal": "Tối thiểu",
+      "effortNone": "Tắt",
+      "family": "Dòng mô hình",
+      "imageModeBadge": "Chế độ ảnh",
+      "imageModeHelp": "Kết xuất đề bài thành ảnh PNG xám ngẫu nhiên để giảm lọc từ khóa qua proxy. Cần mô hình hỗ trợ ảnh.",
+      "imageModeLabel": "Chế độ thử thách ảnh",
+      "inspectDetails": "Chi tiết",
+      "mixedBatchHint": "Bạn có thể chọn cả hai thẻ để so sánh trong cùng một đợt.",
+      "modeBenchmark": "Đánh giá năng lực",
+      "modeFingerprint": "Dấu vân tay mô hình",
+      "modeSwitchAria": "Chế độ kiểm tra",
+      "phase": {
+        "finished": "Hoàn tất",
+        "preparing": "Đang chuẩn bị kho tham chiếu…",
+        "probing": "Đang chạy thăm dò bộ tách từ…",
+        "sampling": "Đang lấy mẫu 3 vòng…",
+        "scoring": "Đang tính dấu vân tay…"
+      },
+      "prediction": "Mô hình dự đoán",
+      "preparingImages": "Đang kết xuất ảnh thử thách…",
+      "probUnavailable": "Chưa hiệu chuẩn",
+      "probability": "Độ tin cậy",
+      "probeExtraSummary": "+ tối đa {{max}} lượt dò bộ tách từ",
+      "rawTokenizerReport": "Báo cáo bộ tách từ thô",
+      "requestSummary": "{{targets}} mục tiêu · {{requests}} yêu cầu chính",
+      "requested": "Yêu cầu",
+      "resultsTitle": "Kết quả dấu vân tay mô hình",
+      "returned": "Trả về",
+      "score": "Điểm",
+      "sequencePassed": "Chuỗi hợp lệ",
+      "sourceAccounts": "Tài khoản chính thức",
+      "sourceProviders": "Nhà cung cấp API",
+      "startAction": "Bắt đầu quét vân tay",
+      "stopProbe": "Dừng thăm dò",
+      "tokenizerClass": "Nhóm bộ tách từ",
+      "tokenizerLabel": "Bộ tách từ",
+      "tokenizerOptionHelp": "Gửi thêm 12–22 yêu cầu ngắn để nhận diện bộ tách từ và phát hiện lệch nền đầu vào.",
+      "tokenizerOptionLabel": "Thăm dò bộ tách từ vi sai",
+      "tokenizerProbing": "Đang dò {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "Hoàn tất",
+        "failed": "Thăm dò thất bại",
+        "pending": "Đang chờ",
+        "running": "Đang thăm dò",
+        "stopped": "Đã dừng sớm",
+        "unavailable": "Thiếu thống kê token"
+      },
+      "transport": "Kênh truyền",
+      "verdict": {
+        "low_confidence": "Độ tin cậy thấp",
+        "match": "Khớp với mô hình yêu cầu",
+        "mismatch": "Khác biệt lớn với mô hình khai báo",
+        "not_model": "Chuỗi số bất thường — tạm ẩn xếp hạng",
+        "same_family": "Cùng dòng, khác phiên bản",
+        "unlisted": "Mô hình chưa có trong kho",
+        "unscorable": "Không đủ số hợp lệ để chấm điểm"
+      },
+      "warning": {
+        "baseline_drift": "Lệch nền đầu vào",
+        "calibration_unavailable": "Không có hiệu chuẩn",
+        "claimed_model_unlisted": "Mô hình khai báo chưa có trong kho",
+        "low_confidence": "Độ tin cậy dưới 75%",
+        "partial_samples": "Chỉ có một phần mẫu hợp lệ",
+        "response_model_changed": "Mô hình trả về thay đổi giữa chừng",
+        "sequence_rejected": "Phát hiện chuỗi bất thường"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "Đặt lại tuần sớm nhất",
@@ -356,7 +446,10 @@
       "averageSpeed": "Tốc độ trung bình",
       "serviceUnavailable": "Dịch vụ API chưa khả dụng. Vui lòng thử lại.",
       "tierAdjusted": "Đã chuyển sang chuẩn",
-      "averageCache": "Tỷ lệ bộ nhớ đệm TB"
+      "averageCache": "Tỷ lệ bộ nhớ đệm TB",
+      "accountRefreshFailed": "Không thể cập nhật hạn mức tài khoản. Hãy thử lại.",
+      "quotaReadAfterRefreshFailed": "Đã cập nhật hạn mức tài khoản nhưng không thể tải số liệu mới nhất.",
+      "quotaReadFailed": "Không thể tải hạn mức mới nhất. Hãy thử lại."
     },
     "apiKeyAccount": "Tài khoản API Key",
     "status": "Trạng thái",
@@ -620,7 +713,9 @@
         "copyAuthFailed": "Không thể sao chép liên kết. Vui lòng thử lại.",
         "sessionTimeout": "Đã hết thời gian đăng nhập. Hãy mở lại trình duyệt.",
         "denied": "Google chưa cấp quyền truy cập. Hãy thử đăng nhập lại.",
-        "copyError": "Sao chép lỗi"
+        "copyError": "Sao chép lỗi",
+        "emptyCode": "agy chưa nhận được mã. Hãy mở lại liên kết đăng nhập và dán toàn bộ mã mới.",
+        "exchangeNetwork": "Không thể kết nối với Google để hoàn tất đăng nhập. Hãy kiểm tra mạng và proxy rồi lấy mã mới."
       },
       "refreshAll": "Làm mới tất cả",
       "refreshSuccess": "Đã làm mới",
@@ -816,7 +911,8 @@
     },
     "previewTruncated": "Bản xem trước chỉ hiển thị một phần nội dung. Khi sao chép hoặc tải xuống, toàn bộ JSON sẽ được bao gồm.",
     "operationFailedTitle": "Thao tác thất bại",
-    "secondUnit": "giây"
+    "secondUnit": "giây",
+    "remainingQuota": "Hạn mức còn lại"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -1305,7 +1401,9 @@
       "general": "Chung",
       "network": "Dịch vụ mạng",
       "about": "Giới thiệu",
-      "data": "Quản lý dữ liệu"
+      "data": "Quản lý dữ liệu",
+      "appearance": "Giao diện",
+      "platforms": "Nền tảng"
     },
     "general": {
       "accountLevelRefreshSummary": "Hiện cài đặt",
@@ -1707,7 +1805,8 @@
       "proxyNoProxyDesc": "Phân tách bằng dấu phẩy; host khớp sẽ bỏ qua proxy.",
       "proxyNoProxyPlaceholder": "ví dụ: 127.0.0.1,localhost,::1",
       "proxyUrlRequired": "Không được để trống URL proxy khi bật proxy toàn cục.",
-      "reportApplyFailed": "Đã lưu cài đặt nhưng không thể khởi động dịch vụ báo cáo. {{error}}"
+      "reportApplyFailed": "Đã lưu cài đặt nhưng không thể khởi động dịch vụ báo cáo. {{error}}",
+      "externalTitle": "Mạng bên ngoài"
     },
     "about": {
       "appName": "Juling​",
@@ -2404,6 +2503,10 @@
       "claudeAndGptModels": "Mô hình Claude và GPT",
       "weeklyLimit": "Giới hạn tuần",
       "fiveHourLimit": "Giới hạn 5 giờ"
+    },
+    "agyQuota": {
+      "unsupported": "Tài khoản Team / Enterprise này chưa hỗ trợ hiển thị hạn mức",
+      "unsupportedShort": "Không hỗ trợ"
     }
   },
   "overview": {
@@ -2947,7 +3050,7 @@
     "oauthProxy": {
       "toggle": "Đăng nhập qua proxy",
       "hint": "Cửa sổ tích hợp, trao đổi token và lần kiểm tra hạn mức đầu dùng proxy này. Tắt tùy chọn này nếu đăng nhập cần cửa sổ bật lên.",
-      "macUnavailable": "Bản macOS này chưa hỗ trợ proxy trong cửa sổ tích hợp.",
+      "macUnavailable": "Cần macOS 14 trở lên để dùng proxy trong cửa sổ đăng nhập tích hợp.",
       "reauthExit": "Lần đăng nhập này dùng lối ra: {{name}}",
       "urlLabel": "Liên kết proxy",
       "urlPlaceholder": "HTTP(S), SOCKS5 hoặc liên kết nút",
@@ -4073,7 +4176,23 @@
       "runtimeConfigNodePlaceholder": "ví dụ: /opt/homebrew/bin/node",
       "runtimeConfigApplyHint": "Sau khi chỉnh sửa, bấm \"Kiểm tra lại CLI\" để lưu và áp dụng ngay.",
       "quotaSkipped": "Đã bỏ qua",
-      "quotaExhausted": "Đã bỏ qua vì hết hạn mức"
+      "quotaExhausted": "Đã bỏ qua vì hết hạn mức",
+      "accountStaggerAnchorBadge": "Tài khoản mốc",
+      "accountStaggerDisabledPoolHint": "Hàng đợi giãn cách không khả dụng với nhóm dịch vụ API; hãy chuyển sang chọn tài khoản thủ công.",
+      "accountStaggerHint": "Khi lớn hơn 0, chỉ bắt đầu lượt khi tài khoản thứ 1 đặt lại hạn mức, rồi đánh thức lần lượt các tài khoản còn lại sau khoảng thời gian này.",
+      "accountStaggerInvalid": "Nhập số nguyên từ 0 đến 1440 phút.",
+      "accountStaggerLabel": "Khoảng cách đánh thức từng tài khoản",
+      "accountStaggerMoveDown": "Di chuyển xuống",
+      "accountStaggerMoveUp": "Di chuyển lên",
+      "accountStaggerNeedTwoAccountsHint": "Chọn ít nhất 2 tài khoản để áp dụng đánh thức giãn cách.",
+      "accountStaggerOrderLabel": "Thứ tự đánh thức (tài khoản thứ 1 kích hoạt khi đặt lại)",
+      "accountStaggerWindowWarn": "({{count}} − 1) tài khoản × {{minutes}} phút = {{total}} phút vượt quá khung 5 giờ thông thường; hãy kiểm tra lại.",
+      "cancelStaggerRound": "Dừng hàng đợi",
+      "manualRunStaggerConfirm": "Bắt đầu đánh thức lệch giờ \"{{name}}\" ngay bây giờ? Tài khoản số 1 sẽ chạy ngay, {{rest}} tài khoản còn lại sẽ chạy nền lần lượt mỗi {{minutes}} phút.",
+      "noticeStaggerCancelled": "Đã dừng hàng đợi đánh thức giãn cách đang chạy",
+      "scheduleStaggerBadge": "Giãn cách {{minutes}} phút",
+      "staggerNextAccount": "Tiếp theo: {{account}} ({{time}})",
+      "staggerProgressLabel": "Hàng đợi giãn cách {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "Quản lý phiên",
@@ -5374,7 +5493,9 @@
         "accountConcurrencyUnlimited": "Không giới hạn",
         "accountConcurrencyHint": "Ghi đè mức đồng thời cho tài khoản này (0 là không giới hạn, tối đa 64). Để trống để dùng giới hạn chung.",
         "accountConcurrencyInvalid": "Nhập số nguyên từ 0 đến 64.",
-        "accountConcurrencySaveFailed": "Không thể lưu giới hạn đồng thời của tài khoản."
+        "accountConcurrencySaveFailed": "Không thể lưu giới hạn đồng thời của tài khoản.",
+        "chatToolSearch": "Tìm công cụ Chat",
+        "chatToolSearchHint": "Codex tải công cụ khi cần đối với nhà cung cấp Chat hỗ trợ gọi hàm. Tùy chọn này không bật tìm kiếm trên web."
       },
       "validation": {
         "numberRange": "Nhập số từ {{min}} đến {{max}}"
@@ -5448,7 +5569,8 @@
         "officialDefaultSpeed": "Kênh đăng ký chính thức không hỗ trợ ghi đè tốc độ. Lần thử này được gửi ở tốc độ mặc định.",
         "sentTier": "Đã gửi: {{tier}}",
         "originalTier": "Mức ban đầu: {{tier}}",
-        "moreFilters": "Bộ lọc khác"
+        "moreFilters": "Bộ lọc khác",
+        "turnAccounting": "Tính theo lượt"
       },
       "timeouts": {
         "retryTitle": "Thử lại khi gửi và theo tài khoản",
@@ -6886,6 +7008,30 @@
       "legacyReasonQuota": "Hạn mức thấp",
       "legacyReasonManual": "Đặt lại thủ công",
       "legacyReasonCheck": "Kiểm tra nền"
+    },
+    "accountAlias": {
+      "edit": "Sửa tên hiển thị tài khoản",
+      "error": "Không lưu được tên hiển thị",
+      "name": "Tên hiển thị",
+      "placeholder": "Để trống để hiện email"
+    },
+    "desktopResume": {
+      "observed": "Đã phát hiện lượt mới"
+    },
+    "skydive": {
+      "resetAt": "Đặt lại {{date}}",
+      "trial": "Dùng thử",
+      "trialRemaining": "Còn ≈{{minutes}} / 60 phút"
+    },
+    "switchOrder": {
+      "default": "Thứ tự mặc định",
+      "expiry": "Sắp hết hạn",
+      "global": "Theo cài đặt chung",
+      "hint": "So sánh lần lượt các tài khoản đủ điều kiện. Dùng hạn mức ngắn hạn còn lại hoặc hạn mức tuần nếu chỉ có hạn mức tuần. Nếu bằng nhau, chọn tài khoản lâu nhất chưa dùng.",
+      "limitHint": "Chuyển khi một hạn mức còn lại bằng hoặc thấp hơn ngưỡng. Chọn 0% để dùng hết hạn mức.",
+      "limits": "Ngưỡng tự chuyển",
+      "plan": "Gói dịch vụ",
+      "title": "Ưu tiên chuyển đổi"
     }
   },
   "githubCopilot": {
@@ -8102,7 +8248,8 @@
       "signIn": "Đăng nhập WorkBuddy AI trong trình duyệt.",
       "switch": "Sau khi cấp quyền, hãy đổi tài khoản bản quốc tế từ danh sách.",
       "credits": "Xem điểm còn lại trên thẻ tài khoản."
-    }
+    },
+    "dailyReset": "Đặt lại hằng ngày · {{time}}"
   },
   "workbuddy": {
     "errors": {
@@ -9680,7 +9827,8 @@
       "audio_input": "Đầu vào âm thanh",
       "video_input": "Đầu vào video",
       "compact": "Nén ngữ cảnh"
-    }
+    },
+    "chatWebSearch": "Nếu cổng hỗ trợ tìm kiếm độc lập, hãy đặt standalone_web_search = true trong mục [features] của config.toml. Để tắt tìm kiếm trên web, hãy đặt web_search = \"disabled\" ở cấp cao nhất."
   },
   "multiAgent": {
     "title": "Tương thích tác nhân",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "Mức dùng phiên",
-      "calibration": "Dung lượng hạn mức"
+      "calibration": "Dung lượng hạn mức",
+      "estimates": "Ước tính mức sử dụng"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "Còn lại tuần",
         "resetAt": "Đặt lại tuần",
         "windowDrop": "Giảm trong cửa sổ"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} tài khoản",
+        "accountsHint": "{{total}} tài khoản · Nhấn để lọc lịch sử phiên của tài khoản đó",
+        "accountsTitle": "Hạn mức & mức dùng máy này theo tài khoản",
+        "cacheBasis": "Cache {{pct}}% · Tự hiệu chuẩn {{days}} ngày",
+        "carpoolBadge": "Dùng chung",
+        "carpoolSectionHint": "Tách riêng lượng tiêu thụ của máy này so với tổng mức dùng của cả nhóm gia đình",
+        "carpoolSectionTitle": "Nhóm Ultra dùng chung · Mức dùng máy này",
+        "carpoolShort": "Chung",
+        "carpoolTag": "Nhóm gia đình / Chung",
+        "carpoolTooltip": "Phát hiện nhóm dùng chung (~{{pct}}% mức giảm xảy ra khi máy này không chạy). Dung lượng được hiệu chuẩn từ giờ cao tải nội bộ.",
+        "colLocal7d": "Máy này (7 ngày)",
+        "colLocalQuota": "Máy này (Tuần / 5g)",
+        "colLocalWindow": "Máy này (Khoảng chọn)",
+        "customEnd": "Kết thúc",
+        "customStart": "Bắt đầu",
+        "h5PoolInline": "Quỹ 5g {{usd}} · 5g/tuần {{ratio}}×",
+        "h5ResetLabel": "Đặt lại 5g: {{time}}",
+        "inspectBtn": "Chi tiết",
+        "local7dSummary": "Máy này 7 ngày: {{usd}} ({{tokens}})",
+        "local7dTitle": "{{turns}} lượt · {{tokens}}",
+        "localH5Used": "Máy này (Cửa sổ 5g)",
+        "localWeeklyUsed": "Máy này (Hạn mức tuần)",
+        "modelTableTitle": "Dung lượng token quy đổi theo mô hình ({{tier}})",
+        "neonH5Inline": "5g {{h5}} · {{rate}}/1M",
+        "neonRateOnly": "Đơn giá {{rate}}/1M",
+        "neonWeeklyTokens": "Token Gemini 4 Neon (100% tuần)",
+        "pendingSample": "Đang thu thập mẫu hạn mức…",
+        "poolTotalUsed": "Cả nhóm {{pct}}",
+        "range14d": "14 ngày qua",
+        "remainingNeon": "Ước tính còn lại: {{tokens}} Neon",
+        "showAllModels": "Tất cả mô hình",
+        "showNeonOnly": "Chỉ xem Neon",
+        "subtitle": "Tự động ước tính giá trị API hàng tuần và token Gemini 4 Neon cho Pro / Ultra từ lịch sử hạn mức mà không cần chọn chu kỳ thủ công.",
+        "tierCardTitle": "Quy đổi hạn mức tuần {{tier}}",
+        "viewAccountUsage": "Xem mức dùng",
+        "weeklyApiValue": "Giá trị API tuần 100%",
+        "weeklyResetLabel": "Đặt lại tuần: {{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "7 ngày qua",
       "30d": "30 ngày qua",
       "month": "Tháng này",
-      "all": "Tất cả"
+      "all": "Tất cả",
+      "custom": "Khoảng tùy chỉnh",
+      "customFrom": "Từ ngày",
+      "customInterval": "Khoảng ngày",
+      "customTo": "Đến ngày"
     },
     "granularity": {
       "label": "Độ chi tiết",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "Thư mục làm việc",
       "allModels": "Tất cả mô hình",
       "allWorkspaces": "Tất cả thư mục",
-      "searchPlaceholder": "Tìm tiêu đề, ID phiên, thư mục, mô hình…"
+      "searchPlaceholder": "Tìm tiêu đề, ID phiên, thư mục, mô hình…",
+      "accountLabel": "Tài khoản",
+      "allAccounts": "Tất cả tài khoản",
+      "estimateHint": "Ước tính từ thay đổi hạn mức cục bộ. Mức sử dụng không xác định hoặc trùng thời gian chỉ xuất hiện trong mục Tất cả tài khoản."
     },
     "dataDir": {
       "label": "Thư mục dữ liệu:",
@@ -10304,5 +10499,27 @@
     "login": "Làm theo hướng dẫn đăng nhập và quay lại sau khi cấp quyền.",
     "hidden": "Không thấy tài khoản. Kiểm tra tìm kiếm, bộ lọc và nhóm hoặc tải lại danh sách.",
     "action": "Nhấn nút được tô sáng và xác nhận đích cùng cách mở. Ứng dụng có thể khởi động lại."
+  },
+  "codexRepair": {
+    "backup": "Lần đặt lại {{time}}",
+    "changed": "Cấu hình đã thay đổi. Kiểm tra và thử lại.",
+    "conflict": "Tên nhà cung cấp HTTP đã được dùng.",
+    "description": "Đặt lại config.toml, giữ phiên đăng nhập và trò chuyện. Chỉ giữ bản sao cục bộ gần nhất.",
+    "disable": "Tắt WebSocket",
+    "disableConfirm": "Tài khoản chính thức sẽ dùng cấu hình HTTPS riêng. Một số cuộc trò chuyện có thể bị ẩn. Hãy lưu công việc.",
+    "enable": "Bật WebSocket",
+    "enableConfirm": "Cho phép WebSocket và khôi phục kết nối tích hợp cho tài khoản chính thức. Hãy lưu công việc.",
+    "hint": "Nếu chỉ nhận được phản hồi sau khi kết nối lại từ 1/5 đến 5/5, hãy thử tắt để dùng luồng HTTP.",
+    "invalid": "Không nhận ra kết nối. Kiểm tra hoặc đặt lại config.toml.",
+    "prepare": "Chuẩn bị CLI",
+    "reset": "Đặt lại",
+    "resetConfirm": "Xóa tùy chỉnh gồm MCP và mô hình. Dịch vụ đã liên kết sẽ được thiết lập lại khi khởi động. Hãy lưu công việc.",
+    "restart": "Áp dụng và khởi động lại",
+    "saved": "Đã áp dụng cấu hình.",
+    "target": "Áp dụng cho {{name}}",
+    "title": "Khôi phục mặc định",
+    "transport": "Kết nối WebSocket",
+    "undo": "Hoàn tác",
+    "undoConfirm": "Bản sao gần nhất sẽ ghi đè config.toml. Các thay đổi sau đó sẽ mất."
   }
 }

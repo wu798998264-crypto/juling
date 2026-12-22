@@ -8,6 +8,7 @@ interface Props {
   modelItems?: AgQuotaDisplayItem[];
   isList?: boolean;
   isNeedsReauth?: boolean;
+  quotaUnsupported?: boolean;
   t: TFunction;
 }
 
@@ -36,12 +37,13 @@ export function AntigravityQuotaSection({
   modelItems = [],
   isList = false,
   isNeedsReauth = false,
+  quotaUnsupported = false,
   t,
 }: Props) {
   if (items.length === 0 && modelItems.length === 0) {
     return (
       <div className="quota-empty" style={{ gridColumn: '1 / -1', textAlign: 'center' }}>
-        {t('overview.noQuotaData')}
+        {quotaUnsupported ? t('accounts.agyQuota.unsupported') : t('overview.noQuotaData')}
       </div>
     );
   }

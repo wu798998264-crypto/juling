@@ -364,7 +364,9 @@
     const s = state(root), busy = loading(s);
     const disabled = root.refreshing || root.hostAvailable === false;
     const unavailable = s.available === false ? unavailableText(s) : '';
-    const error = root.refreshError ? usageLabels[root.refreshError] || label('refreshFailed') : s.error ? label('dataFailed') : unavailable;
+    const readError = !root.refreshing && usageLabels[root.usageState?.__quotaReadError];
+    const error = root.refreshError ? usageLabels[root.refreshError] || label('refreshFailed')
+      : readError || (s.error ? label('dataFailed') : unavailable);
     details.__julingOverviewHtml = overview(root,input);
     const html = '<header class="topbar"><span>' + esc(label('title')) + '</span><button class="close" type="button" data-juling-quota-close aria-label="' + esc(closeLabel) + '">×</button></header>'
       + (input.direct ? '' : '<nav class="tabs" role="tablist" aria-label="' + esc(label('title')) + '">' + [['overview','overview'],['logs','requestsTitle']].map(([value,key]) => '<button class="tab" role="tab" id="juling-dialog-tab-' + value + '" aria-controls="juling-dialog-panel" aria-selected="' + (s.tab === value) + '" tabindex="' + (s.tab === value ? '0' : '-1') + '" type="button" data-juling-dialog-action="tab" data-value="' + value + '">' + esc(label(key)) + '</button>').join('') + '</nav>')

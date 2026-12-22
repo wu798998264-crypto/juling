@@ -332,8 +332,9 @@
           { tone: quotaTone(weeklyPercent) }));
       }
       if (!fields.length) {
-        fields.push(metricField('five-hour', fiveHourLabel, missingLabel, quotaEmptyLabel, { unknown: true }));
-        fields.push(metricField('weekly', weeklyLabel, missingLabel, quotaEmptyLabel, { unknown: true }));
+        const quotaHint = (!root.refreshing && usageLabels[usageState?.__quotaReadError]) || quotaEmptyLabel;
+        fields.push(metricField('five-hour', fiveHourLabel, missingLabel, quotaHint, { unknown: true }));
+        fields.push(metricField('weekly', weeklyLabel, missingLabel, quotaHint, { unknown: true }));
       }
     }
     // Keep summary numbers compact without rounding cache hit rates upward.
@@ -428,13 +429,16 @@
       const relevant = mutations.some(mutation => {
         if (mutation.target.closest?.(ownSelector)) return false;
         if (mutation.type !== 'childList') return true;
+        // A composer refresh can remove only the detached footer. Ignore our own moves.
+        if ([...mutation.removedNodes].some(node => !node.isConnected &&
+          node.matches?.('[data-juling-quota-footer]'))) return true;
         const changed = [...mutation.addedNodes, ...mutation.removedNodes];
         return changed.some(node => node.nodeType === 1 && !node.matches?.(ownSelector));
       });
       if (relevant) root.scheduleRender();
     });
     root.observer.observe(document.documentElement, {childList:true,subtree:true,characterData:true,attributes:true,
-      attributeFilter:['class','style','hidden','aria-hidden','aria-expanded','data-state','data-fast-mode-enabled','data-dictation-view','data-above-composer-conversation-id','data-composer-placement','data-app-action-sidebar-thread-selected','data-app-action-sidebar-thread-id']});
+      attributeFilter:['class','style','hidden','aria-hidden','aria-expanded','data-state','data-fast-mode-enabled','data-dictation-view','data-above-composer-conversation-id','data-composer-placement','data-composer-navigation-target','data-model-selection-label','data-app-action-sidebar-thread-selected','data-app-action-sidebar-thread-id']});
   }
   const styleText = footerStyles + dialogStyles;
   let style = document.querySelector('[data-juling-quota-style]');

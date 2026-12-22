@@ -19,6 +19,8 @@ test('the network page opens report links only when a listener address is availa
     '../assets/branding/juling-sponsor-qrcode.png': { default: 'sponsor.png' },
     '../assets/branding/juling-core-master.png': { default: 'juling.png' },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
+    './settings/SettingsPlatformsPanel': { SettingsPlatformsPanel: Section },
+    './settings/SettingsAppearancePanel': { SettingsAppearancePanel: Section },
   });
   const opened: string[] = [];
   const props = {
@@ -89,6 +91,8 @@ test('quota layout selector edits the draft and leaves confirmation to the dialo
     '../assets/branding/juling-sponsor-qrcode.png': { default: 'sponsor.png' },
     '../assets/branding/juling-core-master.png': { default: 'juling.png' },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
+    './settings/SettingsPlatformsPanel': { SettingsPlatformsPanel: Section },
+    './settings/SettingsAppearancePanel': { SettingsAppearancePanel: Section },
   });
   const changes: string[] = [];
   let saved = false;
@@ -145,6 +149,8 @@ test('data settings mount only on first visit and retain their component tree ac
     '../components/SettingsWebdavSyncSection': { SettingsWebdavSyncSection: Section },
     '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
+    './settings/SettingsPlatformsPanel': { SettingsPlatformsPanel: Section },
+    './settings/SettingsAppearancePanel': { SettingsAppearancePanel: Section },
     '../assets/branding/juling-sponsor-qrcode.png': { default: 'sponsor.png' },
     '../assets/branding/juling-core-master.png': { default: 'juling.png' },
     '../hooks/useEscClose': { useEscClose: () => {} },

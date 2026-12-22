@@ -38,6 +38,9 @@ pub struct QuotaData {
     /// Window summary failed; model-level data may still be current.
     #[serde(default)]
     pub quota_summary_stale: bool,
+    /// Provider explicitly reported that the plan cannot display usage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quota_unsupported: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quota_summary_updated_at: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +70,7 @@ impl QuotaData {
             models: Vec::new(),
             last_updated: chrono::Utc::now().timestamp(),
             quota_summary_stale: false,
+            quota_unsupported: None,
             quota_summary_updated_at: None,
             quota_summary_groups: None,
             is_forbidden: false,

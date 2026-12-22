@@ -12,6 +12,8 @@ import sponsorQrCode from '../assets/branding/juling-sponsor-qrcode.png';
 import julingCoreLogo from '../assets/branding/juling-core-master.png';
 import type { MenuBarQuotaPlatform, useSettingsPageController } from "./SettingsPage";
 import { SettingsGeneralPanel } from "./SettingsGeneralPanel";
+import { SettingsAppearancePanel } from './settings/SettingsAppearancePanel';
+import { SettingsPlatformsPanel } from './settings/SettingsPlatformsPanel';
 import { useEscClose } from '../hooks/useEscClose';
 
 
@@ -84,19 +86,33 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     wsPort,
   } = props;
   const [dataVisited, setDataVisited] = useState(activeTab === 'data');
+  const [platformsVisited, setPlatformsVisited] = useState(activeTab === 'platforms');
   useEffect(() => {
     if (activeTab === 'data') setDataVisited(true);
+    if (activeTab === 'platforms') setPlatformsVisited(true);
   }, [activeTab]);
   return (
     <main className="main-content">
       <div className="page-tabs-row settings-page-tabs-row">
         <div className="page-tabs-label">{t('settings.title')}</div>
         <div className="page-tabs filter-tabs">
-          <button 
+          <button
             className={`filter-tab ${activeTab === 'general' ? 'active' : ''}`}
             onClick={() => setActiveTab('general')}
           >
             {t('settings.tabs.general')}
+          </button>
+          <button
+            className={`filter-tab ${activeTab === 'appearance' ? 'active' : ''}`}
+            onClick={() => setActiveTab('appearance')}
+          >
+            {t('settings.tabs.appearance')}
+          </button>
+          <button
+            className={`filter-tab ${activeTab === 'platforms' ? 'active' : ''}`}
+            onClick={() => setActiveTab('platforms')}
+          >
+            {t('settings.tabs.platforms')}
           </button>
           <button 
             className={`filter-tab ${activeTab === 'network' ? 'active' : ''}`}
@@ -122,8 +138,13 @@ export function SettingsPageView(props: SettingsPageViewProps) {
       {/* 2. Content Area */}
       <div className="settings-container">
         <div className="settings-content">
-        {/* === General Tab === */}
         {activeTab === 'general' && <SettingsGeneralPanel {...props} />}
+        {activeTab === 'appearance' && <SettingsAppearancePanel {...props} />}
+        {(platformsVisited || activeTab === 'platforms') && (
+          <div className="anim-layered" hidden={activeTab !== 'platforms'}>
+            <SettingsPlatformsPanel {...props} />
+          </div>
+        )}
 
         {(dataVisited || activeTab === 'data') && (
           <div hidden={activeTab !== 'data'}>

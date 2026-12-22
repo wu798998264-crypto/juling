@@ -584,3 +584,7 @@ test('current-config read failure stays visible and does not dispatch a restart'
   assert.equal(h.events.includes('setError'), true);
   assert.equal(h.c.configWritePending.current, false);
 });
+
+test('the launch preview passes the selected account to the shared quota rows', () => {
+  assert.match(source.getFullText(), /<CodexQuotaMiniRows\s+items=\{displayQuotaItems\}\s+account=\{account \?\? undefined\}\s+t=\{t\}\s*\/>/);
+});

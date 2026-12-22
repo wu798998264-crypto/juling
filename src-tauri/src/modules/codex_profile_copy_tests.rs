@@ -239,14 +239,13 @@ fn copied_instance_uses_its_own_history_after_source_grows() {
         .write_all(b"{\"type\":\"event_msg\",\"new\":true}\n")
         .unwrap();
     assert_eq!(fs::read(&path).unwrap(), original_child);
-    validate_lineage(
+    validate_copied_lineage(
         &f.target,
         &CopyBudget {
             deadline: Instant::now() + DEFAULT_COPY_TIMEOUT,
             cancelled: &AtomicBool::new(false),
         },
-    )
-    .unwrap();
+    );
     assert_eq!(fs::read(f.source.join(GLOBAL_STATE)).unwrap(), source_state);
     let source_db = Connection::open(f.source.join(STATE_DB)).unwrap();
     assert_eq!(
@@ -469,14 +468,13 @@ fn validates_multiple_segments_including_archived_ancestor() {
     fs::write(&leaf, format!("{}\n", json!({"type":"session_meta", "payload":{"id":ROOT,"history_base":{"thread_id":CHILD,"end_byte_offset":fs::metadata(&f.child_rollout).unwrap().len(),"end_ordinal_exclusive":4}}}))).unwrap();
     copy_profile(&f.source, &f.target).unwrap();
     assert!(f.target_path(&leaf).exists());
-    validate_lineage(
+    validate_copied_lineage(
         &f.target,
         &CopyBudget {
             deadline: Instant::now() + DEFAULT_COPY_TIMEOUT,
             cancelled: &AtomicBool::new(false),
         },
-    )
-    .unwrap();
+    );
 }
 
 #[test]
@@ -810,4 +808,12 @@ fn windows_persisted_path_case_and_slashes_relocate_without_accepting_siblings()
         Path::new(r"\\?\UNC\SERVER\share\source")
     )
     .is_some());
+}
+
+fn validate_copied_lineage(target: &std::path::Path, budget: &CopyBudget) {
+    let mut files = HashMap::new();
+    for dir in ["sessions", "archived_sessions"] {
+        collect_rollouts(&target.join(dir), &mut files, budget).unwrap();
+    }
+    validate_lineage(files, budget).unwrap();
 }

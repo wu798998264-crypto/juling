@@ -296,6 +296,7 @@ fn build_catalog(
     });
 
     FilterOptionsCatalog {
+        accounts: Vec::new(),
         models,
         workspaces,
         min_date: min_date.map(|d| d.format("%Y-%m-%d").to_string()),
@@ -627,10 +628,24 @@ fn aggregate_dashboard_with_calendar(
         }
     };
 
-    let catalog = build_catalog(&scan_result.conversations, &mut calendar);
+    let mut catalog = build_catalog(&scan_result.conversations, &mut calendar);
+    let account_filter = query
+        .and_then(|q| q.account_id.as_deref())
+        .map(str::trim)
+        .unwrap_or("");
+    let (accounts, windows) = super::quota_calibration::selection_data(
+        now.timestamp_millis(),
+        !account_filter.is_empty(),
+    );
+    catalog.accounts = accounts;
+    let matches_account = |g: &ResolvedTurnGroup| {
+        account_filter.is_empty() || windows.estimate(g) == Some(account_filter)
+    };
 
-    let has_date_or_model_filter =
-        from_date.is_some() || to_date.is_some() || !model_filter.is_empty();
+    let has_date_or_model_filter = from_date.is_some()
+        || to_date.is_some()
+        || !model_filter.is_empty()
+        || !account_filter.is_empty();
 
     let mut filtered_conversations: Vec<ConversationSummaryItem> =
         Vec::with_capacity(scan_result.conversations.len());
@@ -697,6 +712,9 @@ fn aggregate_dashboard_with_calendar(
         }
 
         if conv.turn_groups.is_empty() {
+            if !account_filter.is_empty() {
+                continue;
+            }
             if !model_filter.is_empty()
                 && conv.summary.primary_model_id != model_filter
                 && !conv.summary.models.iter().any(|m| m == &model_filter)
@@ -727,7 +745,7 @@ fn aggregate_dashboard_with_calendar(
 
         // Accumulate into 365-day calendar heatmap (respects kind / workspace / search / model filters, independent of preset range)
         for g in &conv.turn_groups {
-            if !model_filter.is_empty() && g.model_id != model_filter {
+            if !matches_account(g) || (!model_filter.is_empty() && g.model_id != model_filter) {
                 continue;
             }
             let Some(d) = group_local_bucket(g, conv, &mut calendar) else {
@@ -741,16 +759,18 @@ fn aggregate_dashboard_with_calendar(
             } else {
                 (0.0, 0.0)
             };
-            let acc = daily_heatmap_map.entry(d).or_insert_with(|| DailyHeatmapAcc {
-                total_tokens: 0,
-                input_tokens: 0,
-                output_tokens: 0,
-                thinking_tokens: 0,
-                cache_tokens: 0,
-                turn_count: 0,
-                conv_indices: HashSet::new(),
-                cost_usd: 0.0,
-            });
+            let acc = daily_heatmap_map
+                .entry(d)
+                .or_insert_with(|| DailyHeatmapAcc {
+                    total_tokens: 0,
+                    input_tokens: 0,
+                    output_tokens: 0,
+                    thinking_tokens: 0,
+                    cache_tokens: 0,
+                    turn_count: 0,
+                    conv_indices: HashSet::new(),
+                    cost_usd: 0.0,
+                });
             acc.turn_count += g.exact_turn_count + g.estimated_turn_count;
             acc.conv_indices.insert(conv_idx);
             if g.exact_turn_count > 0 {
@@ -769,7 +789,7 @@ fn aggregate_dashboard_with_calendar(
 
         matching_groups.clear();
         for g in &conv.turn_groups {
-            if !model_filter.is_empty() && g.model_id != model_filter {
+            if !matches_account(g) || (!model_filter.is_empty() && g.model_id != model_filter) {
                 continue;
             }
             let local_bucket = group_local_bucket(g, conv, &mut calendar);
@@ -1189,6 +1209,7 @@ fn aggregate_dashboard_with_calendar(
         model: model_filter,
         workspace: workspace_filter,
         kind: kind_filter,
+        account_id: account_filter.to_string(),
         search: search_filter,
         tz_offset_minutes: now_offset.local_minus_utc() / 60,
     };
@@ -1325,14 +1346,27 @@ mod tests {
 
     #[test]
     fn historical_usage_uses_offset_at_the_event() {
-        let summer = DateTime::parse_from_rfc3339("2026-07-01T04:30:00Z").unwrap().to_utc();
-        let winter = DateTime::parse_from_rfc3339("2026-12-01T04:30:00Z").unwrap().to_utc();
-        let offset = |utc: &NaiveDateTime| FixedOffset::west_opt(
-            if utc.month() == 7 { 4 } else { 5 } * 3600
-        ).unwrap();
-        let mut calendar = UsageCalendar { offset_at: &offset, slots: HashMap::new() };
-        assert_eq!(calendar.epoch_date(summer.timestamp_millis()), NaiveDate::from_ymd_opt(2026, 7, 1));
-        assert_eq!(calendar.epoch_date(winter.timestamp_millis()), NaiveDate::from_ymd_opt(2026, 11, 30));
+        let summer = DateTime::parse_from_rfc3339("2026-07-01T04:30:00Z")
+            .unwrap()
+            .to_utc();
+        let winter = DateTime::parse_from_rfc3339("2026-12-01T04:30:00Z")
+            .unwrap()
+            .to_utc();
+        let offset = |utc: &NaiveDateTime| {
+            FixedOffset::west_opt(if utc.month() == 7 { 4 } else { 5 } * 3600).unwrap()
+        };
+        let mut calendar = UsageCalendar {
+            offset_at: &offset,
+            slots: HashMap::new(),
+        };
+        assert_eq!(
+            calendar.epoch_date(summer.timestamp_millis()),
+            NaiveDate::from_ymd_opt(2026, 7, 1)
+        );
+        assert_eq!(
+            calendar.epoch_date(winter.timestamp_millis()),
+            NaiveDate::from_ymd_opt(2026, 11, 30)
+        );
         assert_eq!(calendar.slot(winter.timestamp() / 60).unwrap().1, 23);
     }
 

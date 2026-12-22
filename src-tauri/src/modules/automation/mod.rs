@@ -1,7 +1,7 @@
 use super::automation_protocol::{
     AccountPlatform as Platform, Operation, Outcome, Reply, Request, VERSION,
 };
-use super::{codex_local_access, config, i18n, logger};
+use super::{codex_local_access, codex_pelican, config, i18n, logger};
 use crate::commands;
 use serde_json::{json, Value};
 use std::sync::LazyLock;
@@ -61,6 +61,54 @@ impl Failure {
                 Self::new(code, "common.automation.operationFailed")
             }
         }
+    }
+
+    fn pelican(error: String) -> Self {
+        let code = error.split(':').next().unwrap_or_default();
+        let Some(suffix) = code.strip_prefix("pelican.error.") else {
+            return Self::new("operation_failed", "common.automation.operationFailed");
+        };
+        let code = match suffix {
+            "stateUnavailable" => (
+                "pelican_state_unavailable",
+                "pelican.error.stateUnavailable",
+            ),
+            "accountsRequired" => (
+                "pelican_accounts_required",
+                "pelican.error.accountsRequired",
+            ),
+            "invalidAccount" => ("pelican_invalid_account", "pelican.error.invalidAccount"),
+            "invalidRequest" => ("pelican_invalid_request", "pelican.error.invalidRequest"),
+            "invalidConcurrency" => (
+                "pelican_invalid_concurrency",
+                "pelican.error.invalidConcurrency",
+            ),
+            "invalidRetention" => (
+                "pelican_invalid_retention",
+                "pelican.error.invalidRetention",
+            ),
+            "alreadyRunning" => ("pelican_already_running", "pelican.error.alreadyRunning"),
+            "artifactMissing" => ("pelican_artifact_missing", "pelican.error.artifactMissing"),
+            "cancelTimeout" => ("pelican_cancel_timeout", "pelican.error.cancelTimeout"),
+            "stillRunning" => ("pelican_still_running", "pelican.error.stillRunning"),
+            "workerFailed" => ("pelican_worker_failed", "pelican.error.workerFailed"),
+            "storageTimeout" => ("pelican_storage_timeout", "pelican.error.storageTimeout"),
+            "accountUnavailable" => (
+                "pelican_account_unavailable",
+                "pelican.error.accountUnavailable",
+            ),
+            "storage" => ("pelican_storage", "pelican.error.storage"),
+            "unsafePath" => ("pelican_unsafe_path", "pelican.error.unsafePath"),
+            "historyMissing" => ("pelican_history_missing", "pelican.error.historyMissing"),
+            "invalidId" => ("pelican_invalid_id", "pelican.error.invalidId"),
+            "providerUnavailable" => (
+                "pelican_provider_unavailable",
+                "pelican.error.providerUnavailable",
+            ),
+            "providerChanged" => ("pelican_provider_changed", "pelican.error.providerChanged"),
+            _ => ("operation_failed", "common.automation.operationFailed"),
+        };
+        Self::new(code.0, code.1)
     }
 
     fn outcome(self) -> Outcome {
@@ -206,6 +254,52 @@ async fn execute(command: Operation) -> Result<Value, Failure> {
             }
             Ok(json!({ "members": state.service_members, "removedAccountIds": removed_ids }))
         }
+        Operation::CodexPelicanStart {
+            account_ids,
+            prompt,
+            model,
+            effort,
+            concurrency,
+        } => {
+            check_ids(&account_ids)?;
+            let request = codex_pelican::StartRequest {
+                mode: Default::default(),
+                fingerprint: None,
+                account_ids,
+                provider_targets: Vec::new(),
+                prompt,
+                model,
+                effort,
+                concurrency,
+            };
+            let batch = codex_pelican::start(app()?, request)
+                .await
+                .map_err(Failure::pelican)?;
+            Ok(json!(batch))
+        }
+        Operation::CodexPelicanActive => {
+            Ok(json!(codex_pelican::active().map_err(Failure::pelican)?))
+        }
+        Operation::CodexPelicanGet { batch_id } => {
+            check_id(&batch_id)?;
+            let batch = codex_pelican::get(batch_id)
+                .await
+                .map_err(Failure::pelican)?;
+            Ok(json!(batch))
+        }
+        Operation::CodexPelicanHistory { offset, limit } => {
+            let history = codex_pelican::history(offset, limit)
+                .await
+                .map_err(Failure::pelican)?;
+            Ok(json!(history))
+        }
+        Operation::CodexPelicanCancel { batch_id } => {
+            check_id(&batch_id)?;
+            let batch = codex_pelican::cancel(batch_id)
+                .await
+                .map_err(Failure::pelican)?;
+            Ok(json!(batch))
+        }
     }
 }
 
@@ -299,7 +393,12 @@ async fn switch(app: AppHandle, platform: Platform, id: String) -> Result<Switch
                 &blocking(move || commands::grok::switch_grok_account(app, id)).await?,
             )
         }
-        Codebuddy => Box::pin(commands::codebuddy::inject_codebuddy_to_vscode(app, id, None)).await,
+        Codebuddy => {
+            Box::pin(commands::codebuddy::inject_codebuddy_to_vscode(
+                app, id, None,
+            ))
+            .await
+        }
         CodebuddyCn => {
             Box::pin(commands::codebuddy_cn::inject_codebuddy_cn_to_vscode(
                 app,
@@ -342,6 +441,67 @@ async fn switch(app: AppHandle, platform: Platform, id: String) -> Result<Switch
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn mapped(error: &str) -> (String, &'static str) {
+        let failure = Failure::pelican(error.to_owned());
+        (failure.code, failure.key)
+    }
+
+    #[test]
+    fn maps_pelican_errors_without_exposing_details() {
+        assert_eq!(
+            mapped("pelican.error.alreadyRunning"),
+            (
+                "pelican_already_running".to_owned(),
+                "pelican.error.alreadyRunning"
+            )
+        );
+        assert_eq!(
+            mapped("pelican.error.storage: C:\\private\\pelican\\history.sqlite3"),
+            ("pelican_storage".to_owned(), "pelican.error.storage")
+        );
+        assert_eq!(
+            mapped("unexpected failure"),
+            (
+                "operation_failed".to_owned(),
+                "common.automation.operationFailed"
+            )
+        );
+    }
+
+    #[tokio::test]
+    async fn pelican_does_not_open_invalid_ids_or_start_without_authorization() {
+        let command = Operation::CodexPelicanStart {
+            account_ids: vec!["../outside".into()],
+            prompt: "fixture".into(),
+            model: "test".into(),
+            effort: "low".into(),
+            concurrency: 1,
+        };
+        let request = Request {
+            version: VERSION,
+            request_id: "fixture".into(),
+            auth_token: String::new(),
+            command: command.clone(),
+        };
+        assert!(
+            matches!(handle(request, false).await.outcome, Outcome::Error {code,..} if code=="unauthorized")
+        );
+        assert_eq!(
+            execute(command).await.unwrap_err().code,
+            "invalid_account_id"
+        );
+        for cmd in [
+            Operation::CodexPelicanGet {
+                batch_id: "..".into(),
+            },
+            Operation::CodexPelicanCancel {
+                batch_id: "a/b".into(),
+            },
+        ] {
+            assert_eq!(execute(cmd).await.unwrap_err().code, "invalid_account_id");
+        }
+    }
 
     #[tokio::test]
     async fn automation_requires_authentication_and_exact_protocol_version() {

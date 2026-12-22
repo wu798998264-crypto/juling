@@ -13,7 +13,8 @@ fn run() -> Result<(),Box<dyn std::error::Error>> {
     if !here.starts_with(root.canonicalize()?) || here.file_name().and_then(|s|s.to_str())!=Some("ChatGPT.exe"){return Err("unexpected fixture path".into())}
     let args:Vec<String>=env::args().skip(1).collect();
     let mode=match args.first().map(|s|s.as_str()) {
-        Some("--juling-test-default")=>"default", Some("--juling-test-managed")=>"managed", _=>return Err("unexpected arguments".into())
+        Some("--juling-test-default")=>"default", Some("--juling-test-managed")=>"managed",
+        Some("--juling-test-proxy-default")=>"proxy-default", Some("--juling-test-proxy-managed")=>"proxy-managed", _=>return Err("unexpected arguments".into())
     };
     let test_arg="--juling-fixture=中文 窗口 ' A";
     let expected_home=root.join(format!("{} home 独立",mode));
@@ -21,7 +22,8 @@ fn run() -> Result<(),Box<dyn std::error::Error>> {
     if env::var_os("CODEX_CLI_PATH").is_some() || env::var_os("JULING_CODEX_DESKTOP_CLI_PATH").is_some() {return Err("CLI leak".into())}
     if args.get(1).map(|s|s.as_str())!=Some(test_arg) {return Err("argument encoding".into())}
     let user_data=env::var_os("CODEX_ELECTRON_USER_DATA_PATH").map(PathBuf::from);
-    if mode=="managed" {
+    if mode.starts_with("proxy-") && (env::var("NODE_USE_ENV_PROXY")? != "0" || env::var("HTTP_PROXY")? != "socks5h://127.0.0.1:17241" || env::var("HTTPS_PROXY")? != "http://127.0.0.1:17241") {return Err("incorrect managed proxy environment".into())}
+    if mode.ends_with("managed") {
         let expected=root.join("隔离 profile ' B");
         if user_data.as_ref()!=Some(&expected)||args.len()!=3||args[2]!=format!("--user-data-dir={}",expected.display()) {return Err("profile mismatch".into())}
     } else if user_data.is_some() || args.len()!=2 {return Err("old setting retained".into())}
@@ -110,6 +112,8 @@ fn juling_standalone_default_and_managed_dispatch() {
     for (mode, dir) in [
         ("default", "独立安装包"),
         ("managed", "Juling's sample 独立版"),
+        ("proxy-default", "独立安装包 · 托管"),
+        ("proxy-managed", "Juling's sample 多开托管"),
     ] {
         let gui = root.join(dir).join("ChatGPT.exe");
         fs::create_dir_all(gui.parent().unwrap()).unwrap();
@@ -140,7 +144,8 @@ fn juling_standalone_default_and_managed_dispatch() {
         fs::create_dir_all(&home).unwrap();
         fs::create_dir_all(&app).unwrap();
         let now = Instant::now();
-        let pid = if mode == "default" {
+        let proxy = if mode.starts_with("proxy-") { CodexLaunchProxy::Managed(17241) } else { CodexLaunchProxy::Direct };
+        let pid = if mode.ends_with("default") {
             let (id, used) = launch_codex_default_with_path_fallback(
                 Some(gui.clone()),
                 || -> Vec<PathBuf> { panic!("no automatic rediscovery allowed") },
@@ -152,7 +157,7 @@ fn juling_standalone_default_and_managed_dispatch() {
                         &HashSet::new(),
                         &args,
                         true,
-                        &CodexLaunchProxy::Direct,
+                        &proxy,
                         None,
                     )
                 },
@@ -161,7 +166,8 @@ fn juling_standalone_default_and_managed_dispatch() {
             assert_eq!(used, gui);
             id
         } else {
-            launch_windows_codex_managed_instance(&gui, home.to_str().unwrap(), &app, &args, &[])
+            let extra = proxy.windows_desktop_env().into_iter().map(|(k, v)| (k.to_owned(), v)).collect::<Vec<_>>();
+            launch_windows_codex_managed_instance(&gui, home.to_str().unwrap(), &app, &args, &extra)
                 .unwrap()
         };
         let dispatched = now.elapsed().as_millis();
@@ -193,5 +199,5 @@ fn juling_standalone_default_and_managed_dispatch() {
         .flatten()
         .filter(|r| r.path().extension().and_then(|s| s.to_str()) == Some("started"))
         .count();
-    assert_eq!(started, 2);
+    assert_eq!(started, 4);
 }

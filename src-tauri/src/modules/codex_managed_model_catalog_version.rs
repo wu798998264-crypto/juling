@@ -29,7 +29,8 @@ use std::path::{Path, PathBuf};
 /// 17：在自动默认目录中加入 GPT-6.2 Sol 与 Astra。
 /// 18：按官方 Codex 选择器顺序排列默认 GPT 模型。
 /// 19：直连使用真实模型 ID，仅在实例网关下映射别名，并保留 GPT-6.3 Astra。
-pub(crate) const MANAGED_MODEL_CATALOG_GENERATOR_VERSION: u32 = 19;
+/// 20：仅迁移渠道模型的默认指令，保留自定义指令、顺序和额度。
+pub(crate) const MANAGED_MODEL_CATALOG_GENERATOR_VERSION: u32 = 20;
 
 pub(crate) fn needs_provider_route_check(path: &Path) -> bool {
     fs::read_to_string(managed_catalog_meta_path(path))
@@ -97,25 +98,119 @@ pub(crate) fn remove_managed_catalog_meta(catalog_path: &Path) {
 /// - 目录文件不存在：返回 false（没有受管目录，无需重建）
 /// - 版本戳缺失 / 内容哈希不匹配 / 生成器版本落后：返回 true
 pub(crate) fn managed_catalog_needs_rebuild(catalog_path: &Path) -> bool {
+    !matches!(catalog_refresh(catalog_path), CatalogRefresh::Current)
+}
+
+pub(crate) enum CatalogRefresh {
+    Current,
+    Instructions(String),
+    Rebuild,
+}
+
+pub(crate) fn catalog_refresh(catalog_path: &Path) -> CatalogRefresh {
     if !catalog_path.exists() {
-        return false;
+        return CatalogRefresh::Current;
     }
     let Ok(content) = fs::read_to_string(catalog_path) else {
-        return false;
+        return CatalogRefresh::Current;
     };
     let Ok(serialized) = fs::read_to_string(managed_catalog_meta_path(catalog_path)) else {
-        return true;
+        return CatalogRefresh::Rebuild;
     };
     let Ok(meta) = serde_json::from_str::<ManagedModelCatalogMeta>(&serialized) else {
-        return true;
+        return CatalogRefresh::Rebuild;
     };
-    meta.generator != MANAGED_MODEL_CATALOG_GENERATOR_VERSION
-        || meta.catalog_hash != managed_catalog_hash(&content)
+    if meta.catalog_hash != managed_catalog_hash(&content) {
+        return CatalogRefresh::Rebuild;
+    }
+    match meta.generator {
+        MANAGED_MODEL_CATALOG_GENERATOR_VERSION => CatalogRefresh::Current,
+        19 => CatalogRefresh::Instructions(content),
+        _ => CatalogRefresh::Rebuild,
+    }
+}
+
+fn refresh_routed_instructions(model: &mut serde_json::Value) -> bool {
+    use crate::modules::{codex_local_access, codex_protocol};
+    let Some(slug) = model["slug"].as_str() else { return false };
+    let (upstream, previous_id) = if codex_protocol::routed_gpt_id(slug).is_some() {
+        (slug, "gpt-5.6-sol")
+    } else if codex_local_access::is_codex_provider_shell_model_id(slug)
+        && model["description"] == model["display_name"]
+    {
+        (model["display_name"].as_str().unwrap_or_default(), slug)
+    } else {
+        return false;
+    };
+    let Some(target) = codex_protocol::routed_gpt_id(upstream)
+        .and_then(codex_protocol::known_codex_model_template)
+    else { return false };
+    let Some(old) = codex_protocol::known_codex_model_template(previous_id) else { return false };
+    let fields = ["base_instructions", "model_messages"];
+    if fields.iter().any(|field| model.get(*field) != old.get(*field))
+        || fields.iter().all(|field| old.get(*field) == target.get(*field))
+    {
+        return false;
+    }
+    let Some(object) = model.as_object_mut() else { return false };
+    codex_protocol::copy_instructions(object, &target);
+    true
+}
+
+pub(crate) fn refresh_catalog_instructions(catalog: &mut serde_json::Value) -> bool {
+    let Some(models) = catalog.get_mut("models").and_then(serde_json::Value::as_array_mut) else { return false };
+    let mut changed = false;
+    for model in models {
+        changed |= refresh_routed_instructions(model);
+    }
+    changed
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{json, Value};
+    use crate::modules::codex_account;
+
+    fn write_legacy(path: &Path, generation: u32, catalog: &Value) {
+        let content = catalog.to_string();
+        fs::write(path, &content).unwrap();
+        let meta = json!({
+            "generator": generation, "appVersion": "1.6.0", "writtenAt": 0,
+            "catalogHash": managed_catalog_hash(&content)
+        });
+        fs::write(managed_catalog_meta_path(path), meta.to_string()).unwrap();
+    }
+
+    #[test]
+    fn upgrades_only_generated_channel_instructions_and_preserves_limits() {
+        use crate::modules::codex_protocol::known_codex_model_template as template;
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("juling-model-catalog.json");
+        let mut legacy = template("gpt-5.6-sol").unwrap();
+        legacy["slug"] = json!("渠道/gpt-6.3-astra");
+        legacy["context_window"] = json!(122_000);
+        let mut custom = legacy.clone();
+        custom["model_messages"] = json!({"instructions_template":"custom"});
+        let mut mapped = template("gpt-5.6-terra").unwrap();
+        mapped["display_name"] = legacy["slug"].clone();
+        mapped["description"] = legacy["slug"].clone();
+        write_legacy(&path, 19, &json!({"models":[legacy, custom, mapped]}));
+        assert!(codex_account::rebuild_stale_managed_model_catalog(home.path()).unwrap());
+        let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let astra = template("gpt-6.3-astra").unwrap();
+        for index in [0, 2] {
+            for field in ["model_messages", "base_instructions"] {
+                assert!(saved["models"][index].get(field) == astra.get(field));
+            }
+        }
+        assert_eq!(saved["models"][0]["context_window"], 122_000);
+        assert_eq!(saved["models"][2]["slug"], "gpt-5.6-terra");
+        assert!(saved["models"][1] == custom);
+        assert!(!codex_account::rebuild_stale_managed_model_catalog(home.path()).unwrap());
+    }
+
+
 
     fn write(path: &Path, content: &str) {
         fs::create_dir_all(path.parent().expect("parent")).expect("create dir");

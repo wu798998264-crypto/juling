@@ -64,6 +64,7 @@ function harness(mode: string, options: { actions?: any[]; instances?: any[]; lo
     './useLaunchPreviewChildReturnFocus': { useLaunchPreviewChildReturnFocus: () => remember },
     './useCodexImageModelConfig': { useCodexImageModelConfig: () => ({ model: options.imageLoaded === false ? null : options.imageModel ?? 'gpt-image-2.5', control: null, loaded: options.imageLoaded !== false }) },
     './CodexImageAccountPickerModal': { CodexImageAccountPickerModal: 'image-picker' },
+    './CodexConfigMaintenance': { CodexConfigMaintenance: 'Maintenance' },
     './CodexQuotaMiniRows': { CodexQuotaMiniRows: 'quotas' },
     './CodexExperimentalModelEditor': { CodexExperimentalModelEditor: 'model-editor' },
     './CodexSessionVisibilityRepairModal': { CodexSessionVisibilityRepairModal: 'repair' },

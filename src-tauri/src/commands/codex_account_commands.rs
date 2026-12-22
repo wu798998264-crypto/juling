@@ -2395,6 +2395,11 @@ pub async fn codex_oauth_device_auth_start(
     codex_oauth::start_device_auth(app_handle).await
 }
 
+#[tauri::command]
+pub fn codex_oauth_browser_proxy_supported() -> bool {
+    codex_oauth::browser_proxy_supported()
+}
+
 /// OAuth：在内置无痕 WebView 中打开当前授权地址
 #[tauri::command]
 pub fn codex_oauth_open_incognito_window(
@@ -2792,6 +2797,7 @@ pub async fn update_codex_account_api_model_mappings(
 #[tauri::command]
 pub async fn update_codex_account_note(
     account_id: String,
+    switch_thresholds: Option<codex_account::SwitchThresholdUpdate>,
     note: Option<String>,
     two_factor_secret: Option<String>,
     account_password: Option<String>,
@@ -2809,6 +2815,7 @@ pub async fn update_codex_account_note(
             mail_url,
         },
         chatgpt_account_id,
+        switch_thresholds,
     )
 }
 
@@ -3010,6 +3017,7 @@ pub async fn codex_wakeup_test(
             model_reasoning_effort,
         },
         codex_wakeup::TaskRunContext {
+            stagger_claim_id: None,
             trigger_type: "test".to_string(),
             task_id: None,
             task_name: None,
@@ -3028,6 +3036,13 @@ pub fn codex_wakeup_pending_confirmations() -> Result<Vec<crate::modules::codex_
 #[tauri::command]
 pub fn codex_wakeup_respond_confirmation(request_id: String, approved: bool) -> Result<(), String> {
     crate::modules::codex_wakeup_confirmation::respond(&request_id, approved)
+}
+
+#[tauri::command]
+pub async fn codex_wakeup_cancel_stagger_round(
+    task_id: String,
+) -> Result<codex_wakeup::CodexWakeupState, String> {
+    codex_wakeup::run_state_task(move || codex_wakeup::cancel_stagger_round(&task_id)).await
 }
 
 #[tauri::command]

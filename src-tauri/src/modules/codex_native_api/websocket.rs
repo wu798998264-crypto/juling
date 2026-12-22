@@ -245,6 +245,7 @@ async fn run(
     // not prove execution. Retain the bounded pre-business fence after both
     // fresh opens and reused response.create sends, even after MAX_HOLD.
     let mut probe_reused = pre_business_enabled(&prepared, upstream_local);
+    let mut reused_turn = false;
     let mut reused_handshake = Vec::<(Value, String)>::new();
     let mut reused_bytes = 0usize;
     let mut reused_events = 0usize;
@@ -432,6 +433,38 @@ async fn run(
                                     tracker.routing_identity(&prepared.request);
                                     tracker.track_rebuild(prepared.binding.rebuild_abort_handle());
                                     tracker.prepared_metadata(&prepared);
+                                    // A new upstream socket cannot resolve an HTTP response ID.
+                                    // Expand only the authenticated completed chain before sending.
+                                    let from_http = upstream_http && !upstream_local
+                                        && prepared.replay_body()["previous_response_id"].as_str().is_some_and(|id| !id.is_empty())
+                                        && transport_bridge::passthrough(&state, &caller, &prepared).await?;
+                                    if from_http
+                                        && !prepare_fresh_socket_replay(
+                                            &state,
+                                            &mut prepared,
+                                            &history,
+                                            &mut tracker,
+                                            &caller,
+                                            &requested_model,
+                                            turn_deadline,
+                                        )
+                                        .await?
+                                    {
+                                        let error = ServiceError::new(
+                                            400,
+                                            "previous_response_not_found",
+                                            "Cannot restore the previous response on a fresh WebSocket; send a complete response.create without previous_response_id",
+                                        );
+                                        let request_event_id = prepared.source_body.get("event_id").cloned();
+                                        tracker.fail(&error).await;
+                                        prepared = previous;
+                                        let mut event = error_event(&error);
+                                        if let Some(id) = request_event_id {
+                                            event["event_id"] = id;
+                                        }
+                                        timed_client_until(&state, None, client_sink.send(Message::Text(event.to_string().into()))).await?;
+                                        continue;
+                                    }
                                     // Prepare the reused connection's frame before its final gate.
                                     // A local rejection can only move a portable or validated
                                     // rebuilt turn, via a newly opened socket.
@@ -557,6 +590,7 @@ async fn run(
                                     wire = super::response_wire::ResponseWire::default();
                                     active = true; response_id = None; interrupt_pending = None; observation = ResponseObservation::default(); last_local_checkpoint_id = None;
                                     output_items = super::output_items::OutputCollector::new();
+                                    reused_turn = false;
                                     probe_reused = pre_business_enabled(&prepared, upstream_local);
                                     opening_retries = OpeningRetries::default();
                                     reused_handshake.clear();
@@ -586,6 +620,7 @@ async fn run(
                                         upstream_local = opened.local;
                                         connection_identity = opened.identity;
                                         opening_retries = opened.opening_retries;
+                                        reused_turn = false;
                                         probe_reused = pre_business_enabled(&prepared, upstream_local);
                                         reused_hold_deadline = tokio::time::Instant::now();
                                     } else {
@@ -630,6 +665,7 @@ async fn run(
                                                     upstream_local = opened.local;
                                                     connection_identity = opened.identity;
                                                     opening_retries = opened.opening_retries;
+                                                    reused_turn = false;
                                                     probe_reused = pre_business_enabled(&prepared, upstream_local);
                                                     reused_hold_deadline = tokio::time::Instant::now();
                                                     upstream_deadline = tokio::time::Instant::now() + policy.websocket_initial_timeout;
@@ -654,6 +690,7 @@ async fn run(
                                                     upstream_sink = opened.sink; upstream_events.clear(); upstream_stream = opened.stream;
                                                     upstream_http = opened.http; upstream_local = opened.local;
                                                     connection_identity = opened.identity; opening_retries = opened.opening_retries;
+                                                    reused_turn = false;
                                                     probe_reused = pre_business_enabled(&prepared, upstream_local);
                                                     reused_hold_deadline = tokio::time::Instant::now();
                                                     upstream_deadline = tokio::time::Instant::now() + policy.websocket_initial_timeout;
@@ -663,6 +700,7 @@ async fn run(
                                             }
                                         }
                                         upstream_deadline = tokio::time::Instant::now() + policy.websocket_initial_timeout;
+                                        reused_turn = true;
                                         let sent = timed_until(&state, turn_deadline.instant(), async {
                                             if tokio::time::Instant::now() >= turn_deadline { return Err(tokio_tungstenite::tungstenite::Error::Io(std::io::Error::new(std::io::ErrorKind::TimedOut, "WebSocket write timed out"))); }
                                             tracker.quota_request_started();
@@ -947,6 +985,7 @@ async fn run(
                                         upstream_http = opened.http; upstream_local = opened.local; connection_identity = opened.identity;
                                         opening_retries = opened.opening_retries;
                                         response_id = None; wire = Default::default();
+                                        reused_turn = false;
                                         probe_reused = pre_business_enabled(&prepared, upstream_local); reused_handshake.clear();
                                         reused_events = 0; reused_bytes = 0; reused_hold_deadline = tokio::time::Instant::now();
                                         continue;
@@ -964,6 +1003,7 @@ async fn run(
                                         upstream_http = opened.http; upstream_local = opened.local; connection_identity = opened.identity;
                                         opening_retries = opened.opening_retries;
                                         response_id = None;
+                                        reused_turn = false;
                                         probe_reused = pre_business_enabled(&prepared, upstream_local); reused_handshake.clear();
                                         reused_events = 0; reused_bytes = 0;
                                         reused_hold_deadline = tokio::time::Instant::now();
@@ -983,10 +1023,36 @@ async fn run(
                                                 continuation::recover(&state, &mut prepared, &mut tracker, &event, turn_deadline, "reused_socket", full_replay_parent.as_deref())).await?
                                         }
                                     } else {
+                                        // Large histories may have no durable checkpoint. Only a
+                                        // confirmed pre-execution 429 may use this
+                                        // socket's complete, owner-checked transcript to fail over.
+                                        let check_socket_history = !upstream_http
+                                            && active && reused_turn && steering.ready()
+                                            && interrupt_pending.is_none()
+                                            && error.status == 429
+                                            && !prepared.rebuild_applied
+                                            && !prepared.compact && prepared.raw_chat.is_none()
+                                            && prepared.image_route_request.is_none()
+                                            && super::bootstrap::pre_execution(&event)
+                                            && policy.account_switch_rebuild
+                                            && !prepared.transport_pinned
+                                            && !prepared.continuation_recovered
+                                            && prepared.request.target_account_id.is_none()
+                                            && prepared.request.capability_fallback_from.is_none()
+                                            && prepared.rebuild_plan.is_none();
                                         let recovery = Box::pin(async {
                                             if upstream_http {
                                                 super::retry::recover_before_output(&state, &mut prepared, &mut tracker, &event, error.status, wait, &policy, turn_deadline).await
                                             } else {
+                                                if check_socket_history {
+                                                    if let Some(body) = history.completed_replay(&prepared, prepared.replay_body())? {
+                                                        match mapping::websocket_checkpoint_plan(&state, &prepared, body).await {
+                                                            Ok(plan) => prepared.rebuild_plan = plan,
+                                                            Err(error) if state.stop.stopped() || tokio::time::Instant::now() >= turn_deadline => return Err(error),
+                                                            Err(_) => {}
+                                                        }
+                                                    }
+                                                }
                                                 retry_opening_failure(&state, &mut prepared, &mut tracker, &policy, turn_deadline,
                                                     &mut opening_retries, &error, OpeningFailure::Status, wait).await
                                             }
@@ -1019,6 +1085,7 @@ async fn run(
                                         connection_identity = opened.identity;
                                         opening_retries = opened.opening_retries;
                                         response_id = None;
+                                        reused_turn = false;
                                         probe_reused = pre_business_enabled(&prepared, upstream_local);
                                         reused_handshake.clear();
                                         reused_events = 0; reused_bytes = 0;
@@ -2562,6 +2629,60 @@ async fn refresh_rebuild_policy(
     policy.account_switch_rebuild = current.account_switch_rebuild;
     policy.continuous_overload_retry = current.continuous_overload_retry;
     Ok(())
+}
+
+async fn prepare_fresh_socket_replay(
+    state: &Arc<AppState>,
+    prepared: &mut Prepared,
+    history: &history::History,
+    tracker: &mut RequestTracker,
+    caller: &Caller,
+    requested_model: &str,
+    deadline: Deadline,
+) -> Result<bool, ServiceError> {
+    if prepared
+        .replay_body()
+        .get("previous_response_id")
+        .and_then(Value::as_str)
+        .is_none_or(|id| id.trim().is_empty())
+    {
+        return Ok(true);
+    }
+    if let Some(full) = history.completed_replay(prepared, prepared.replay_body())? {
+        let rewritten = deadline::timeout_at(
+            deadline,
+            mapping::rewrite_body(state, prepared, full.clone()),
+        )
+        .await
+        .map_err(|_| super::retry::total_timeout())??;
+        prepared.headers.remove("x-codex-turn-state");
+        prepared.body = rewritten;
+        prepared.reasoning_ceiling_proof = None;
+        if !prepared.rebuild_applied {
+            prepared.bridge_body = Some(full);
+        }
+        return Ok(true);
+    }
+    if prepared.execution.policy.account_switch_rebuild
+        && !prepared.compact
+        && prepared.raw_chat.is_none()
+        && !prepared.route.chatgpt_plan
+        && prepared.route.wire_api == super::contract::WireApi::Responses
+    {
+        match deadline::timeout_at(deadline, mapping::recover_previous(state, prepared)).await {
+            Ok(Ok(())) => {
+                prepared.reasoning_ceiling_proof = None;
+                tracker.routed(caller, &prepared.route, requested_model);
+                tracker.track_rebuild(prepared.binding.rebuild_abort_handle());
+                tracker.prepared_metadata(prepared);
+                return Ok(true);
+            }
+            Ok(Err(_)) if !state.stop.stopped() && tokio::time::Instant::now() < deadline => {}
+            Ok(Err(error)) => return Err(error),
+            Err(_) => return Err(super::retry::total_timeout()),
+        }
+    }
+    Ok(!prepared.route.chatgpt)
 }
 
 async fn prepare_next_turn(

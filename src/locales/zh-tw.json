@@ -130,7 +130,11 @@
       "historyMissing": "找不到測試紀錄",
       "invalidId": "紀錄識別碼無效",
       "providerUnavailable": "供應商或已儲存的 API Key 無法使用。",
-      "providerChanged": "供應商位址或協定已變更，請建立新測試。"
+      "providerChanged": "供應商位址或協定已變更，請建立新測試。",
+      "fingerprintDataUnavailable": "無法載入指紋參考庫，請檢查網路後點擊更新重試。",
+      "fingerprintImageFailed": "挑戰圖片渲染失敗。",
+      "fingerprintImageRequired": "開啟圖片挑戰模式前需先完成題目圖片渲染。",
+      "fingerprintProbeUnavailable": "此目標目前不支援分詞器探測。"
     },
     "title": "帳號測智",
     "description": "同題並行比較帳號表現，單題結果不能判定帳號降智。",
@@ -203,7 +207,93 @@
     "savePromptFailed": "自訂題目儲存失敗，請重試。",
     "unpinPrompt": "取消固定題目",
     "replacePinnedPrompt": "替換已固定題目",
-    "pinPrompt": "固定自訂題目"
+    "pinPrompt": "固定自訂題目",
+    "fingerprint": {
+      "accountModel": "官方帳號模型",
+      "advancedOptions": "進階選項",
+      "bankBuiltAt": "建置時間",
+      "bankDownloadNow": "立即下載",
+      "bankModels": "{{count}} 個參考模型",
+      "bankReady": "{{models}} 個參考模型 · 更新於 {{date}}",
+      "bankRefresh": "檢查更新",
+      "bankTitle": "Dubias 參考庫",
+      "bankWillDownload": "尚未下載（首次檢測將自動下載約 7.5 MB 壓縮參考庫）",
+      "baselineDriftHint": "相同基線請求的輸入 Token 數發生變化（{{start}} → {{end}}）。通路可能存在動態附加內容、路由切換或用量統計差異，結果請謹慎參考。",
+      "baselineRange": "首尾基線 Token：{{start}} → {{end}}",
+      "challengeIndex": "挑戰 {{index}}",
+      "description": "透過 Dubias 三輪隨機數字輸出偏好辨識底層模型。支援在同一批次中混合比對官方 OAuth 帳號與第三方 API 供應商。",
+      "detailOverview": "候選排名",
+      "detailSamples": "三次採集",
+      "detailTokenizer": "分詞器報告",
+      "disclaimer": "信心度為 Dubias 參考庫內的閉集相對機率，僅供交叉驗證，無法單獨證明模型真實身分。",
+      "effortDefault": "預設（不傳送）",
+      "effortMinimal": "極低",
+      "effortNone": "關閉",
+      "family": "模型家族",
+      "imageModeBadge": "圖片模式",
+      "imageModeHelp": "將提示詞渲染為隨機樣式灰階 PNG，降低中轉站文字關鍵字攔截風險。需要支援視覺輸入的模型。",
+      "imageModeLabel": "圖片挑戰模式",
+      "inspectDetails": "檢視詳情",
+      "mixedBatchHint": "兩個分頁可同時勾選，在同一批次內並排比對。",
+      "modeBenchmark": "能力測智",
+      "modeFingerprint": "模型指紋",
+      "modeSwitchAria": "測試模式",
+      "phase": {
+        "finished": "已完成",
+        "preparing": "正在準備參考庫…",
+        "probing": "正在執行分詞器探測…",
+        "sampling": "正在並行採集 3 輪挑戰…",
+        "scoring": "正在計算指紋排名…"
+      },
+      "prediction": "指紋預測",
+      "preparingImages": "正在渲染挑戰圖片…",
+      "probUnavailable": "未校準",
+      "probability": "信心度",
+      "probeExtraSummary": "另最多 {{max}} 次分詞器探針",
+      "rawTokenizerReport": "原始分詞器報告",
+      "requestSummary": "{{targets}} 個目標 · {{requests}} 次主檢請求",
+      "requested": "請求模型",
+      "resultsTitle": "模型指紋檢測結果",
+      "returned": "回傳模型",
+      "score": "分數",
+      "sequencePassed": "序列檢查通過",
+      "sourceAccounts": "官方帳號",
+      "sourceProviders": "API 供應商",
+      "startAction": "開始指紋檢測",
+      "stopProbe": "停止副檢",
+      "tokenizerClass": "分詞器類別",
+      "tokenizerLabel": "分詞器",
+      "tokenizerOptionHelp": "額外發送約 12–22 次短請求，辨識底層分詞器並偵測輸入基線是否漂移。",
+      "tokenizerOptionLabel": "差分分詞器探測",
+      "tokenizerProbing": "探測中 {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "已完成",
+        "failed": "探測失敗",
+        "pending": "等待探測",
+        "running": "探測中",
+        "stopped": "已提前停止",
+        "unavailable": "通路未提供輸入用量"
+      },
+      "transport": "傳輸通道",
+      "verdict": {
+        "low_confidence": "信心度較低",
+        "match": "與請求型號一致",
+        "mismatch": "指紋與聲稱型號差異較大",
+        "not_model": "數字序列異常，已扣留排名",
+        "same_family": "同家族，型號存在差異",
+        "unlisted": "參考庫未收錄此型號",
+        "unscorable": "有效數字不足，無法評分"
+      },
+      "warning": {
+        "baseline_drift": "輸入基線漂移",
+        "calibration_unavailable": "信心度校準不可用",
+        "claimed_model_unlisted": "聲稱型號未收錄",
+        "low_confidence": "信心度低於 75%",
+        "partial_samples": "部分樣本有效",
+        "response_model_changed": "檢測期間回傳型號發生變化",
+        "sequence_rejected": "數字序列異常"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "優先選用週額度即將重設的帳號",
@@ -356,7 +446,10 @@
       "averageSpeed": "平均輸出速度",
       "serviceUnavailable": "API 服務暫時無法使用，請重試。",
       "tierAdjusted": "已調整為標準",
-      "averageCache": "平均快取命中率"
+      "averageCache": "平均快取命中率",
+      "accountRefreshFailed": "帳號額度重新整理失敗，請重試。",
+      "quotaReadAfterRefreshFailed": "帳號額度已更新，但無法讀取最新統計。",
+      "quotaReadFailed": "無法讀取最新額度，請重試。"
     },
     "apiKeyAccount": "API Key 帳號",
     "status": "狀態",
@@ -625,7 +718,9 @@
         "copyAuthFailed": "無法複製授權連結，請重試。",
         "sessionTimeout": "授權逾時，請重新開啟瀏覽器授權。",
         "denied": "Google 未授予存取權，請重新授權。",
-        "copyError": "複製錯誤訊息"
+        "copyError": "複製錯誤訊息",
+        "emptyCode": "agy 未收到授權碼。請重新開啟授權連結，貼上這次產生的完整授權碼。",
+        "exchangeNetwork": "無法連線至 Google 完成授權。請檢查網路與代理設定，再重新取得授權碼。"
       },
       "refreshAll": "全部刷新",
       "refreshSuccess": "重新整理成功",
@@ -816,7 +911,8 @@
     },
     "previewTruncated": "預覽僅顯示部分內容。複製或下載時會包含完整的 JSON。",
     "operationFailedTitle": "操作失敗",
-    "secondUnit": "秒"
+    "secondUnit": "秒",
+    "remainingQuota": "剩餘額度"
   },
   "nav": {
     "overview": "Antigravity IDE",
@@ -1305,7 +1401,9 @@
       "general": "通用",
       "network": "網路服務",
       "about": "關於",
-      "data": "數據管理"
+      "data": "數據管理",
+      "appearance": "外觀",
+      "platforms": "平台設定"
     },
     "general": {
       "accountLevelRefreshSummary": "展開設定",
@@ -1707,7 +1805,8 @@
       "proxyNoProxy": "NO_PROXY 白名單",
       "proxyNoProxyDesc": "以逗號分隔；匹配項將繞過代理",
       "proxyNoProxyPlaceholder": "例如：127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "啟用全域代理時，代理位址不可為空。"
+      "proxyUrlRequired": "啟用全域代理時，代理位址不可為空。",
+      "externalTitle": "外部網路"
     },
     "about": {
       "appName": "Juling",
@@ -2404,6 +2503,10 @@
       "claudeAndGptModels": "Claude 與 GPT 模型",
       "weeklyLimit": "每週限額",
       "fiveHourLimit": "5 小時限額"
+    },
+    "agyQuota": {
+      "unsupported": "目前 Team / 企業帳號暫不支援額度顯示",
+      "unsupportedShort": "暫不支援額度"
     }
   },
   "overview": {
@@ -2947,7 +3050,7 @@
     "oauthProxy": {
       "toggle": "透過代理授權",
       "hint": "內建授權視窗、權杖交換與首次額度查詢使用此代理。 若登入需要彈出視窗，請關閉此選項。",
-      "macUnavailable": "目前 macOS 版本不支援內建授權視窗代理。",
+      "macUnavailable": "內建授權視窗需使用 macOS 14 或更新版本才能透過代理伺服器連線。",
       "reauthExit": "本次登入將使用此出口：{{name}}",
       "urlLabel": "代理連結",
       "urlPlaceholder": "HTTP(S)、SOCKS5 或節點連結",
@@ -4205,7 +4308,23 @@
       "runtimeConfigNodePlaceholder": "例如：/opt/homebrew/bin/node",
       "runtimeConfigApplyHint": "修改後點擊「重新檢測 CLI」會儲存並立即生效。",
       "quotaSkipped": "已略過",
-      "quotaExhausted": "額度已用盡，已略過"
+      "quotaExhausted": "額度已用盡，已略過",
+      "accountStaggerAnchorBadge": "首號觸發",
+      "accountStaggerDisabledPoolHint": "使用 API 服務帳號池時暫不支援錯峰佇列，請切換為手動選擇帳號。",
+      "accountStaggerHint": "大於 0 時，僅在清單第 1 個帳號額度重置後啟動本輪喚醒，並依此間隔依序喚醒後續帳號。",
+      "accountStaggerInvalid": "請輸入 0 到 1440 之間的整數分鐘。",
+      "accountStaggerLabel": "帳號間錯峰間隔",
+      "accountStaggerMoveDown": "下移",
+      "accountStaggerMoveUp": "上移",
+      "accountStaggerNeedTwoAccountsHint": "選擇至少 2 個帳號後錯峰佇列才會生效。",
+      "accountStaggerOrderLabel": "喚醒順序（第 1 個為重置觸發帳號）",
+      "accountStaggerWindowWarn": "目前 ({{count}} − 1) 個帳號 × {{minutes}} 分鐘 = {{total}} 分鐘，超過常見 5 小時視窗，請確認間隔設定。",
+      "cancelStaggerRound": "中止佇列",
+      "manualRunStaggerConfirm": "確定立即啟動錯峰喚醒「{{name}}」嗎？將立即喚醒 1 號帳號，其餘 {{rest}} 個帳號每隔 {{minutes}} 分鐘由背景依序喚醒。",
+      "noticeStaggerCancelled": "已中止目前的錯峰喚醒佇列",
+      "scheduleStaggerBadge": "錯峰間隔 {{minutes}} 分鐘",
+      "staggerNextAccount": "下一號：{{account}}（{{time}}）",
+      "staggerProgressLabel": "錯峰佇列 {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "會話管理",
@@ -5374,7 +5493,9 @@
         "accountConcurrencyUnlimited": "不限",
         "accountConcurrencyHint": "覆蓋此帳號的併發上限（0 表示不限，1–64 為上限）。留空則沿用全域併發數。",
         "accountConcurrencyInvalid": "請輸入 0 到 64 的整數。",
-        "accountConcurrencySaveFailed": "無法儲存帳號併發上限。"
+        "accountConcurrencySaveFailed": "無法儲存帳號併發上限。",
+        "chatToolSearch": "Chat 工具搜尋",
+        "chatToolSearchHint": "讓 Codex 按需載入工具。僅適用於支援函式呼叫的 Chat 管道，不提供網路搜尋。"
       },
       "validation": {
         "numberRange": "請輸入 {{min}} 到 {{max}} 之間的數字"
@@ -5448,7 +5569,8 @@
         "officialDefaultSpeed": "官方方案通道不支援速度覆寫，本次已以預設速度傳送。",
         "sentTier": "傳送：{{tier}}",
         "originalTier": "原檔位：{{tier}}",
-        "moreFilters": "更多篩選"
+        "moreFilters": "更多篩選",
+        "turnAccounting": "依整輪結算"
       },
       "timeouts": {
         "retryTitle": "傳送與帳號重試",
@@ -6886,6 +7008,30 @@
       "legacyReasonQuota": "低額度使用",
       "legacyReasonManual": "手動重設",
       "legacyReasonCheck": "背景檢查"
+    },
+    "accountAlias": {
+      "edit": "編輯帳號顯示名稱",
+      "error": "無法儲存顯示名稱",
+      "name": "顯示名稱",
+      "placeholder": "留空則顯示電子郵件"
+    },
+    "desktopResume": {
+      "observed": "已偵測到新回合"
+    },
+    "skydive": {
+      "resetAt": "{{date}} 重設",
+      "trial": "試用",
+      "trialRemaining": "剩餘約 {{minutes}} / 60 分鐘"
+    },
+    "switchOrder": {
+      "default": "預設規則",
+      "expiry": "最早到期",
+      "global": "沿用全域",
+      "hint": "依序比較可用帳號。優先比較短週期餘額，僅有每週額度時使用週餘額。同分時優先選擇最久未使用的帳號。",
+      "limitHint": "任一週期餘額達到或低於門檻時切換。0% 表示用完再切換。",
+      "limits": "自動切換門檻",
+      "plan": "方案類型",
+      "title": "切換優先順序"
     }
   },
   "githubCopilot": {
@@ -8102,7 +8248,8 @@
       "signIn": "在瀏覽器登入 WorkBuddy AI。",
       "switch": "授權後可從清單切換國際版帳號。",
       "credits": "帳號卡片會顯示剩餘點數。"
-    }
+    },
+    "dailyReset": "每日額度重設 · {{time}}"
   },
   "workbuddy": {
     "errors": {
@@ -9680,7 +9827,8 @@
       "audio_input": "音訊輸入",
       "video_input": "影片輸入",
       "compact": "上下文壓縮"
-    }
+    },
+    "chatWebSearch": "若閘道支援獨立搜尋，可在 config.toml 的 [features] 下設定 standalone_web_search = true。不需網路搜尋時，可在頂層設定 web_search = \"disabled\"。"
   },
   "multiAgent": {
     "title": "子智慧體相容",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "工作階段用量",
-      "calibration": "配額容量測算"
+      "calibration": "配額容量測算",
+      "estimates": "用量估算"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "週剩餘",
         "resetAt": "週重設時間",
         "windowDrop": "視窗內扣減"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} 個帳號",
+        "accountsHint": "共 {{total}} 個帳號 · 點擊右側按鈕可篩選該帳號工作階段用量",
+        "accountsTitle": "各帳號配額與本機消耗明細",
+        "cacheBasis": "實測快取命中 {{pct}}% · 依近 {{days}} 天自動校準",
+        "carpoolBadge": "共享 / 家庭組",
+        "carpoolSectionHint": "依本機實際歸屬消費拆分，清楚區分本機用量與共享池總消耗",
+        "carpoolSectionTitle": "Ultra 共享池 · 本機已用額度",
+        "carpoolShort": "共享",
+        "carpoolTag": "家庭組 / 共享池",
+        "carpoolTooltip": "偵測到共享池特徵（約 {{pct}}% 的配額扣減發生於本機零呼叫時段），系統已依高負載獨佔時段自動反推 100% 真實容量。",
+        "colLocal7d": "本機近 7 天",
+        "colLocalQuota": "本機本週期已用（週 / 5h）",
+        "colLocalWindow": "本機所選區間",
+        "customEnd": "結束時間",
+        "customStart": "開始時間",
+        "h5PoolInline": "5h 池 {{usd}} · 5h/週 {{ratio}}×",
+        "h5ResetLabel": "5h 重設：{{time}}",
+        "inspectBtn": "看用量",
+        "local7dSummary": "本機近 7 天：{{usd}}（{{tokens}}）",
+        "local7dTitle": "{{turns}} 輪 · {{tokens}}",
+        "localH5Used": "本機已用（目前 5h 額度）",
+        "localWeeklyUsed": "本機已用（本週額度）",
+        "modelTableTitle": "{{tier}} 各模型等效 Token 容量",
+        "neonH5Inline": "5h {{h5}} · 加權 {{rate}}/1M",
+        "neonRateOnly": "加權單價 {{rate}}/1M",
+        "neonWeeklyTokens": "Gemini 4 Neon 等效 Token（100% 週）",
+        "pendingSample": "正在累積配額扣減樣本…",
+        "poolTotalUsed": "共享池共耗 {{pct}}",
+        "range14d": "近 14 天",
+        "remainingNeon": "目前方案預估剩餘：{{tokens}} Neon",
+        "showAllModels": "展開全部模型",
+        "showNeonOnly": "僅看 Neon",
+        "subtitle": "自動結合近期配額扣減與本機消耗，直接推算 Pro / Ultra 單號 100% 週額度等價 API 價格與 Gemini 4 Neon 等效 Token，無須手動切換週期。",
+        "tierCardTitle": "{{tier}} 週額度等效估算",
+        "viewAccountUsage": "查看此號用量",
+        "weeklyApiValue": "100% 週額度等價 API 價格",
+        "weeklyResetLabel": "週重設：{{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "近 7 天",
       "30d": "近 30 天",
       "month": "本月",
-      "all": "全部"
+      "all": "全部",
+      "custom": "自訂區間",
+      "customFrom": "開始日期",
+      "customInterval": "起迄日期",
+      "customTo": "結束日期"
     },
     "granularity": {
       "label": "時間粒度",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "工作區",
       "allModels": "全部模型",
       "allWorkspaces": "全部工作區",
-      "searchPlaceholder": "搜尋標題、工作階段 ID、工作區、模型…"
+      "searchPlaceholder": "搜尋標題、工作階段 ID、工作區、模型…",
+      "accountLabel": "帳號",
+      "allAccounts": "全部帳號",
+      "estimateHint": "依本機額度變化估算。多個帳號同時消耗或缺少紀錄時，相關用量僅計入全部帳號。"
     },
     "dataDir": {
       "label": "資料目錄：",
@@ -10304,5 +10499,27 @@
     "login": "依視窗提示登入，授權後回到這裡。",
     "hidden": "目前檢視找不到此帳號。請檢查搜尋、篩選與群組，或重新整理清單。",
     "action": "點選醒目按鈕，確認目標與啟動方式。若選擇啟動，應用程式可能會重新啟動。"
+  },
+  "codexRepair": {
+    "backup": "上次重設 {{time}}",
+    "changed": "設定已變更，請確認後重試。",
+    "conflict": "HTTP 供應商名稱已被使用。",
+    "description": "重設 config.toml，保留登入資訊和聊天記錄。僅保留最近一次本機備份。",
+    "disable": "停用 WebSocket",
+    "disableConfirm": "官方帳號將改用獨立的 HTTPS 設定，可能影響歷史對話的可見性。請先儲存工作。",
+    "enable": "啟用 WebSocket",
+    "enableConfirm": "允許使用 WebSocket，官方連線將切回內建設定。請先儲存工作。",
+    "hint": "若經常從 Reconnecting 1/5 重連到 5/5 才收到回覆，可嘗試關閉並改用 HTTP 串流。",
+    "invalid": "無法辨識連線設定，請檢查或重設 config.toml。",
+    "prepare": "套用並準備 CLI",
+    "reset": "重設設定",
+    "resetConfirm": "會移除自訂設定，包括 MCP 和模型設定。啟動時會重建綁定服務的連線設定。請先儲存工作。",
+    "restart": "套用並重新啟動",
+    "saved": "已套用設定。",
+    "target": "套用至 {{name}}",
+    "title": "還原預設設定",
+    "transport": "WebSocket 傳輸",
+    "undo": "復原重設",
+    "undoConfirm": "上次備份將覆蓋 config.toml，重設後的變更會遺失。請先儲存工作。"
   }
 }

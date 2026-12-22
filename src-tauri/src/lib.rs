@@ -389,8 +389,8 @@ fn summarize_deep_link_args(args: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn configure_main_window_decorations(config: &mut tauri::Config, is_linux: bool) {
-    if is_linux {
+fn configure_main_window_decorations(config: &mut tauri::Config, disable_decorations: bool) {
+    if disable_decorations {
         if let Some(main) = config.app.windows.iter_mut().find(|window| window.label == "main") {
             main.decorations = false;
         }
@@ -444,7 +444,10 @@ pub fn run() {
             None
         }
     };
-    configure_main_window_decorations(context.config_mut(), cfg!(target_os = "linux"));
+    configure_main_window_decorations(
+        context.config_mut(),
+        cfg!(any(target_os = "linux", target_os = "windows")),
+    );
     let startup_main_window_state = context
         .config_mut()
         .app
@@ -852,6 +855,8 @@ pub fn run() {
             #[cfg(windows)]
             if let Some(main) = app.get_webview_window("main") {
                 modules::floating_card_window::watch_main_webview(&main);
+
+                modules::main_window_theme::apply_to_window(&main);
             }
             apply_startup_minimized(&app.handle());
             drop(startup_creation);
@@ -970,6 +975,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::codex_pelican::codex_pelican_start,
             commands::codex_pelican::codex_pelican_retry,
+            commands::codex_pelican::codex_pelican_fingerprint_data_status,
+            commands::codex_pelican::codex_pelican_fingerprint_data_refresh,
+            commands::codex_pelican::codex_pelican_fingerprint_prepare_challenges,
+            commands::codex_pelican::codex_pelican_fingerprint_stop_probe,
             commands::codex_pelican::codex_pelican_active,
             commands::codex_pelican::codex_pelican_get,
             commands::codex_pelican::codex_pelican_history,
@@ -1160,6 +1169,7 @@ pub fn run() {
             commands::system::show_instance_floating_card_window,
             commands::system::get_floating_card_context,
             commands::system::get_local_timezone,
+            commands::system::sync_main_window_theme,
             commands::system::hide_floating_card_window,
             commands::system::hide_current_floating_card_window,
             commands::system::set_floating_card_always_on_top,
@@ -1347,6 +1357,7 @@ pub fn run() {
             commands::chatgpt_plan_service::chatgpt_plan_remove_from_service,
             commands::codex::codex_oauth_device_auth_start,
             commands::codex::codex_oauth_open_incognito_window,
+            commands::codex::codex_oauth_browser_proxy_supported,
             commands::codex::codex_oauth_login_completed,
             commands::codex::codex_oauth_submit_callback_url,
             commands::codex::codex_oauth_login_cancel,
@@ -1431,6 +1442,7 @@ pub fn run() {
             commands::codex::codex_wakeup_pending_confirmations,
             commands::codex::codex_wakeup_respond_confirmation,
             commands::codex::codex_wakeup_run_task,
+            commands::codex::codex_wakeup_cancel_stagger_round,
             commands::codex::codex_wakeup_run_enabled_tasks,
             commands::codex::load_codex_account_groups,
             commands::codex::save_codex_account_groups,
@@ -1982,6 +1994,7 @@ pub fn run() {
             // Codex Instance Commands
             commands::codex_instance::codex_get_instance_defaults,
             commands::codex_instance::codex_list_instances,
+            commands::codex_instance::maintenance::codex_config_maintenance_status,
             commands::codex_instance::codex_get_instance_quick_config,
             commands::codex_instance::codex_save_instance_context_management,
             commands::codex_instance::codex_save_instance_quick_config,

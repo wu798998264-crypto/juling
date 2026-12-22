@@ -20,7 +20,7 @@ function createEditor() {
     isOpen: true, mode: 'members', membersDraftDirty: false, customRoutingOpen: false,
     modalSessionRef: { current: null },
     collection: { accountIds: ['account'], customRoutingRules: [{ accountId: 'account', priority: 2, weight: 3 }] },
-    normalizedInitialSelectedIds: ['account'], initialRestrictFreeAccounts: true,
+    normalizedInitialSelectedIds: ['account'], initialRestrictFreeAccounts: true, initialChatClientToolSearch: false,
     initialSessionIdentityMappingEnabled: true, initialSessionAffinity: true, initialSessionAffinityTtlSeconds: 3600,
     CUSTOM_ROUTING_PRIORITY_MIN: 0, CUSTOM_ROUTING_WEIGHT_MIN: 1,
     normalizeCustomRoutingPriority: (value: number) => value, normalizeCustomRoutingWeight: (value: number) => value,

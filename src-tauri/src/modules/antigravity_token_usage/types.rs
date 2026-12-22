@@ -357,9 +357,20 @@ pub struct CatalogWorkspaceOption {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CatalogAccountOption {
+    pub account_id: String,
+    pub email: String,
+    pub tier: String,
+    pub subscription_tier: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FilterOptionsCatalog {
     pub models: Vec<CatalogModelOption>,
     pub workspaces: Vec<CatalogWorkspaceOption>,
+    #[serde(default)]
+    pub accounts: Vec<CatalogAccountOption>,
     pub min_date: Option<String>,
     pub max_date: Option<String>,
 }
@@ -399,6 +410,8 @@ pub struct AppliedFilters {
     /// `""`, `"main"`, `"swarm"`, or `"subagent"`
     pub kind: String,
     pub search: String,
+    #[serde(default)]
+    pub account_id: String,
     pub tz_offset_minutes: i32,
 }
 
@@ -495,6 +508,7 @@ pub struct DashboardQueryRequest {
     pub workspace: Option<String>,
     pub kind: Option<String>,
     pub search: Option<String>,
+    pub account_id: Option<String>,
     pub tz_offset_minutes: Option<i32>,
     pub sort: Option<String>,
     pub order: Option<String>,

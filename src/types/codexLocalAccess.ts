@@ -211,6 +211,7 @@ export interface CodexLocalAccessCollection {
   sessionAffinityTtlMs: number;
   sessionAffinityDefaultEnabledMigrated?: boolean;
   responsesWebsocketsEnabled: boolean;
+  chatClientToolSearch?: boolean;
   maxRetryCredentials: number;
   maxRetryIntervalMs: number;
   timeouts: CodexLocalAccessTimeouts;

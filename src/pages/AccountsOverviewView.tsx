@@ -1,3 +1,4 @@
+import { isAntigravityQuotaUnsupported } from '../utils/account'
 import { CopyAntigravityError } from '../components/antigravity/CopyAntigravityError';
 import { antigravityErrorText, antigravityFailureLinks, needsAntigravityLogin, trustedAntigravityLink } from '../utils/antigravityRecovery';
 import { AccountGuide } from '../components/account-guide/AccountGuide';
@@ -1398,7 +1399,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                     if (quotaDisplayItems.length === 0) {
                       return (
                         <div className="empty-state-small">
-                          {t('overview.noQuotaData')}
+                          {isAntigravityQuotaUnsupported(account) ? t('accounts.agyQuota.unsupported') : t('overview.noQuotaData')}
                         </div>
                       )
                     }

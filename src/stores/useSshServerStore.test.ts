@@ -36,7 +36,7 @@ function setup() {
   const exports: any = {};
   const require = createRequire(import.meta.url);
   runInNewContext(compiled, {exports, require:(name:string)=> name === '../services/sshServerService' ? service : require(name)});
-  return {store:exports.useSshServerStore, delay(){delayRead=true;}, release(){pendingRead?.(null);},
+  return {store:exports.useSshServerStore, invalid() { service.listSshServers = async () => ({} as any); }, delay(){delayRead=true;}, release(){pendingRead?.(null);},
     delaySelection(){delaySelection=true;}, releaseSelection(){pendingSelection?.();}};
 }
 
@@ -85,4 +85,16 @@ test('selection responses cannot erase a sync result received during the request
   await selecting;
   assert.equal(s.store.getState().servers[1].last_sync?.verified,true);
   assert.equal(JSON.stringify(s.store.getState().selectedServerIds),JSON.stringify(['a','b']));
+});
+
+test('incomplete server lists keep the last valid selection and do not break platform settings', async () => {
+  const state = setup();
+  await state.store.getState().fetchServers();
+  state.invalid();
+  await state.store.getState().fetchServers();
+  const last = state.store.getState();
+  assert.equal(last.loading, false);
+  assert.match(last.error, /Invalid server list/);
+  assert.equal(JSON.stringify(last.selectedServerIds), JSON.stringify(['a']));
+  assert.equal(last.servers.length, 2);
 });

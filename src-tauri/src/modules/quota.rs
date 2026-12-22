@@ -563,6 +563,23 @@ pub fn format_google_validation_url(raw_url: &str, email: &str) -> String {
     }
 }
 
+fn quota_reporting_unsupported(error: &QuotaFetchError) -> bool {
+    if error.validation_url.is_some() || !matches!(error.code, Some(400 | 403)) {
+        return false;
+    }
+    match error.reason.as_deref() {
+        Some("ANTIGRAVITY_QUOTA_UNSUPPORTED" | "QUOTA_UNSUPPORTED") => return true,
+        None | Some("PERMISSION_DENIED") => {},
+        _ => return false,
+    }
+    let message = error.message.to_ascii_lowercase();
+    (message.contains("not supported") || message.contains("unsupported"))
+        && (message.contains("quota") || message.contains("usage"))
+        && message.split(|c:char| !c.is_ascii_alphanumeric()).any(|word| {
+            matches!(word,"team"|"teams"|"workspace"|"enterprise")
+        })
+}
+
 pub fn parse_google_api_error(status: u16, text: &str) -> QuotaFetchError {
     parse_google_api_error_with_email(status, text, None)
 }
@@ -1683,9 +1700,16 @@ async fn fetch_quota_with_project_metadata(
             Ok(response) => {
                 let status = response.status();
                 let mut models_error = None;
-                let mut payload_value = if status == reqwest::StatusCode::FORBIDDEN {
+                let mut payload_value = if matches!(status, reqwest::StatusCode::FORBIDDEN | reqwest::StatusCode::BAD_REQUEST) {
                     let text = response.text().await.unwrap_or_default();
                     let error = parse_google_api_error_with_email(status.as_u16(), &text, Some(email));
+                    if status == reqwest::StatusCode::BAD_REQUEST && !quota_reporting_unsupported(&error) {
+                        if attempt < max_retries {
+                            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                            continue;
+                        }
+                        return Err(AppError::Unknown(format!("API 错误: {} - {}", status, text)));
+                    }
                     if is_explicit_quota_denial(
                         error.reason.as_deref(),
                         error.validation_url.as_deref(),
@@ -1699,7 +1723,7 @@ async fn fetch_quota_with_project_metadata(
                         return Ok(QuotaFetchResult { quota, error: Some(error) });
                     }
                     crate::modules::logger::log_warn(
-                        "[Quota] fetchAvailableModels 返回 403，继续检查配额摘要",
+                        "[Quota] fetchAvailableModels 无法取得模型额度，继续检查配额摘要",
                     );
                     models_error = Some(error);
                     json!({"models": {}})
@@ -1788,7 +1812,7 @@ async fn fetch_quota_with_project_metadata(
                                     || parsed.validation_url.is_some()
                                     || parsed.message.contains("Verify your account")
                             };
-                            if explicitly_denied {
+                            if explicitly_denied || quota_reporting_unsupported(&parsed) {
                                 quota_summary_error = Some(parsed);
                             }
                         }
@@ -1822,6 +1846,14 @@ async fn fetch_quota_with_project_metadata(
                     resolved_project_id.clone(),
                 );
 
+                // A valid quota response or an explicit denial takes priority over a plan limitation.
+                let unsupported = quota_summary_error.as_ref().or(models_error.as_ref()).is_some_and(quota_reporting_unsupported);
+                if unsupported && quota_data.models.is_empty() {
+                    quota_data.quota_unsupported = Some(true);
+                    quota_data.quota_summary_stale = false;
+                    return Ok(QuotaFetchResult { quota: quota_data, error: None });
+                }
+                if unsupported { quota_summary_error = None; }
                 if quota_summary_error.as_ref().and_then(|err| err.reason.as_deref()) == Some("TOS_VIOLATION") {
                     quota_data.is_forbidden = true;
                 }

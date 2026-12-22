@@ -278,13 +278,13 @@ fn native_write_cooldown(
     );
 }
 
-fn native_cooldown_wait(
+fn native_cooldown_waits(
     states: &HashMap<NativeCooldownKey, NativeCooldown>,
     account: &str,
     model: &str,
     disable_cooling: bool,
     now: Instant,
-) -> Option<Duration> {
+) -> (Option<Duration>, Option<Duration>) {
     [
         native_cooldown_key(account, model, false),
         native_cooldown_key(account, model, true),
@@ -294,8 +294,26 @@ fn native_cooldown_wait(
     .into_iter()
     .filter_map(|key| states.get(&key))
     .filter(|state| state.active(now, disable_cooling))
-    .map(|state| state.until.saturating_duration_since(now))
-    .max()
+    .fold((None, None), |(mut quota, mut soft), state| {
+        let wait = Some(state.until.saturating_duration_since(now));
+        if state.quota || state.reason == NATIVE_CONFIRMED_QUOTA {
+            quota = quota.max(wait);
+        } else {
+            soft = soft.max(wait);
+        }
+        (quota, soft)
+    })
+}
+
+fn native_cooldown_wait(
+    states: &HashMap<NativeCooldownKey, NativeCooldown>,
+    account: &str,
+    model: &str,
+    disable_cooling: bool,
+    now: Instant,
+) -> Option<Duration> {
+    let (quota, soft) = native_cooldown_waits(states, account, model, disable_cooling, now);
+    quota.max(soft)
 }
 
 fn native_upsert_transient_rate_limit(

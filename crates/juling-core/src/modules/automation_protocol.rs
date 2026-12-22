@@ -45,6 +45,7 @@ platforms! {
 }
 
 pub const VERSION: u32 = 1;
+pub const PELICAN_TESTS_FEATURE: &str = "pelican_tests_v1";
 pub const REQUEST_TYPE: &str = "request.automation";
 pub const RESPONSE_TYPE: &str = "response.automation";
 
@@ -76,6 +77,43 @@ pub enum Operation {
     ApiRemove {
         account_ids: Vec<String>,
     },
+    CodexPelicanStart {
+        account_ids: Vec<String>,
+        prompt: String,
+        model: String,
+        effort: String,
+        concurrency: usize,
+    },
+    CodexPelicanActive,
+    CodexPelicanGet {
+        batch_id: String,
+    },
+    CodexPelicanHistory {
+        #[serde(default)]
+        offset: usize,
+        #[serde(default = "default_pelican_history_limit")]
+        limit: usize,
+    },
+    CodexPelicanCancel {
+        batch_id: String,
+    },
+}
+
+fn default_pelican_history_limit() -> usize {
+    20
+}
+
+impl Operation {
+    pub fn required_feature(&self) -> Option<&'static str> {
+        match self {
+            Self::CodexPelicanStart { .. }
+            | Self::CodexPelicanActive
+            | Self::CodexPelicanGet { .. }
+            | Self::CodexPelicanHistory { .. }
+            | Self::CodexPelicanCancel { .. } => Some(PELICAN_TESTS_FEATURE),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]

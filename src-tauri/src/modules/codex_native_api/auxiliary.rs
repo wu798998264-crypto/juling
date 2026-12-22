@@ -875,7 +875,8 @@ async fn rewrite(
     let mut data = body.clone();
     let (mut headers, mut data) = super::execution::prepare(
         state,
-        super::blocking::run_tracked(state, move || {
+        // Identity mapping belongs to the current opening attempt, not to the body-read timer.
+        super::blocking::run_prepared(state, move || {
             let had_metadata = data.get("client_metadata").is_some();
             let context = store.inspect(&caller, &headers, &data)?;
             store.rewrite(&context, &account, &owner, &mut headers, &mut data)?;

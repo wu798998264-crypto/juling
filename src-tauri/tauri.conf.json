@@ -97,6 +97,8 @@
       "../resources/codex/LICENSE.CLIProxyAPI": "licenses/CLIProxyAPI-LICENSE.txt",
       "../NOTICE.txt": "NOTICE.txt",
       "../docs/windows-usage.md": "升级说明.md",
+      "src/modules/dubias_core/LICENSE": "licenses/Dubias-MIT.txt",
+      "../src/components/codex/pelican/prompt-font.LICENSE.txt": "licenses/NotoSansCJK-OFL.txt",
       "../resources/licenses/dnd-kit.txt": "licenses/dnd-kit.txt"
     },
     "macOS": {

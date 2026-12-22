@@ -1394,7 +1394,8 @@ fn profile_mutation_lock_allows_one_writer_and_rejects_the_concurrent_writer() {
         Ok(_) => panic!("concurrent writer must be rejected"),
         Err(error) => error,
     };
-    assert_eq!(second, super::profile_busy_message());
+    assert_eq!(second, super::profile_busy_message(&first.path));
+    assert!(second.contains(&format!("PID {}", std::process::id())));
     assert!(!second.is_empty());
     assert_ne!(second, "codex.switchAuth.profileBusy");
 
@@ -2552,6 +2553,7 @@ fn update_account_note_persists_personal_access_token_workspace_id() {
         &account.id,
         super::CodexAccountNoteUpdate::default(),
         Some("  workspace-updated  ".to_string()),
+        None,
     )
     .expect("update workspace id");
 

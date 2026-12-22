@@ -15,6 +15,8 @@ use crate::models::{
 };
 use crate::modules;
 
+#[path = "codex_config_maintenance.rs"]
+pub mod maintenance;
 #[path = "codex_instance_terminal.rs"]
 pub(super) mod terminal;
 use terminal::build_codex_terminal_launch_plan;
@@ -2116,6 +2118,7 @@ async fn codex_start_instance_internal(
     expected_prepared_binding: Option<&str>,
     runtime_state: StartRuntimeState,
     previous_desktop_thread: Option<uuid::Uuid>,
+    requested_maintenance: Option<(&Path, &maintenance::Maintenance)>,
 ) -> Result<CodexInstanceProfileView, String> {
     let _start_guard = CodexInstanceStartGuard::acquire(&instance_id)?;
     clear_codex_instance_start_cancel(&instance_id);
@@ -2123,6 +2126,9 @@ async fn codex_start_instance_internal(
     modules::codex_instance::verify_prepared_launch_binding(
         expected_prepared_binding, launch_target.bind_account_id.as_deref(),
     )?;
+    if requested_maintenance.is_some_and(|(dir, _)| dir != launch_target.user_data_dir || skip_failed_step.is_some()) {
+        return Err("CODEX_CONFIG_CHANGED".into());
+    }
     let configured_launch_mode = launch_target.launch_mode.clone();
     let resume_cli = should_resume_cli_after_start(
         runtime_state, expected_prepared_binding, skip_failed_step,
@@ -2417,6 +2423,10 @@ async fn codex_start_instance_internal(
             speed_started.elapsed().as_millis(),
             flow_started.elapsed().as_millis()
         ));
+        if let Some((expected, action)) = requested_maintenance {
+            if expected != &default_dir { return Err("CODEX_CONFIG_CHANGED".into()); }
+            maintenance::begin(&default_dir, Some(action))?;
+        }
         let inject_started = Instant::now();
         emit_codex_instance_launch_step(
             &app,
@@ -2548,6 +2558,11 @@ async fn codex_start_instance_internal(
             sanitize_started.elapsed().as_millis(),
             flow_started.elapsed().as_millis()
         ));
+        if let Some((_, action)) = requested_maintenance {
+            let kind = default_bind_account_id.as_deref().and_then(launch_credential_kind_for_bind_account_id)
+                .or_else(|| read_applied_launch_credential_kind_for_dir(&default_dir));
+            maintenance::finish_for_binding(&default_dir, Some(action), kind.as_deref() == Some("account"))?;
+        }
         let visibility_repair_started = Instant::now();
         if should_skip_launch_step(skip_failed_step, "writeProfile") {
             modules::logger::log_warn("[Codex Start] 用户选择跳过会话可见性修复步骤");
@@ -2754,6 +2769,10 @@ async fn codex_start_instance_internal(
         close_started.elapsed().as_millis(),
         flow_started.elapsed().as_millis()
     ));
+    if let Some((expected, action)) = requested_maintenance {
+        if expected != instance_dir { return Err("CODEX_CONFIG_CHANGED".into()); }
+        maintenance::begin(instance_dir, Some(action))?;
+    }
     let inject_started = Instant::now();
     emit_codex_instance_launch_step(
         &app,
@@ -2882,6 +2901,11 @@ async fn codex_start_instance_internal(
         sanitize_started.elapsed().as_millis(),
         flow_started.elapsed().as_millis()
     ));
+    if let Some((_, action)) = requested_maintenance {
+        let kind = instance.bind_account_id.as_deref().and_then(launch_credential_kind_for_bind_account_id)
+            .or_else(|| read_applied_launch_credential_kind_for_dir(instance_dir));
+        maintenance::finish_for_binding(instance_dir, Some(action), kind.as_deref() == Some("account"))?;
+    }
     let visibility_repair_started = Instant::now();
     if should_skip_launch_step(skip_failed_step, "writeProfile") {
         modules::logger::log_warn("[Codex Start] 用户选择跳过会话可见性修复步骤");
@@ -3106,6 +3130,7 @@ pub(crate) async fn codex_start_default_with_prepared_profile(
         expected_prepared_binding,
         StartRuntimeState::Stopped,
         previous_desktop_thread,
+        None,
     )
     .await;
     let result = match result {
@@ -3178,6 +3203,7 @@ pub(crate) async fn codex_start_instance_with_prepared_profile(
         Some(modules::codex_instance::CODEX_API_SERVICE_BIND_ACCOUNT_ID),
         StartRuntimeState::Stopped,
         None,
+        None,
     )
     .await;
     let result = match result {
@@ -3235,6 +3261,7 @@ pub async fn codex_start_instance(
     transfer_conflicting_account: Option<bool>,
     skip_failed_step: Option<String>,
     expected_switch_binding: Option<String>,
+    maintenance: Option<maintenance::Maintenance>,
 ) -> Result<CodexInstanceProfileView, String> {
     let mut launch_target = resolve_codex_instance_start_target(&instance_id)?;
     launch_target.expected_switch_binding = expected_switch_binding;
@@ -3253,6 +3280,7 @@ pub async fn codex_start_instance(
         launch_target.expected_switch_binding.as_deref(),
         StartRuntimeState::NeedsStop,
         None,
+        maintenance.as_ref().map(|action| (launch_target.user_data_dir.as_path(), action)),
     )
     .await;
     if let Err(error) = &result {

@@ -7,6 +7,7 @@ import { hydrateDurableUiSettings } from './utils/durableUiSettings';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
 import { LinuxWindowTitlebar } from './components/layout/LinuxWindowTitlebar';
+import { WindowsWindowTitlebar } from './components/layout/WindowsWindowTitlebar';
 import { CodexPathRecoveryDialog } from './components/codex/CodexPathRecoveryDialog';
 import { recoverLegacyCodexPath } from './utils/codexPathRecoveryEvents';
 import { listenSafely as listen, subscribeTauriEvent } from "./utils/tauriEventListener";
@@ -2018,13 +2019,26 @@ function MainApp() {
     let cleanup: (() => void) | null = null;
     let disposed = false;
 
-    const applyTheme = (newTheme: string) => {
-      if (newTheme === 'system') {
-        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      } else {
-        document.documentElement.setAttribute('data-theme', newTheme);
+    const syncWindowsTitlebar = (isDark: boolean) => {
+      if (!isWindowsPlatform()) {
+        return;
       }
+      const backgroundColor = window
+        .getComputedStyle(document.documentElement)
+        .getPropertyValue('--bg-primary')
+        .trim();
+      void invoke('sync_main_window_theme', {
+        isDark,
+        backgroundColor: backgroundColor || null,
+      }).catch(() => {});
+    };
+
+    const applyTheme = (newTheme: string): boolean => {
+      const isDark = newTheme === 'system'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        : newTheme === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      return isDark;
     };
 
     const applyUiScale = async (rawScale?: number) => {
@@ -2037,7 +2051,10 @@ function MainApp() {
 
     const watchSystemTheme = () => {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handleChange = () => applyTheme('system');
+      const handleChange = () => {
+        const isDark = applyTheme('system');
+        syncWindowsTitlebar(isDark);
+      };
 
       if (mediaQuery.addEventListener) {
         mediaQuery.addEventListener('change', handleChange);
@@ -2060,7 +2077,7 @@ function MainApp() {
         if (disposed) {
           return;
         }
-        applyTheme(config.theme);
+        const isDark = applyTheme(config.theme);
         try {
           document.documentElement.setAttribute(
             'data-theme-color',
@@ -2069,6 +2086,7 @@ function MainApp() {
         } catch {
           /* ignore */
         }
+        syncWindowsTitlebar(isDark);
         applyReducedMotion(config.reduced_motion_enabled);
         void applyUiScale(config.ui_scale);
         cleanup?.();
@@ -3643,7 +3661,11 @@ function MainApp() {
         </div>
       )}
       
-      {isLinux ? <LinuxWindowTitlebar /> : (
+      {isLinux ? (
+        <LinuxWindowTitlebar />
+      ) : isWindowsPlatform() ? (
+        <WindowsWindowTitlebar />
+      ) : (
         <div className="drag-region" data-tauri-drag-region onMouseDown={handleDragStart} />
       )}
 

@@ -1,3 +1,5 @@
+import { CodexAccountAliasEditor } from "../components/codex/CodexAccountAliasEditor";
+import { CODEX_ALIAS_CHANGED } from "../utils/codexAccountAlias";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, RefreshCw, Settings, X } from "lucide-react";
 import { confirm as confirmDialog } from "@tauri-apps/plugin-dialog";
@@ -101,15 +103,28 @@ export function CodexInstancesContent({
   localAccessLaunchPreviewSummary,
   localAccessLaunchPreviewActions,
 }: CodexInstancesContentProps = {}) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const instanceStore = useCodexInstanceStore();
+  const [aliasRevision, setAliasRevision] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAliasRevision((value) => value + 1);
+    window.addEventListener(CODEX_ALIAS_CHANGED, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(CODEX_ALIAS_CHANGED, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
   const {
     accounts: storeAccounts,
+    currentAccount,
+    fetchCurrentAccount,
     fetchAccounts,
     updateAccountInstanceAccess,
   } = useCodexAccountStore();
   const accounts = accountsForSelect ?? storeAccounts;
   const remoteUsage = useCodexRemoteUsageCache();
+  useEffect(() => { void fetchCurrentAccount(); }, [fetchCurrentAccount]);
   const isMacOS = usePlatformRuntimeSupport("macos-only");
   const isWindows = usePlatformRuntimeSupport("windows-only");
   const isSupportedPlatform = isMacOS || isWindows;
@@ -193,6 +208,7 @@ export function CodexInstancesContent({
   const resolvePresentation = useCallback((account: CodexAccount) => {
     // Read planBadgeStyle so style event rebuilds badge classes on instances.
     void planBadgeStyle;
+    void aliasRevision;
     const basePresentation = buildCodexAccountPresentation(account, t);
     if (relayBalanceDisabled && isCodexNewApiAccount(account)) {
       basePresentation.quotaItems = [];
@@ -209,7 +225,7 @@ export function CodexInstancesContent({
         return true;
       }),
     };
-  }, [relayBalanceDisabled, remoteUsage, t, planBadgeStyle, showCodeReviewQuota, showAdditionalQuota]);
+  }, [relayBalanceDisabled, remoteUsage, t, planBadgeStyle, aliasRevision, showCodeReviewQuota, showAdditionalQuota]);
 
   const accountsWithDisplayName = useMemo(
     () =>
@@ -647,6 +663,8 @@ export function CodexInstancesContent({
     </div>
   );
 
+  const localDisplayAccount = defaultInstance?.followLocalAccount ? currentAccount : null;
+
   const cliLaunchAccount = launchModal?.accountId ? accountMap.get(launchModal.accountId) : undefined;
   const cliLaunchAccountLabel = cliLaunchAccount
     ? maskSensitiveValue(
@@ -674,6 +692,21 @@ export function CodexInstancesContent({
             </button>
           </div>
         )}
+        <div className="codex-alias-toolbar">
+          <CodexAccountAliasEditor accounts={storeAccounts} renderBadge={renderCodexPlanBadge} mask={(value) =>
+            maskSensitiveValue(value, isPrivacyModeEnabledByDefault())
+          } />
+          {localDisplayAccount && (
+            <span>
+              {i18n.language.toLowerCase().startsWith('zh') ? '默认实例跟随：' : 'Default instance follows: '}
+              {(() => {
+                const account = localDisplayAccount;
+                const name = resolvePresentation(account).displayName || account.email;
+                return maskSensitiveValue(name, isPrivacyModeEnabledByDefault() && name.includes("@"));
+              })()}
+            </span>
+          )}
+        </div>
         <PlatformInstancesContent
           instanceStore={instanceStore}
           accounts={accountsWithDisplayName}

@@ -1122,6 +1122,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
           backupAccountIds?: string[];
           preferredAccountIds?: string[];
           sessionIdentityMappingEnabled?: boolean;
+          chatClientToolSearch?: boolean;
           sessionAffinity?: boolean;
           sessionAffinityTtlMs?: number;
           imageGenerationAccountPolicies?: Record<string, CodexLocalAccessImageGenerationPolicy>;
@@ -1165,6 +1166,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
               options?.imageGenerationAccountPolicies,
               options?.officialAccountBindings,
               options?.sessionIdentityMappingEnabled,
+              options?.chatClientToolSearch,
             );
           setLocalAccessState(nextState);
           setMessage({

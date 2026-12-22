@@ -69,6 +69,7 @@ export async function saveCodexLocalAccessAccounts(
   imageGenerationAccountPolicies?: Record<string, CodexLocalAccessImageGenerationPolicy>,
   officialAccountBindings?: Record<string, string>,
   sessionIdentityMappingEnabled?: boolean,
+  chatClientToolSearch?: boolean,
 ): Promise<CodexLocalAccessState> {
   return await invoke("codex_local_access_save_accounts", {
     accountIds,
@@ -80,6 +81,7 @@ export async function saveCodexLocalAccessAccounts(
     imageGenerationAccountPolicies: imageGenerationAccountPolicies ?? null,
     officialAccountBindings: officialAccountBindings ?? null,
     sessionIdentityMappingEnabled: sessionIdentityMappingEnabled ?? null,
+    chatClientToolSearch: chatClientToolSearch ?? null,
   });
 }
 
@@ -321,6 +323,7 @@ export async function updateCodexLocalAccessRoutingOptions(payload: {
   sessionAffinity: boolean;
   sessionAffinityTtlMs: number;
   responsesWebsocketsEnabled: boolean;
+  chatClientToolSearch: boolean;
   maxRetryCredentials: number;
   maxRetryIntervalMs: number;
   disableCooling: boolean;

@@ -41,6 +41,7 @@ const values: Record<string, unknown> = {
     title: 'Quota and usage', session: 'Current session', speed: 'Output speed', cache: 'Cache hits', cacheShort: 'Cache',
     speedHint: 'Current chat output tokens divided by post-first-response generation time', cacheHint: 'Cached input divided by input tokens',
     aggregateHint: 'Sum of account percentages without plan capacity weighting', waiting: 'Waiting for session tokens',
+    quotaReadFailed: 'Latest quotas unavailable', quotaReadAfterRefreshFailed: 'Accounts refreshed but totals unavailable',
     refreshFailed: 'Quota refresh failed. Try again.', refreshPartial: 'Some account quotas failed to refresh.',
     hostUnavailable: 'Host unavailable', refreshing: 'Refreshing', recent: 'Recent sample',
     recentAccount: 'Recent account', noRecentAccount: 'No verified record', recentAccountHint: 'Verified request for this conversation',
@@ -320,7 +321,7 @@ function harness(kind: ScriptKind, composers: ReturnType<typeof composer>[]) {
     observe(node: Element) { this.targets.push(node); }
     disconnect() { this.targets = []; }
   }
-  class MutationObserver { observe() {} disconnect() {} }
+  class MutationObserver { constructor(public notify: (changes: unknown[]) => void) {} observe() {} disconnect() {} }
   const window: Record<string, any> = {
     innerWidth: 1280, innerHeight: 1000, ResizeObserver,
     setInterval(fn: () => void) { const id = intervals.size + 1; intervals.set(id, fn); return id; },
@@ -1441,6 +1442,30 @@ test('toolbar gap shrinks by removing cache before speed and restores all metric
   shrinkGap(400);
   assert.equal(h.host().style.display, 'flex');
   assert.equal(h.host().querySelectorAll('[data-juling-quota-metric]').length, 4);
+});
+
+test('a detached footer is restored after a composer-only rerender without duplicate buttons', () => {
+  const h = harness('injection_script', [composer('gpt-6-sol')]);
+  h.evaluate();
+  const removed = h.host();
+  removed.remove();
+  assert.equal(h.body.querySelectorAll('[data-juling-quota-footer]').length, 0);
+  h.root().observer.notify([{ type: 'childList', target: h.body, addedNodes: [], removedNodes: [removed] }]);
+  assert.equal(h.body.querySelectorAll('[data-juling-quota-footer]').length, 1);
+  h.root().observer.notify([{ type: 'childList', target: h.body, addedNodes: [], removedNodes: [h.host()] }]);
+  assert.equal(h.body.querySelectorAll('[data-juling-quota-footer]').length, 1);
+});
+
+test('quota read errors preserve the totals and a later successful snapshot removes the warning', () => {
+  const h = harness('injection_script', [composer('gpt-6-sol')]);
+  h.evaluate({ five_hour: 42, usage_state: { __quotaReadError: 'quotaReadFailed' } });
+  assert.match(h.host().textContent, /42%/);
+  h.host().click();
+  assert.match(h.details().textContent, /Latest quotas unavailable/);
+  h.evaluate({ five_hour: 42, usage_state: { __quotaReadError: 'quotaReadAfterRefreshFailed' } });
+  assert.match(h.details().textContent, /Accounts refreshed but totals unavailable/);
+  h.evaluate({ five_hour: 48, usage_state: {} });
+  assert.doesNotMatch(h.details().textContent, /totals unavailable/);
 });
 
 test('details refresh issues a token, keeps failure inside the dialog and clears it on retry', () => {

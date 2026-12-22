@@ -734,6 +734,8 @@ export function useCodexApiServicePageController() {
     useRefreshSafeDraft(collection?.sessionAffinity ?? true);
   const [sessionAffinityTtlDraft, setSessionAffinityTtlDraft] =
     useRefreshSafeDraft(formatSeconds(collection?.sessionAffinityTtlMs ?? 60 * 60 * 1000));
+  const [chatClientToolSearchDraft, setChatClientToolSearchDraft] =
+    useRefreshSafeDraft(collection?.chatClientToolSearch ?? false);
   const [responsesWebsocketsEnabledDraft, setResponsesWebsocketsEnabledDraft] =
     useRefreshSafeDraft(collection?.responsesWebsocketsEnabled ?? false);
   const [maxRetryCredentialsDraft, setMaxRetryCredentialsDraft] =
@@ -1950,6 +1952,7 @@ export function useCodexApiServicePageController() {
     sessionAffinity?: boolean,
     sessionAffinityTtlMs?: number,
     sessionIdentityMappingEnabled?: boolean,
+    chatClientToolSearch?: boolean,
   ) => {
     const filteredAccountIds =
       accountIds.length === 0
@@ -1987,6 +1990,7 @@ export function useCodexApiServicePageController() {
       imageGenerationAccountPolicies,
       officialAccountBindings,
       sessionIdentityMappingEnabled,
+      chatClientToolSearch,
     );
     setState(next);
     void fetchAccounts().catch((error) => {
@@ -2040,6 +2044,7 @@ export function useCodexApiServicePageController() {
     sessionAffinity?: boolean,
     sessionAffinityTtlMs?: number,
     sessionIdentityMappingEnabled?: boolean,
+    chatClientToolSearch?: boolean,
   ) => {
     setBusy(true);
     setError("");
@@ -2055,6 +2060,7 @@ export function useCodexApiServicePageController() {
         sessionAffinity,
         sessionAffinityTtlMs,
         sessionIdentityMappingEnabled,
+        chatClientToolSearch,
       );
       setNotice(t("codex.localAccess.saveSuccess", "API 服务集合已更新"));
     } catch (err) {
@@ -3015,6 +3021,7 @@ export function useCodexApiServicePageController() {
               sessionIdentityMappingEnabled: sessionIdentityMappingEnabledDraft,
               sessionAffinity: sessionAffinityDraft,
               sessionAffinityTtlMs: sessionAffinityTtlSeconds * 1000,
+              chatClientToolSearch: chatClientToolSearchDraft,
               responsesWebsocketsEnabled: responsesWebsocketsEnabledDraft,
               maxRetryCredentials,
               maxRetryIntervalMs: maxRetryIntervalSeconds * 1000,
@@ -3857,6 +3864,7 @@ export function useCodexApiServicePageController() {
     resetPricingDraft,
     resolveClientInstanceLabel,
     responsesWebsocketsEnabledDraft,
+    chatClientToolSearchDraft, setChatClientToolSearchDraft,
     routingOptions,
     routingSaving,
     routingStrategy,

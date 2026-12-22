@@ -1,3 +1,4 @@
+import { CodexConfigMaintenance } from './codex/CodexConfigMaintenance';
 import { CodexWslCommand } from "./codex/CodexWslCommand";
 import { isLaunchPathApp, readInvalidWorkbuddyPath, readMissingLaunchPathApp } from '../utils/appLaunchPath';
 import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
@@ -705,6 +706,7 @@ export function InstancesManager<TAccount extends AccountLike>({
     CodexInstanceApiRoute[]
   >([]);
   const [formMixedCatalog, setFormMixedCatalog] = useState<CodexRoutingCatalog>();
+  const [maintenanceRevision, setMaintenanceRevision] = useState(0);
   const [formCodexQuickConfig, setFormCodexQuickConfig] =
     useState<CodexQuickConfig | null>(null);
   const [
@@ -2305,7 +2307,7 @@ export function InstancesManager<TAccount extends AccountLike>({
     return () => {
       active = false;
     };
-  }, [applyFormCodexQuickConfig, editing, isCodexApp, showModal, t]);
+  }, [applyFormCodexQuickConfig, editing, isCodexApp, showModal, t, maintenanceRevision]);
 
   const renderAccountMenuItems = ({
     visibleAccounts,
@@ -3622,6 +3624,8 @@ export function InstancesManager<TAccount extends AccountLike>({
                           )}
                     </button>
                   </div>
+                  <CodexConfigMaintenance instanceId={editing.id} disabled={Boolean(actionLoading)}
+                    onChanged={() => setMaintenanceRevision(value => value + 1)} />
                   {formCodexQuickConfigLoading ? (
                     <p className="form-hint">
                       {t("common.loading", "加载中...")}

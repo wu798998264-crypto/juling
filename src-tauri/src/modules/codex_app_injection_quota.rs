@@ -1,5 +1,30 @@
 // API 服务注入的手动额度刷新：跨平台目标、有限并发与单飞。
 
+// Account refresh and reading its aggregate are separate operations. Keep
+// transport failures independent of the account and balance refresh results.
+#[derive(Default)]
+struct QuotaReadState {
+    accounts_refreshed: bool,
+    error: Option<&'static str>,
+}
+
+impl QuotaReadState {
+    fn begin(&mut self, accounts_refreshed: bool) {
+        self.accounts_refreshed = accounts_refreshed;
+        self.error = None;
+    }
+
+    fn finish(&mut self, success: bool) {
+        let refreshed = std::mem::take(&mut self.accounts_refreshed);
+        self.error = if success {
+            None
+        } else {
+            logger::log_warn("[Codex] 读取额度统计失败，保留上次可用数据");
+            Some(if refreshed { "quotaReadAfterRefreshFailed" } else { "quotaReadFailed" })
+        };
+    }
+}
+
 // A refresh may finish while an older snapshot request is still in flight.
 // `fetch_due` marks that result as obsolete until the post-refresh fetch starts.
 fn finish_quota_snapshot(
@@ -8,17 +33,19 @@ fn finish_quota_snapshot(
     quota: &mut QuotaResponse,
     snapshot_pending: &mut bool,
     refresh_error: &mut Option<&'static str>,
+    read: &mut QuotaReadState,
 ) -> bool {
     if fetch_due {
         return false;
     }
     let was_manual = *snapshot_pending;
     *snapshot_pending = false;
-    match value {
-        Some(value) => *quota = value,
-        None if was_manual && refresh_error.is_none() => *refresh_error = Some("refreshFailed"),
-        None => {}
+    read.finish(value.is_some());
+    if let Some(value) = value {
+        *quota = value;
+        if matches!(*refresh_error, Some("quotaReadFailed" | "quotaReadAfterRefreshFailed")) { *refresh_error = None; }
     }
+    else if was_manual && refresh_error.is_none() { *refresh_error = read.error; }
     true
 }
 
@@ -207,7 +234,8 @@ mod quota_refresh_tests {
             true,
             &mut quota,
             &mut pending,
-            &mut error
+            &mut error,
+            &mut QuotaReadState::default()
         ));
         assert!(pending);
         assert_eq!(quota.account_count, Some(0));
@@ -218,7 +246,8 @@ mod quota_refresh_tests {
             true,
             &mut quota,
             &mut pending,
-            &mut error
+            &mut error,
+            &mut QuotaReadState::default()
         ));
         assert!(pending);
         assert_eq!(error, None);
@@ -239,12 +268,40 @@ mod quota_refresh_tests {
             false,
             &mut quota,
             &mut pending,
-            &mut error
+            &mut error,
+            &mut QuotaReadState::default()
         ));
         assert!(!pending);
         assert_eq!(quota.account_count, Some(2));
         assert_eq!(quota.weekly_remaining_percent, Some(170));
         assert_eq!(error, None);
+    }
+
+    #[test]
+    fn local_quota_endpoint_is_loopback_only_and_never_carries_query_or_credentials() {
+        for host in ["127.0.0.1", "localhost", "[::1]"] {
+            assert_eq!(local_quota_url(&format!("http://{host}:7785/x/v1/?test=true#fragment")),
+                Some(format!("http://{host}:7785/x/v1/juling/quota")));
+        }
+        for invalid in ["https://example.test", "http://localhost.example.test", "file://localhost/x", "http://u:p@localhost", "http://[::2]"] {
+            assert!(local_quota_url(invalid).is_none());
+        }
+    }
+
+    #[test]
+    fn snapshot_error_is_distinct_from_account_refresh_and_clears_on_recovery() {
+        let mut read = QuotaReadState::default();
+        read.finish(false);
+        assert_eq!(read.error, Some("quotaReadFailed"));
+        read.begin(true);
+        assert!(read.error.is_none());
+        read.finish(false);
+        assert_eq!(read.error, Some("quotaReadAfterRefreshFailed"));
+        read.finish(true);
+        assert!(read.error.is_none());
+        read.begin(false);
+        read.finish(false);
+        assert_eq!(read.error, Some("quotaReadFailed"));
     }
 
     #[test]
@@ -261,7 +318,8 @@ mod quota_refresh_tests {
             false,
             &mut quota,
             &mut pending,
-            &mut error
+            &mut error,
+            &mut QuotaReadState::default()
         ));
         assert!(!pending);
         assert_eq!(quota.account_count, Some(3));
@@ -273,11 +331,12 @@ mod quota_refresh_tests {
             false,
             &mut quota,
             &mut pending,
-            &mut error
+            &mut error,
+            &mut QuotaReadState::default()
         ));
         assert!(!pending);
         assert_eq!(quota.account_count, Some(3));
-        assert_eq!(error, Some("refreshFailed"));
+        assert_eq!(error, Some("quotaReadFailed"));
     }
 
     #[test]
@@ -290,7 +349,8 @@ mod quota_refresh_tests {
             false,
             &mut quota,
             &mut pending,
-            &mut error
+            &mut error,
+            &mut QuotaReadState::default()
         ));
         assert!(!pending);
         assert_eq!(error, Some("refreshPartial"));

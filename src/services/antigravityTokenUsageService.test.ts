@@ -139,3 +139,20 @@ test('incremental sync after the folder switch starts a new scan and caches only
   assert.equal(service.peekCachedAntigravityTokenUsage(query), current);
   assert.equal(service.peekCachedAntigravitySummaryByPreset(query.preset), current);
 });
+
+test('account filters isolate usage cache entries from each other and the all-accounts preset', async () => {
+  const { exports: service } = loadHookModule(new URL('./antigravityTokenUsageService.ts', import.meta.url), {
+    '@tauri-apps/api/core': {
+      invoke: async (_command: string, { query }: { query: DashboardQueryRequest }) => ({ id: query.accountId ?? 'all' }),
+    },
+  });
+  const common = { preset: '7d' };
+  const all = await service.queryAntigravityTokenUsage(common);
+  const first = await service.queryAntigravityTokenUsage({ ...common, accountId: 'a' });
+  const second = await service.queryAntigravityTokenUsage({ ...common, accountId: 'b' });
+  assert.equal(first.id, 'a');
+  assert.equal(second.id, 'b');
+  assert.equal(service.peekCachedAntigravityTokenUsage({ ...common, accountId: 'a' }), first);
+  assert.equal(service.peekCachedAntigravityTokenUsage({ ...common, accountId: 'b' }), second);
+  assert.equal(service.peekCachedAntigravitySummaryByPreset('7d'), all);
+});

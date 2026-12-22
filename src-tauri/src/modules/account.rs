@@ -1083,7 +1083,7 @@ fn save_account_quota(mut account: Account, mut quota: QuotaData) -> Result<(), 
     modules::quota::preserve_failed_quota_summary(&mut quota, account.quota.as_ref());
 
     // 容错：如果新获取的 models 为空，但之前有数据，保留原来的 models
-    if quota.models.is_empty() && quota.quota_summary_updated_at.is_none() {
+    if quota.quota_unsupported != Some(true) && quota.models.is_empty() && quota.quota_summary_updated_at.is_none() {
         if let Some(ref existing_quota) = account.quota {
             if !existing_quota.models.is_empty()
                 && !quota.is_forbidden
@@ -1833,6 +1833,7 @@ fn evaluate_auto_switch_trigger(
         return None;
     };
 
+    if quota.quota_unsupported == Some(true) { return None; }
     if quota.is_forbidden {
         return Some(AutoSwitchTriggerContext {
             rule: AUTO_SWITCH_RULE_CURRENT_QUOTA_FORBIDDEN.to_string(),
@@ -2651,6 +2652,7 @@ pub async fn fetch_quota_with_fresh_token(
             // 配额获取成功，Token 有效
             // 只解除 invalid_grant 类禁用，其他（verification_required / tos_violation / unknown）不解除
             if account.is_invalid_grant_disabled()
+                && payload.quota.quota_unsupported != Some(true)
                 && !payload.quota.is_forbidden
                 && (payload.error.is_none() || !payload.quota.models.is_empty())
             {
@@ -2661,7 +2663,9 @@ pub async fn fetch_quota_with_fresh_token(
                 account.clear_disabled();
             }
             let is_stale = payload.quota.quota_summary_stale;
-            if let Some(ref err) = payload.error {
+            if payload.quota.quota_unsupported == Some(true) {
+                account.quota_error = None;
+            } else if let Some(ref err) = payload.error {
                 account.quota_error = Some(QuotaErrorInfo {
                     code: err.code,
                     message: err.message.clone(),

@@ -342,11 +342,11 @@ async fn scheduled_dispatch() {
     let origin = listener.local_addr().unwrap();
     let upstream = tokio::spawn(async move { axum::serve(listener, server).await.unwrap() });
     let scheduled = codex_local_access::TEST_DIRECT_CODEX_ORIGIN.scope(origin, async {
-        let batch = run_task(None, task_id, "scheduled", None, Some(due))
+        let batch = run_task(None, task_id, "scheduled", None, Some(super::ScheduledRun::Due(due)))
             .await
             .unwrap()
             .unwrap();
-        assert!(run_task(None, task_id, "scheduled", None, Some(due))
+        assert!(run_task(None, task_id, "scheduled", None, Some(super::ScheduledRun::Due(due)))
             .await
             .unwrap()
             .is_none());
@@ -511,11 +511,11 @@ async fn cancel_quota_reset_wakeup() {
     let upstream = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
 
     let scenario = codex_local_access::TEST_DIRECT_CODEX_ORIGIN.scope(origin, async {
-        let run = run_task(None, RESET_TASK, "quota_reset", None, Some(reset));
+        let run = run_task(None, RESET_TASK, "quota_reset", None, Some(super::ScheduledRun::Due(reset)));
         let disable = async {
             received.notified().await;
             // A tick while the first account is waiting must not open another request.
-            assert!(run_task(None, RESET_TASK, "quota_reset", None, Some(reset))
+            assert!(run_task(None, RESET_TASK, "quota_reset", None, Some(super::ScheduledRun::Due(reset)))
                 .await
                 .unwrap()
                 .is_none());
@@ -540,7 +540,7 @@ async fn cancel_quota_reset_wakeup() {
             current_due_at(&reenabled.tasks[0], chrono::Local::now()),
             None
         );
-        assert!(run_task(None, RESET_TASK, "quota_reset", None, Some(reset))
+        assert!(run_task(None, RESET_TASK, "quota_reset", None, Some(super::ScheduledRun::Due(reset)))
             .await
             .unwrap()
             .is_none());
@@ -567,7 +567,7 @@ async fn verify_claim_after_restart() {
     let unused = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let stale = codex_local_access::TEST_DIRECT_CODEX_ORIGIN.scope(
         unused.local_addr().unwrap(),
-        run_task(None, RESET_TASK, "quota_reset", None, Some(reset)),
+        run_task(None, RESET_TASK, "quota_reset", None, Some(super::ScheduledRun::Due(reset))),
     );
     assert!(tokio::time::timeout(Duration::from_secs(3), stale)
         .await

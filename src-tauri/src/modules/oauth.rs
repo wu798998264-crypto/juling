@@ -179,11 +179,7 @@ pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenRespon
         .form(&params)
         .send()
         .await
-        .map_err(|e| {
-            let msg = format!("Token 交换请求失败: {}", e);
-            crate::modules::logger::log_error(&msg);
-            msg
-        })?;
+        .map_err(|_| "ANTIGRAVITY_OAUTH_NETWORK".to_string())?;
 
     let status = response.status();
     crate::modules::logger::log_info(&format!("Token 交换响应状态: {}", status));

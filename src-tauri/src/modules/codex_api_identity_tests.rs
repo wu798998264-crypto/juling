@@ -248,3 +248,27 @@ fn only_known_installation_fields_change_and_sessions_tools_and_cipher_remain() 
     }
     assert_eq!(body["installation_id"], profile.installation_id);
 }
+
+#[test]
+fn first_creation_after_short_external_writer_keeps_one_committed_identity() {
+    let store = Store::new();
+    let existing = account("existing");
+    let profile = resolve_at(&store.0, &existing).unwrap();
+    let mut writer = Connection::open(&store.0).unwrap();
+    let pending = writer
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    let path = store.0.clone();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        tx.send(()).unwrap();
+        resolve_at(&path, &account("new"))
+    });
+    rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    std::thread::sleep(Duration::from_millis(380));
+    pending.commit().unwrap();
+    let created = handle.join().unwrap().unwrap();
+    assert_eq!(created, resolve_at(&store.0, &account("new")).unwrap());
+    assert_eq!(profile, resolve_at(&store.0, &existing).unwrap());
+    assert_ne!(created, profile);
+}

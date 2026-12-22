@@ -1,12 +1,12 @@
 use anyhow::{anyhow, Context};
 use clap::Subcommand;
+use futures_util::{SinkExt, StreamExt};
 use juling_core::modules::{
     automation_protocol::{
         AccountPlatform, Operation, Outcome, Reply, Request, REQUEST_TYPE, RESPONSE_TYPE, VERSION,
     },
     config, i18n,
 };
-use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -44,6 +44,75 @@ pub enum ApiServiceCommand {
     },
 }
 
+#[derive(Subcommand)]
+pub enum PelicanCommand {
+    /// Start a test using quota on each selected Codex account and return its batch ID
+    Start {
+        /// Saved Codex account IDs to test
+        #[arg(required = true, value_name = "ACCOUNT_ID")]
+        account_ids: Vec<String>,
+        /// Prompt sent to every tested account
+        #[arg(long)]
+        prompt: String,
+        /// Model ID for the test, for example gpt-6.3-astra
+        #[arg(long)]
+        model: String,
+        /// Reasoning effort accepted by the model
+        #[arg(long)]
+        effort: String,
+        /// Number of accounts tested at the same time
+        #[arg(long, default_value_t = 3)]
+        concurrency: usize,
+    },
+    /// Show the active test, including a finished batch until it is dismissed
+    Active,
+    /// Show a test batch by ID
+    Get {
+        /// Batch ID returned by start
+        batch_id: String,
+    },
+    /// List saved test batches
+    History {
+        /// Number of newer batches to skip
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        /// Maximum number of batches to return (1-50)
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
+    /// Stop a running test, or return a saved batch by ID
+    Cancel {
+        /// Batch ID to stop
+        batch_id: String,
+    },
+}
+
+impl From<PelicanCommand> for Operation {
+    fn from(command: PelicanCommand) -> Self {
+        match command {
+            PelicanCommand::Start {
+                account_ids,
+                prompt,
+                model,
+                effort,
+                concurrency,
+            } => Self::CodexPelicanStart {
+                account_ids,
+                prompt,
+                model,
+                effort,
+                concurrency,
+            },
+            PelicanCommand::Active => Self::CodexPelicanActive,
+            PelicanCommand::Get { batch_id } => Self::CodexPelicanGet { batch_id },
+            PelicanCommand::History { offset, limit } => {
+                Self::CodexPelicanHistory { offset, limit }
+            }
+            PelicanCommand::Cancel { batch_id } => Self::CodexPelicanCancel { batch_id },
+        }
+    }
+}
+
 #[derive(Deserialize)]
 struct ServerStatus {
     ws_port: u16,
@@ -51,6 +120,8 @@ struct ServerStatus {
     auth_token: String,
     #[serde(default)]
     automation_version: u32,
+    #[serde(default)]
+    automation_features: Vec<String>,
 }
 
 fn message(key: &str) -> String {
@@ -124,14 +195,18 @@ fn print_data(data: Value, json: bool) -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn run(command: Operation, json_output: bool) -> anyhow::Result<()> {
+pub(crate) async fn call(command: Operation) -> anyhow::Result<Outcome> {
     let status_path = config::get_server_status_path().map_err(anyhow::Error::msg)?;
     let status =
         std::fs::read(status_path).with_context(|| message("common.automation.hostUnavailable"))?;
     let server: ServerStatus = serde_json::from_slice(&status)
         .with_context(|| message("common.automation.hostUnavailable"))?;
 
-    match request(server, command).await? {
+    request(server, command).await
+}
+
+pub(crate) async fn run(command: Operation, json_output: bool) -> anyhow::Result<()> {
+    match call(command).await? {
         Outcome::Ok { data } => print_data(data, json_output),
         Outcome::Error { code, message } => Err(anyhow!("{code}: {message}")),
     }
@@ -149,6 +224,18 @@ async fn request(server: ServerStatus, command: Operation) -> anyhow::Result<Out
             "unauthorized: {}",
             message("common.automation.unauthorized")
         ));
+    }
+    if let Some(required) = command.required_feature() {
+        if !server
+            .automation_features
+            .iter()
+            .any(|name| name == required)
+        {
+            return Ok(Outcome::Error {
+                code: "unsupported_host_feature".to_string(),
+                message: message("common.automation.versionMismatch"),
+            });
+        }
     }
     let url = format!("ws://127.0.0.1:{}", server.ws_port);
     let (mut socket, _) = timeout(Duration::from_secs(5), connect_async(url))

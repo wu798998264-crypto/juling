@@ -130,7 +130,11 @@
       "historyMissing": "لم يُعثر على سجل الاختبار.",
       "invalidId": "معرّف السجل غير صالح.",
       "providerUnavailable": "المزوّد أو مفتاح API المحفوظ غير متاح.",
-      "providerChanged": "تغيّر العنوان أو البروتوكول. ابدأ اختبارًا جديدًا."
+      "providerChanged": "تغيّر العنوان أو البروتوكول. ابدأ اختبارًا جديدًا.",
+      "fingerprintDataUnavailable": "تعذر تحميل بيانات الكاشف المرجعي. تحقق من الشبكة ثم أعد المحاولة.",
+      "fingerprintImageFailed": "فشل إنشاء صور التحدي.",
+      "fingerprintImageRequired": "يتطلب وضع الصور تجهيز صور التحدي قبل البدء.",
+      "fingerprintProbeUnavailable": "فحص المقسّم اللفظي غير متاح لهذا الهدف."
     },
     "title": "اختبار الحساب",
     "description": "قارن الحسابات بالتوازي بالتوجيه نفسه. سؤال واحد لا يثبت تراجع القدرة.",
@@ -203,7 +207,93 @@
     "savePromptFailed": "تعذّر حفظ السؤال المخصص. حاول مرة أخرى.",
     "unpinPrompt": "إلغاء تثبيت السؤال",
     "replacePinnedPrompt": "استبدال السؤال المثبت",
-    "pinPrompt": "تثبيت السؤال المخصص"
+    "pinPrompt": "تثبيت السؤال المخصص",
+    "fingerprint": {
+      "accountModel": "نموذج الحسابات",
+      "advancedOptions": "خيارات متقدمة",
+      "bankBuiltAt": "تاريخ البناء",
+      "bankDownloadNow": "تنزيل الآن",
+      "bankModels": "{{count}} نموذجاً مرجعياً",
+      "bankReady": "{{models}} نموذجاً · بتاريخ {{date}}",
+      "bankRefresh": "تحديث",
+      "bankTitle": "بنك Dubias المرجعي",
+      "bankWillDownload": "غير محمّل بعد (سيتم تنزيل ~7.5 ميغابايت تلقائياً عند أول تشغيل)",
+      "baselineDriftHint": "تغيّر عدد رموز الإدخال بين طلبي أساس متطابقين ({{start}} → {{end}}). قد يوجد نص مضاف ديناميكياً أو تغيّر في التوجيه أو اختلاف في الحساب.",
+      "baselineRange": "رموز الأساس: {{start}} → {{end}}",
+      "challengeIndex": "الجولة {{index}}",
+      "description": "يتعرف على النموذج الفعلي عبر تفضيلات الأرقام العشوائية في Dubias خلال 3 جولات مستقلة. يدعم مقارنة حسابات OAuth الرسمية ومزوّدي API معاً.",
+      "detailOverview": "المرشحون",
+      "detailSamples": "العينات",
+      "detailTokenizer": "المقسّم اللفظي",
+      "disclaimer": "الاحتمالات نسبية داخل بنك Dubias المرجعي وتُستخدم للتحقق المتقاطع فقط.",
+      "effortDefault": "الافتراضي (عدم الإرسال)",
+      "effortMinimal": "الحد الأدنى",
+      "effortNone": "إيقاف",
+      "family": "العائلة",
+      "imageModeBadge": "وضع الصور",
+      "imageModeHelp": "يحوّل النص إلى صور PNG رمادية عشوائية لتقليل حظر الكلمات لدى الوسطاء. يتطلب نموذجاً يدعم الصور.",
+      "imageModeLabel": "وضع تحدي الصور",
+      "inspectDetails": "التفاصيل",
+      "mixedBatchHint": "يمكنك التحديد من التبويبين للمقارنة في دفعة واحدة.",
+      "modeBenchmark": "اختبار القدرات",
+      "modeFingerprint": "بصمة النموذج",
+      "modeSwitchAria": "وضع الاختبار",
+      "phase": {
+        "finished": "مكتمل",
+        "preparing": "جارٍ تجهيز البيانات…",
+        "probing": "جارٍ فحص المقسّم…",
+        "sampling": "جارٍ جمع 3 جولات…",
+        "scoring": "جارٍ حساب البصمة…"
+      },
+      "prediction": "النموذج المتوقع",
+      "preparingImages": "جارٍ إنشاء صور التحدي…",
+      "probUnavailable": "غير معاير",
+      "probability": "الثقة",
+      "probeExtraSummary": "+ حتى {{max}} طلب فحص إضافي",
+      "rawTokenizerReport": "تقرير المقسّم الخام",
+      "requestSummary": "{{targets}} هدف · {{requests}} طلب أساسي",
+      "requested": "المطلوب",
+      "resultsTitle": "نتائج بصمة النموذج",
+      "returned": "المُرجَع",
+      "score": "الدرجة",
+      "sequencePassed": "تسلسل سليم",
+      "sourceAccounts": "الحسابات الرسمية",
+      "sourceProviders": "مزودو API",
+      "startAction": "بدء فحص البصمة",
+      "stopProbe": "إيقاف الفحص",
+      "tokenizerClass": "فئة المقسّم",
+      "tokenizerLabel": "المقسّم اللفظي",
+      "tokenizerOptionHelp": "يرسل 12–22 طلباً قصيراً إضافياً لتحديد المقسّم اللفظي ورصد انحراف خط الأساس.",
+      "tokenizerOptionLabel": "فحص المقسّم اللفظي التفاضلي",
+      "tokenizerProbing": "فحص {{done}}/{{total}}",
+      "tokenizerStatus": {
+        "completed": "مكتمل",
+        "failed": "فشل الفحص",
+        "pending": "قيد الانتظار",
+        "running": "قيد الفحص",
+        "stopped": "أُوقف مبكراً",
+        "unavailable": "بيانات الاستخدام غير متوفرة"
+      },
+      "transport": "قناة النقل",
+      "verdict": {
+        "low_confidence": "ثقة منخفضة",
+        "match": "يطابق النموذج المطلوب",
+        "mismatch": "يختلف عن النموذج المُعلن",
+        "not_model": "تسلسل رقمي شاذ — تم حجب الترتيب",
+        "same_family": "نفس العائلة بإصدار مختلف",
+        "unlisted": "النموذج غير مدرج في البنك",
+        "unscorable": "أرقام صالحة غير كافية للتقييم"
+      },
+      "warning": {
+        "baseline_drift": "انحراف خط الأساس",
+        "calibration_unavailable": "المعايرة غير متاحة",
+        "claimed_model_unlisted": "النموذج المُعلن غير مدرج",
+        "low_confidence": "الثقة أقل من 75%",
+        "partial_samples": "عينات جزئية",
+        "response_model_changed": "تغيّر النموذج المُرجَع أثناء الفحص",
+        "sequence_rejected": "شذوذ في التسلسل"
+      }
+    }
   },
   "common": {
     "weeklyResetSoonFirst": "أقرب تجديد أسبوعي",
@@ -356,7 +446,10 @@
       "averageSpeed": "متوسط سرعة الإخراج",
       "serviceUnavailable": "خدمة API غير متاحة. أعد المحاولة.",
       "tierAdjusted": "تم التعديل إلى القياسي",
-      "averageCache": "متوسط إصابة الذاكرة"
+      "averageCache": "متوسط إصابة الذاكرة",
+      "accountRefreshFailed": "تعذّر تحديث حصص الحسابات. أعد المحاولة.",
+      "quotaReadAfterRefreshFailed": "تم تحديث حصص الحسابات، لكن تعذّر عرض أحدث الإحصاءات.",
+      "quotaReadFailed": "تعذّرت قراءة أحدث الحصص. أعد المحاولة."
     },
     "apiKeyAccount": "حساب API Key",
     "status": "الحالة",
@@ -620,7 +713,9 @@
         "copyAuthFailed": "تعذّر نسخ رابط الدخول. أعد المحاولة.",
         "sessionTimeout": "انتهت مهلة تسجيل الدخول. أعد فتح المتصفح للبدء من جديد.",
         "denied": "لم يمنح Google إذن الوصول. حاول تسجيل الدخول مجددًا.",
-        "copyError": "نسخ رسالة الخطأ"
+        "copyError": "نسخ رسالة الخطأ",
+        "emptyCode": "لم يتلقَّ agy أي رمز. أعد فتح رابط تسجيل الدخول والصق الرمز الجديد بالكامل.",
+        "exchangeNetwork": "تعذر الاتصال بخدمة Google لإكمال تسجيل الدخول. تحقق من الشبكة وإعدادات الوكيل، ثم اطلب رمزًا جديدًا."
       },
       "refreshAll": "تحديث الكل",
       "refreshSuccess": "تم التحديث",
@@ -816,7 +911,8 @@
     },
     "previewTruncated": "يُعرض جزء من المعاينة. يتضمن النسخ أو التنزيل ملف JSON كاملاً.",
     "operationFailedTitle": "تعذّرت العملية",
-    "secondUnit": "ث"
+    "secondUnit": "ث",
+    "remainingQuota": "الحصة المتبقية"
   },
   "floatingCard": {
     "selectPlatform": "تبديل المنصة",
@@ -1352,7 +1448,9 @@
       "general": "عام",
       "network": "خدمات الشبكة",
       "about": "حول",
-      "data": "إدارة البيانات"
+      "data": "إدارة البيانات",
+      "appearance": "المظهر",
+      "platforms": "المنصات"
     },
     "general": {
       "accountLevelRefreshSummary": "عرض الإعدادات",
@@ -1754,7 +1852,8 @@
       "proxyNoProxy": "قائمة NO_PROXY",
       "proxyNoProxyDesc": "مفصولة بفواصل؛ المضيفون المطابقون يتجاوزون الوكيل.",
       "proxyNoProxyPlaceholder": "مثال: 127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "لا يمكن أن يكون عنوان الوكيل فارغًا عند تفعيل الوكيل العام."
+      "proxyUrlRequired": "لا يمكن أن يكون عنوان الوكيل فارغًا عند تفعيل الوكيل العام.",
+      "externalTitle": "الشبكة الخارجية"
     },
     "about": {
       "appName": "Juling​",
@@ -2451,6 +2550,10 @@
       "claudeAndGptModels": "نماذج Claude وGPT",
       "weeklyLimit": "الحد الأسبوعي",
       "fiveHourLimit": "حد 5 ساعات"
+    },
+    "agyQuota": {
+      "unsupported": "عرض الحصة غير مدعوم لحساب Team / Enterprise هذا",
+      "unsupportedShort": "الحصة غير مدعومة"
     }
   },
   "overview": {
@@ -2994,7 +3097,7 @@
     "oauthProxy": {
       "toggle": "تسجيل الدخول عبر وكيل",
       "hint": "تستخدم النافذة المدمجة وتبادل الرموز وأول فحص للحصة هذا الوكيل. إذا تطلب تسجيل الدخول نافذة منبثقة، فأوقف هذا الخيار.",
-      "macUnavailable": "لا يدعم إصدار macOS هذا الوكيل في النافذة المدمجة.",
+      "macUnavailable": "يتطلب استخدام وكيل في نافذة تسجيل الدخول المدمجة نظام macOS 14 أو أحدث.",
       "reauthExit": "سيستخدم تسجيل الدخول هذا المنفذ: {{name}}",
       "urlLabel": "رابط الوكيل",
       "urlPlaceholder": "HTTP(S) أو SOCKS5 أو رابط عقدة",
@@ -4120,7 +4223,23 @@
       "runtimeConfigNodePlaceholder": "مثال: /opt/homebrew/bin/node",
       "runtimeConfigApplyHint": "بعد التعديل، انقر \"إعادة فحص CLI\" للحفظ والتطبيق فورًا.",
       "quotaSkipped": "تم التخطي",
-      "quotaExhausted": "تم التخطي لاستنفاد الحصة"
+      "quotaExhausted": "تم التخطي لاستنفاد الحصة",
+      "accountStaggerAnchorBadge": "الحساب المرجعي",
+      "accountStaggerDisabledPoolHint": "الطابور المتتابع غير متاح مع تجمع خدمة API؛ بدّل إلى الاختيار اليدوي للحسابات.",
+      "accountStaggerHint": "عندما يكون أكبر من 0، تبدأ الجولة فقط بعد إعادة تعيين حصة الحساب الأول، ثم يتم إيقاظ بقية الحسابات بالتتابع وفق هذا الفاصل.",
+      "accountStaggerInvalid": "أدخل عدداً صحيحاً بين 0 و1440 دقيقة.",
+      "accountStaggerLabel": "الفاصل الزمني المتتابع بين الحسابات",
+      "accountStaggerMoveDown": "تحريك لأسفل",
+      "accountStaggerMoveUp": "تحريك لأعلى",
+      "accountStaggerNeedTwoAccountsHint": "اختر حسابين على الأقل لتفعيل الإيقاظ المتتابع.",
+      "accountStaggerOrderLabel": "ترتيب الإيقاظ (الحساب الأول يبدأ عند إعادة التعيين)",
+      "accountStaggerWindowWarn": "({{count}} − 1) حسابات × {{minutes}} دقيقة = {{total}} دقيقة يتجاوز نافذة 5 ساعات المعتادة؛ يرجى التحقق.",
+      "cancelStaggerRound": "إيقاف الطابور",
+      "manualRunStaggerConfirm": "هل تريد بدء الإيقاظ المتدرج «{{name}}» الآن؟ سيتم إيقاظ الحساب رقم 1 فوراً، وإيقاظ الحسابات الـ {{rest}} المتبقية في الخلفية كل {{minutes}} دقيقة.",
+      "noticeStaggerCancelled": "تم إيقاف طابور الإيقاظ المتتابع النشط",
+      "scheduleStaggerBadge": "تتابع كل {{minutes}} د",
+      "staggerNextAccount": "التالي: {{account}} ({{time}})",
+      "staggerProgressLabel": "طابور التتابع {{completed}}/{{total}}"
     },
     "sessionManager": {
       "title": "إدارة الجلسات",
@@ -5421,7 +5540,9 @@
         "accountConcurrencyUnlimited": "غير محدود",
         "accountConcurrencyHint": "يُخصص حد التزامن لهذا الحساب (0 يعني غير محدود، والحد الأقصى 64). اتركه فارغًا لاستخدام الحد العام.",
         "accountConcurrencyInvalid": "أدخل عددًا صحيحًا من 0 إلى 64.",
-        "accountConcurrencySaveFailed": "تعذر حفظ حد التزامن للحساب."
+        "accountConcurrencySaveFailed": "تعذر حفظ حد التزامن للحساب.",
+        "chatToolSearch": "بحث أدوات Chat",
+        "chatToolSearchHint": "يحمّل Codex الأدوات عند الطلب لمزوّدي Chat الذين يدعمون استدعاء الدوال. لا يفعّل هذا الخيار البحث في الويب."
       },
       "validation": {
         "numberRange": "أدخل رقما بين {{min}} و {{max}}"
@@ -5495,7 +5616,8 @@
         "officialDefaultSpeed": "لا يدعم مسار الاشتراك الرسمي تجاوز السرعة. أُرسلت هذه المحاولة بالسرعة الافتراضية.",
         "sentTier": "الإرسال: {{tier}}",
         "originalTier": "المستوى الأصلي: {{tier}}",
-        "moreFilters": "المزيد من عوامل التصفية"
+        "moreFilters": "المزيد من عوامل التصفية",
+        "turnAccounting": "يُحسب لكل جولة"
       },
       "timeouts": {
         "retryTitle": "إعادة الإرسال والمحاولة بالحساب",
@@ -6933,6 +7055,30 @@
       "legacyReasonQuota": "انخفاض الحصة",
       "legacyReasonManual": "إعادة يدوية",
       "legacyReasonCheck": "فحص في الخلفية"
+    },
+    "accountAlias": {
+      "edit": "تعديل اسم عرض الحساب",
+      "error": "تعذّر حفظ اسم العرض",
+      "name": "اسم العرض",
+      "placeholder": "اتركه فارغًا لعرض البريد الإلكتروني"
+    },
+    "desktopResume": {
+      "observed": "رُصدت جولة جديدة"
+    },
+    "skydive": {
+      "resetAt": "إعادة التعيين {{date}}",
+      "trial": "تجريبي",
+      "trialRemaining": "المتبقي ≈{{minutes}} / 60 دقيقة"
+    },
+    "switchOrder": {
+      "default": "الترتيب الافتراضي",
+      "expiry": "الأقرب انتهاءً",
+      "global": "استخدام الإعدادات العامة",
+      "hint": "تُقارن الحسابات المتاحة بالترتيب حسب الرصيد قصير الأجل أو الأسبوعي إن كان وحده المتاح. عند التعادل يُختار الحساب الأقدم استخدامًا.",
+      "limitHint": "يحدث التبديل عند بلوغ أي رصيد حدّه أو أقل. اختر 0% لاستهلاك الحصة كاملة.",
+      "limits": "حدود التبديل التلقائي",
+      "plan": "الباقة",
+      "title": "أولوية التبديل"
     }
   },
   "githubCopilot": {
@@ -8149,7 +8295,8 @@
       "signIn": "سجّل الدخول إلى WorkBuddy AI في المتصفح.",
       "switch": "بعد التفويض، اختر حساب الإصدار الدولي من القائمة.",
       "credits": "يظهر الرصيد المتبقي في بطاقة الحساب."
-    }
+    },
+    "dailyReset": "تجديد الحصة اليومية · {{time}}"
   },
   "workbuddy": {
     "errors": {
@@ -9680,7 +9827,8 @@
       "audio_input": "إدخال الصوت",
       "video_input": "إدخال الفيديو",
       "compact": "ضغط السياق"
-    }
+    },
+    "chatWebSearch": "إذا كانت البوابة تدعم البحث المستقل، اضبط standalone_web_search = true ضمن [features] في config.toml. لإيقاف البحث في الويب، اضبط web_search = \"disabled\" في المستوى الأعلى."
   },
   "multiAgent": {
     "title": "توافق الوكلاء",
@@ -9700,7 +9848,8 @@
   "antigravityTokenUsage": {
     "tabs": {
       "usage": "استخدام الجلسات",
-      "calibration": "سعة الحصة"
+      "calibration": "سعة الحصة",
+      "estimates": "تقديرات الاستخدام"
     },
     "calibration": {
       "scope": {
@@ -9778,6 +9927,45 @@
         "weeklyRemaining": "المتبقي أسبوعياً",
         "resetAt": "إعادة التعيين الأسبوعية",
         "windowDrop": "انخفاض النافذة"
+      },
+      "smart": {
+        "accountCountShort": "{{count}} حسابات",
+        "accountsHint": "{{total}} حسابات · انقر لتصفية جلسات الحساب",
+        "accountsTitle": "حصص الحسابات واستهلاك هذا الجهاز",
+        "cacheBasis": "الذاكرة المؤقتة {{pct}}% · معايرة {{days}} يوم",
+        "carpoolBadge": "حصة مشتركة",
+        "carpoolSectionHint": "يفصل استهلاك هذا الجهاز عن إجمالي استهلاك المجموعة العائلية في النافذة الحالية",
+        "carpoolSectionTitle": "حصة Ultra المشتركة · استهلاك هذا الجهاز",
+        "carpoolShort": "مشترك",
+        "carpoolTag": "مجموعة عائلية / مشتركة",
+        "carpoolTooltip": "تم رصد استخدام مشترك (~{{pct}}% من الخصم دون نشاط محلي). تتم المعايرة تلقائياً من ساعات الذروة المحلية.",
+        "colLocal7d": "هذا الجهاز (7 أيام)",
+        "colLocalQuota": "هذا الجهاز (أسبوع / 5س)",
+        "colLocalWindow": "هذا الجهاز (النطاق)",
+        "customEnd": "وقت النهاية",
+        "customStart": "وقت البداية",
+        "h5PoolInline": "حصة 5س {{usd}} · النسبة {{ratio}}×",
+        "h5ResetLabel": "إعادة ضبط 5س: {{time}}",
+        "inspectBtn": "الاستخدام",
+        "local7dSummary": "هذا الجهاز 7 أيام: {{usd}} ({{tokens}})",
+        "local7dTitle": "{{turns}} جولات · {{tokens}}",
+        "localH5Used": "هذا الجهاز (نافذة 5س)",
+        "localWeeklyUsed": "هذا الجهاز (أسبوعياً)",
+        "modelTableTitle": "سعة الرموز المكافئة حسب النموذج ({{tier}})",
+        "neonH5Inline": "5س {{h5}} · {{rate}}/1M",
+        "neonRateOnly": "السعر المرجح {{rate}}/1M",
+        "neonWeeklyTokens": "رموز Gemini 4 Neon المكافئة (أسبوعي)",
+        "pendingSample": "جارٍ جمع عينات الحصة…",
+        "poolTotalUsed": "إجمالي المجموعة {{pct}}",
+        "range14d": "آخر 14 يوماً",
+        "remainingNeon": "المتبقي المقدر: {{tokens}} Neon",
+        "showAllModels": "جميع النماذج",
+        "showNeonOnly": "Neon فقط",
+        "subtitle": "يقدّر تلقائياً قيمة API الأسبوعية ورموز Gemini 4 Neon لباقات Pro و Ultra من استهلاك الحصص الأخير دون اختيار دورات يدوياً.",
+        "tierCardTitle": "المكافئ الأسبوعي لباقة {{tier}}",
+        "viewAccountUsage": "عرض الاستخدام",
+        "weeklyApiValue": "قيمة API الأسبوعية (100%)",
+        "weeklyResetLabel": "إعادة الضبط الأسبوعي: {{time}}"
       }
     },
     "context": {
@@ -9813,7 +10001,11 @@
       "7d": "آخر 7 أيام",
       "30d": "آخر 30 يومًا",
       "month": "هذا الشهر",
-      "all": "كل الأوقات"
+      "all": "كل الأوقات",
+      "custom": "نطاق مخصص",
+      "customFrom": "تاريخ البداية",
+      "customInterval": "نطاق التاريخ",
+      "customTo": "تاريخ النهاية"
     },
     "granularity": {
       "label": "التفصيل الزمني",
@@ -9833,7 +10025,10 @@
       "workspaceLabel": "مساحة العمل",
       "allModels": "جميع النماذج",
       "allWorkspaces": "جميع مساحات العمل",
-      "searchPlaceholder": "ابحث عن العنوان أو معرف الجلسة أو المجلد أو النموذج…"
+      "searchPlaceholder": "ابحث عن العنوان أو معرف الجلسة أو المجلد أو النموذج…",
+      "accountLabel": "الحساب",
+      "allAccounts": "جميع الحسابات",
+      "estimateHint": "يستند التقدير إلى تغيّر الحصة محليًا. يظهر الاستخدام المتداخل أو غير المحدد ضمن «كل الحسابات» فقط."
     },
     "dataDir": {
       "label": "مجلد البيانات:",
@@ -10304,5 +10499,27 @@
     "login": "اتبع تعليمات الدخول وعد بعد التفويض.",
     "hidden": "الحساب غير ظاهر. تحقق من البحث والتصفية والمجموعات أو حدّث القائمة.",
     "action": "اضغط على الزر المميز وأكّد الهدف وطريقة التشغيل. قد يعاد تشغيل التطبيق."
+  },
+  "codexRepair": {
+    "backup": "آخر إعادة ضبط {{time}}",
+    "changed": "تغيرت الإعدادات. تحقق منها وحاول مجددًا.",
+    "conflict": "اسم موفر HTTP مستخدم بالفعل.",
+    "description": "يعيد ضبط config.toml مع الاحتفاظ بتسجيل الدخول والمحادثات وآخر نسخة محلية فقط.",
+    "disable": "تعطيل WebSocket",
+    "disableConfirm": "ستستخدم الحسابات الرسمية إعداد HTTPS منفصلًا وقد تختفي بعض المحادثات. احفظ عملك أولًا.",
+    "enable": "تفعيل WebSocket",
+    "enableConfirm": "السماح باتصال WebSocket واستعادة الاتصال المدمج للحسابات الرسمية. احفظ عملك أولًا.",
+    "hint": "إذا لم تصل الردود إلا بعد محاولات الاتصال من 1/5 إلى 5/5، جرّب إيقافه واستخدام بث HTTP.",
+    "invalid": "الاتصال غير معروف. تحقق من config.toml أو أعد ضبطه.",
+    "prepare": "تجهيز CLI",
+    "reset": "إعادة ضبط",
+    "resetConfirm": "ستُحذف الإعدادات المخصصة بما فيها MCP والنماذج، وسيُعاد إعداد الخدمات المرتبطة عند التشغيل. احفظ عملك أولًا.",
+    "restart": "تطبيق وإعادة تشغيل",
+    "saved": "طُبقت الإعدادات.",
+    "target": "ينطبق على {{name}}",
+    "title": "استعادة الإعدادات الافتراضية",
+    "transport": "اتصال WebSocket",
+    "undo": "تراجع",
+    "undoConfirm": "ستحل آخر نسخة محل config.toml وستفقد التغييرات اللاحقة."
   }
 }

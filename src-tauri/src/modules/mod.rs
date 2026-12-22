@@ -90,6 +90,7 @@ pub mod codex_oauth;
 pub(crate) mod codex_provider_protocol;
 pub(crate) mod codex_provider_discovered_models;
 pub(crate) mod codex_provider_tool_search;
+pub mod dubias_core;
 pub mod codex_pelican;
 pub mod codex_pelican_preview;
 pub mod codex_official_app_server;
@@ -278,3 +279,5 @@ mod buddy_quota_lookup;
 
 #[path = "../../../crates/juling-core/src/modules/qoder_usage.rs"]
 pub mod qoder_usage;
+
+pub(crate) mod main_window_theme;

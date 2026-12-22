@@ -322,3 +322,6 @@ fn validate_selection(plan: &Plan) -> Result<(), String> {
 #[cfg(test)]
 #[path = "codex_history_projection_repair/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod migration_tests;

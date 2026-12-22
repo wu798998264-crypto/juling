@@ -5,6 +5,7 @@ use serde::Serialize;
 use tabled::{Table, Tabled};
 
 mod automation;
+mod mcp;
 
 #[derive(Parser)]
 #[command(author, version, about = "Juling CLI", long_about = None)]
@@ -62,6 +63,13 @@ enum Commands {
         #[command(subcommand)]
         command: automation::ApiServiceCommand,
     },
+    /// Start and inspect Codex account tests (Pelican tests)
+    Pelican {
+        #[command(subcommand)]
+        command: automation::PelicanCommand,
+    },
+    /// Serve local Codex account test tools over stdin and stdout
+    Mcp,
 }
 
 #[derive(Serialize, Tabled)]
@@ -203,7 +211,11 @@ async fn main() -> anyhow::Result<()> {
             );
         }
         Some(Commands::Account { command }) => automation::run_account(command, cli.json).await?,
-        Some(Commands::ApiService { command }) => automation::run_api_service(command, cli.json).await?,
+        Some(Commands::ApiService { command }) => {
+            automation::run_api_service(command, cli.json).await?
+        }
+        Some(Commands::Pelican { command }) => automation::run(command.into(), cli.json).await?,
+        Some(Commands::Mcp) => mcp::serve().await?,
         None if cli.json => bail!("Specify a command for JSON output."),
         None => println!("Welcome to Juling CLI! Use --help for commands."),
     }

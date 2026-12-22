@@ -11,6 +11,7 @@ pub async fn save_local_access_accounts_with_official_bindings(
         HashMap<String, CodexLocalAccessImageGenerationPolicy>,
     >,
     official_account_bindings: Option<HashMap<String, String>>,
+    chat_client_tool_search: Option<bool>,
     session_identity_mapping_enabled: Option<bool>,
 ) -> Result<CodexLocalAccessState, String> {
     ensure_runtime_loaded_without_start().await?;
@@ -78,6 +79,7 @@ pub async fn save_local_access_accounts_with_official_bindings(
         .filter(|(source, _)| account_ids.contains(source) && !bindings.contains_key(*source))
         .map(|(source, registration)| (source.clone(), registration.clone()))
         .collect::<Vec<_>>();
+    let search_changed = chat_client_tool_search.is_some_and(|value| original.chat_client_tool_search != value);
     let expected_revision = original.chatgpt_plan_service_revision;
     // Slow credential renewal above never holds the service mutation lock.
     let _guard = image_configuration_update_lock().lock().await;
@@ -161,6 +163,9 @@ pub async fn save_local_access_accounts_with_official_bindings(
             next.paused_account_ids
                 .retain(|id| account_ids.contains(id) && !snapshots.contains_key(id));
             next.restrict_free_accounts = restrict_free_accounts;
+            if let Some(enabled) = chat_client_tool_search {
+                next.chat_client_tool_search = enabled;
+            }
             if let Some(enabled) = session_identity_mapping_enabled {
                 next.session_identity_mapping_enabled = enabled;
             }
@@ -232,6 +237,9 @@ pub async fn save_local_access_accounts_with_official_bindings(
     }
     if next.enabled {
         trigger_gateway_reload_in_background("API service members updated");
+        if search_changed {
+            schedule_account_rule_catalog_refresh();
+        }
     }
     snapshot_state_without_gateway_reload().await
 }

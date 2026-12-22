@@ -26,6 +26,7 @@ import { CodexOverloadHistory, useCodexOverloadCounts } from "./CodexOverloadHis
 import { isCodexAgentIdentityAccount, isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexWebSessionAccount } from "../types/codex";
 import { formatCodexGatewayModeError } from "../utils/codexGatewayError";
 import { CodexSessionIdentityMappingControl } from "../components/codex/CodexSessionIdentityMappingControl";
+import { CodexChatToolSearchControl } from "../components/codex/CodexChatToolSearchControl";
 import { CodexSpeedControl } from "../components/codex/CodexSpeedControl";
 import { Activity, BadgeDollarSign, ChevronDown, Check, CircleAlert, Copy, Eye, EyeOff, FolderPlus, Gauge, Image, Pin, PinOff, Play, Plus, Power, RefreshCw, Route, Send, ShieldCheck, SlidersHorizontal, Trash2, Undo2, Wrench, X } from "lucide-react";
 import { CodexIcon } from "../components/icons/CodexIcon";
@@ -210,6 +211,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
     statsDetailsRefreshing,
     resetPricingDraft,
     responsesWebsocketsEnabledDraft,
+    chatClientToolSearchDraft, setChatClientToolSearchDraft,
     routingOptions,
     routingSaving,
     routingStrategy,
@@ -1938,6 +1940,13 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                     disabled={busy || !collection}
                   />
                 </label>
+                {collection?.gatewayMode === "native" && (
+                  <CodexChatToolSearchControl
+                    checked={chatClientToolSearchDraft}
+                    onChange={setChatClientToolSearchDraft}
+                    disabled={busy || routingSaving}
+                  />
+                )}
                 <label>
                   <span>
                     {t(
@@ -3954,12 +3963,12 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
         onSaveAccounts={async ({
           accountIds, restrictFreeAccounts, backupAccountIds, preferredAccountIds,
           sessionAffinity, sessionAffinityTtlMs, imageGenerationAccountPolicies,
-          officialAccountBindings, sessionIdentityMappingEnabled,
+          officialAccountBindings, sessionIdentityMappingEnabled, chatClientToolSearch,
         }) => {
           await handleSaveMembersFromModal(
             accountIds, restrictFreeAccounts, backupAccountIds, preferredAccountIds,
             imageGenerationAccountPolicies, officialAccountBindings,
-            sessionAffinity, sessionAffinityTtlMs, sessionIdentityMappingEnabled,
+            sessionAffinity, sessionAffinityTtlMs, sessionIdentityMappingEnabled, chatClientToolSearch,
           );
         }}
         onClearStats={() =>

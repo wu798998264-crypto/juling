@@ -14,7 +14,7 @@ test('account setup shows and filters workspace credentials sharing one email', 
     { id: 'one', email: 'same@example.invalid', account_name: 'Alpha', organization_id: 'org-first' },
     { id: 'two', email: 'same@example.invalid', account_name: 'Beta', organization_id: 'org-second' },
   ];
-  const state = { sourceMode: 'accounts', selectedAccountIds: ['two'], starting: false,
+  const state = { sourceMode: 'accounts', providerTargets: [], selectedAccountIds: ['two'], starting: false,
     draft: { model: 'selected-model', prompt: PELICAN_BENCHMARKS.simple1, effort: 'high', concurrency: 1 } };
   const h = loadHookModule(new URL('./PelicanSetup.tsx', import.meta.url), {
     '../../../hooks/useDurableUiSetting': { useDurableUiSetting: () => null },
