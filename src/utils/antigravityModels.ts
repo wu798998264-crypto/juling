@@ -44,6 +44,38 @@ const CANONICAL_MODELS: CanonicalModel[] = [
       'MODEL_PLACEHOLDER_M531',
     ],
   },
+  { id: 'gemini-4-helium', displayName: 'Gemini Helium', modelConstant: null, aliases: ['gemini-helium', 'Gemini 4 Helium'] },
+  {
+    id: 'gemini-4-helium-low',
+    displayName: 'Gemini Helium (Low)',
+    modelConstant: 'MODEL_PLACEHOLDER_M558',
+    aliases: ['gemini-helium-low', 'Gemini 4 Helium (Low)'],
+  },
+  {
+    id: 'gemini-4-helium-medium',
+    displayName: 'Gemini Helium (Medium)',
+    modelConstant: 'MODEL_PLACEHOLDER_M557',
+    aliases: ['gemini-helium-medium', 'Gemini 4 Helium (Medium)'],
+  },
+  {
+    id: 'gemini-4-helium-high',
+    displayName: 'Gemini Helium (High)',
+    modelConstant: 'MODEL_PLACEHOLDER_M556',
+    aliases: ['gemini-helium-high', 'Gemini 4 Helium (High)'],
+  },
+  {
+    id: 'gemini-4-helium-xhigh',
+    displayName: 'Gemini Helium (XHigh)',
+    modelConstant: 'MODEL_PLACEHOLDER_M559',
+    aliases: [
+      'gemini-helium-xhigh',
+      'gemini-helium-tiered-xhigh',
+      'gemini-4-helium-extra-high',
+      'Gemini 4 Helium (Extra High)',
+      'Gemini 4 Helium (XHigh)',
+      'Gemini Helium (Extra High)',
+    ],
+  },
   { id: 'gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', modelConstant: null, aliases: [] },
   { id: 'gemini-3.8-flash-low', displayName: 'Gemini 3.8 Flash (Low)', modelConstant: 'MODEL_PLACEHOLDER_M320', aliases: [] },
   { id: 'gemini-3.8-flash-medium', displayName: 'Gemini 3.8 Flash (Medium)', modelConstant: 'MODEL_PLACEHOLDER_M319', aliases: [] },
@@ -157,7 +189,10 @@ export const filterAntigravityModelOptions = (
       modelConstant: model.modelConstant,
       displayName: model.displayName,
     });
-    if (!canonical && !(model.recommended === true && model.modelConstant)) return;
+    const idFromCli = model.id.trim();
+    const selectable = /^[a-zA-Z0-9][\w.-]*$/.test(idFromCli) && !/^(?:tab-|internal-|model_placeholder_)/i.test(idFromCli);
+    if (!canonical && !(model.recommended === true && model.modelConstant) &&
+        !(selectable && model.recommended !== false && model.displayName?.trim())) return;
     const id = model.id.trim();
     if (!id || seen.has(id)) return;
     seen.add(id);

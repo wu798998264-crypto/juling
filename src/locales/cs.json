@@ -37,7 +37,11 @@
     "cliAuth": "agy používá vlastní nastavení ověřování. Nastavený klíč API nebo přihlašovací údaje Google Cloud mají přednost.",
     "cliMissing": "agy nebyl nalezen. Nainstalujte oficiální Antigravity CLI a zkuste to znovu.",
     "terminalFailed": "Terminál se nepodařilo připravit. {{error}}",
-    "switchedTerminalFailed": "Účet byl přepnut, ale terminál se nepodařilo otevřít. {{error}}"
+    "switchedTerminalFailed": "Účet byl přepnut, ale terminál se nepodařilo otevřít. {{error}}",
+    "standaloneAcpReauthorize": "Znovu autorizujte tento účet Google s oprávněními pro ACP.",
+    "standaloneAcpAccountChanged": "Aktivní účet se změnil. Vyberte znovu účet k synchronizaci.",
+    "standaloneAcpRelativeHome": "Nastavte GEMINI_HOME na absolutní cestu.",
+    "t3CodeNotFound": "T3 Code nebyl nalezen. Zkontrolujte cestu k aplikaci."
   },
   "pelican": {
     "caseKinds": {
@@ -610,7 +614,13 @@
         "accountSaveFailed": "Účet se nepodařilo uložit",
         "checkInApp": "Zkontrolujte výsledek v aplikaci",
         "manualCallbackLabel": "Ručně zadat callback URL",
-        "manualCallbackPlaceholder": "Vložte celý callback URL, např.: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Vložte celý callback URL, např.: http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Znovu autorizujte původní účet.",
+        "copyAuthLink": "Kopírovat odkaz k přihlášení",
+        "copyAuthFailed": "Odkaz nelze zkopírovat. Zkuste to znovu.",
+        "sessionTimeout": "Čas pro přihlášení vypršel. Otevřete znovu prohlížeč.",
+        "denied": "Google neudělil přístup. Zkuste se přihlásit znovu.",
+        "copyError": "Kopírovat chybu"
       },
       "refreshAll": "Obnovit vše",
       "refreshSuccess": "Obnoveno",
@@ -673,7 +683,10 @@
         "weeklyLimitReached": "Týdenní limit vyčerpán",
         "cachedRefreshFailed": "Aktualizace selhala; zobrazují se poslední úspěšná data",
         "lastSuccessfulQuery": "Poslední úspěch: {{time}}",
-        "cachedNeedsReauth": "⚠️ Pro pokračování je vyžadováno webové ověření (níže jsou data z mezipaměti)"
+        "cachedNeedsReauth": "⚠️ Pro pokračování je vyžadováno webové ověření (níže jsou data z mezipaměti)",
+        "authExpired": "Přihlášení vypršelo",
+        "authExpiredHint": "Pro pokračování obnovte autorizaci.",
+        "cachedData": "Poslední úspěšně načtené údaje"
       },
       "subtitle": "Spravujte své účty GitHub Copilot",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "Tento typ účtu nepodporuje okamžitou obnovu kvóty tímto příkazem. Poslední uloženou kvótu zobrazíte bez --refresh.",
       "quotaRefreshFailed": "Poslední obnova kvóty selhala. Poslední uloženou kvótu zobrazíte bez --refresh."
     },
-    "previewTruncated": "Náhled zobrazuje pouze část obsahu. Kopírování nebo stažení zahrnuje celý JSON."
+    "previewTruncated": "Náhled zobrazuje pouze část obsahu. Kopírování nebo stažení zahrnuje celý JSON.",
+    "operationFailedTitle": "Operace se nezdařila",
+    "secondUnit": "s"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "Nový název štítku",
       "renamingGlobal": "Přejmenování štítku ve všech účtech:",
       "title": "Upravit štítky",
-      "hint": "Maximálně {{max}} štítků. Každý štítek může mít nejvýše {{maxLength}} znaků.",
+      "hint": "Každý štítek může mít nejvýše {{maxLength}} znaků.",
       "empty": "Žádné dostupné štítky",
       "suggestionsTitle": "Filtrovat štítky",
       "suggestionsEmpty": "Žádné dostupné štítky",
-      "inputPlaceholder": "Zadejte štítek (zbývá {{remaining}})",
+      "inputPlaceholder": "Zadejte štítek",
       "inputDisabledPlaceholder": "Byl dosažen limit štítků",
       "add": "Přidat",
       "save": "Uložit štítky",
@@ -2238,7 +2253,15 @@
       "start": "Spustit OAuth autorizaci",
       "continue": "Autorizováno, pokračovat",
       "linkLabel": "Autorizační odkaz",
-      "generatingLink": "Generuji autorizační odkaz..."
+      "generatingLink": "Generuji autorizační odkaz...",
+      "updateClient": "Aktualizujte {{client}} na verzi {{version}} nebo novější a zkuste to znovu.",
+      "versionUnknown": "Verzi klienta nelze ověřit. Zkontrolujte cestu k instalaci a zkuste to znovu.",
+      "cliProbeTimeout": "Vypršel časový limit kontroly verze agy. Zkuste to znovu.",
+      "cliProbeFailed": "Nelze spustit agy pro kontrolu verze. Zkontrolujte cestu k CLI a zkuste to znovu.",
+      "cliProbeInvalidVersion": "Verzi agy nelze rozpoznat. Zkontrolujte výstup příkazu agy --version.",
+      "unifiedCliOutdated": "Nainstalovaná verze agy CLI je pro sjednocené / Team OAuth příliš stará. Aktualizujte na v1.5.28+.",
+      "googleCallbackError": "Google vrátil chybu OAuth ({{error}}). U účtů Workspace / Team / Enterprise přepněte na režim „Jednotné (agy)“ a zkuste to znovu.",
+      "unifiedCliRequired": "Sjednocené / Team OAuth vyžaduje oficiální agy CLI (v1.5.28+). Nejprve jej nainstalujte nebo nastavte cestu."
     },
     "token": {
       "desc": "Vložte refresh_token nebo JSON účtů pro hromadný import.",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} úspěšné",
     "actionFailed": "{{action}} selhalo: {{error}}",
-    "refreshFailed": "Obnovení se nezdařilo"
+    "refreshFailed": "Obnovení se nezdařilo",
+    "antigravityRenewalFailed": "Požadavek se nezdařil. Zkontrolujte připojení a zkuste to znovu. Uložené přihlášení se nezměnilo.",
+    "antigravityUnifiedLoginUnavailable": "Přihlášení není dostupné. Znovu autorizujte původní účet Google.",
+    "antigravityResumeLogin": "Přihlášení není dostupné. Pro pokračování v akci znovu autorizujte původní účet Google.",
+    "antigravityInsufficientScope": "Chybí potřebná oprávnění. Znovu autorizujte původní účet Google."
   },
   "wakeup": {
     "title": "Úlohy probuzení",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "Kopírovat ověřovací URL",
       "tosViolationTitle": "Porušení TOS",
       "submitAppeal": "Podat odvolání",
-      "copyAppealUrl": "Kopírovat odkaz",
+      "copyAppealUrl": "Kopírovat odkaz na odvolání",
       "copyDebugInfo": "Kopírovat ladicí informace",
       "errorCode": "Kód chyby: {{code}}",
       "trajectoryId": "ID trajektorie: {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "např. /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "Cesta k node",
       "runtimeConfigNodePlaceholder": "např. /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "Po úpravě klikněte na „Znovu zkontrolovat CLI“ a změny se ihned uloží i použijí."
+      "runtimeConfigApplyHint": "Po úpravě klikněte na „Znovu zkontrolovat CLI“ a změny se ihned uloží i použijí.",
+      "quotaSkipped": "Přeskočeno",
+      "quotaExhausted": "Přeskočeno kvůli vyčerpanému limitu"
     },
     "sessionManager": {
       "title": "Správce relací",
@@ -5515,6 +5544,21 @@
         "progress": "Obnovování nastavení účtů ({{attempt}}/{{total}})",
         "partialUnavailable": "Některé účty nejsou dostupné. Ostatní mohou dál zpracovávat požadavky. Zkontrolujte propojení účtů s Key.",
         "unavailable": "Je třeba obnovit nastavení účtů. Zkontrolujte propojení účtů s Key a zkuste to znovu."
+      },
+      "largeUpload": {
+        "title": "Místní fronta odesílání",
+        "thresholdMib": "Práh fronty",
+        "maxParallel": "Souběžná odesílání",
+        "waitSeconds": "Nejdelší čekání",
+        "recoverySeconds": "Doba obnovení",
+        "status": "Příprava {{preparing}} · Odesílání {{active}}/{{limit}} · Ve frontě {{waiting}}",
+        "budget": "Místa {{slots}} · Data {{size}}",
+        "pressure": "Velké požadavky čekají na výstup. Malé lze dále odesílat.",
+        "counts": "Od spuštění · Plná fronta {{rejected}} · Čas vypršel {{timedOut}}",
+        "hint": "Nativní požadavky HTTP Responses (včetně compact) se po rozbalení zastaví na prahu fronty. Hlavičky odpovědi uvolní místo. Doba obnovení platí jen pro zařazené požadavky od 20 MiB. Kratší lhůty a limity opakování platí dál. Uložte zvlášť pro okamžité použití.",
+        "readFailed": "Nastavení nebo stav nelze načíst. Zkuste to znovu nebo obnovte výchozí hodnoty.",
+        "saveFailed": "Uložení selhalo. Úpravy zůstaly zachovány. Zkuste to znovu.",
+        "invalid": "Zadejte celá čísla v uvedených rozsazích."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "Soubory Č/Z",
       "commands": "Příkazy",
       "subagents": "Podagenti"
+    },
+    "activity": {
+      "cacheHit": "Zásahy mezipaměti",
+      "unknownTime": "Čas nezaznamenán"
     }
   },
   "t3code": {

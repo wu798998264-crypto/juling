@@ -1,3 +1,5 @@
+import { antigravityErrorText, needsAntigravityLogin } from '../utils/antigravityRecovery';
+import { CopyAntigravityError } from './antigravity/CopyAntigravityError';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
@@ -39,11 +41,12 @@ interface Props {
   onLaunch: (client: AntigravityLaunchClient, options: AntigravityCliLaunchOptions) => Promise<void>;
   onSwitchOnly?: (client: AntigravityLaunchClient) => Promise<void>;
   onPrepareCopy?: () => Promise<void>;
+  onReauthorize?: (resume: () => Promise<void>) => void;
 }
 
 export function AntigravityLaunchDialog({
   initialClient, accountId, account, ideInstanceId, ideInstanceHasBoundAccount, renderClientDetails, primaryLabel, canSubmit,
-  onClose, onLaunch, onSwitchOnly, onPrepareCopy,
+  onClose, onLaunch, onSwitchOnly, onPrepareCopy, onReauthorize,
 }: Props) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -78,6 +81,7 @@ export function AntigravityLaunchDialog({
   const dialog = useRef<HTMLDivElement>(null);
   const directory = useRef<HTMLInputElement>(null);
   const error = useModalErrorState();
+  const [resume, setResume] = useState<(() => Promise<void>) | null>(null);
   useModalFocusTrap(dialog, true);
   useEscCloseTopmost(true, () => { if (!busy && !pathSaving) onClose(); }, dialog);
 
@@ -85,6 +89,7 @@ export function AntigravityLaunchDialog({
   const disabled = !!busy || pathSaving;
   const blocked = disabled || (isolated && !accountId) || canSubmit?.(client) === false;
   const resetFeedback = () => {
+    setResume(null);
     error.clear();
     setDirectoryInvalid(false);
     setCopied(false);
@@ -149,7 +154,10 @@ export function AntigravityLaunchDialog({
     } catch (cause) {
       const code = String(cause);
       const missingClient = getMissingAntigravityPathTarget(cause);
-      if (code === 'ANTIGRAVITY_CLI_INVALID_DIRECTORY') {
+      if (onReauthorize && !isolated && (action === 'launch' || action === 'switch') && needsAntigravityLogin(cause)) {
+        setResume(() => action === 'switch' ? () => onSwitchOnly!(client) : run);
+        error.report(antigravityErrorText(formatAntigravitySwitchError(t, cause)));
+      } else if (code === 'ANTIGRAVITY_CLI_INVALID_DIRECTORY') {
         setDirectoryInvalid(true);
         requestAnimationFrame(() => directory.current?.focus());
       } else if (code === 'ANTIGRAVITY_IDE_INITIALIZATION_REQUIRED' && initializationId) {
@@ -270,7 +278,12 @@ export function AntigravityLaunchDialog({
             />
             {!isolated && <p className="client-launch-hint">{t('antigravityLaunch.cliAuth')}</p>}
           </div>}
-          <ModalErrorMessage message={error.message} scrollKey={error.scrollKey} position="bottom" />
+          <ModalErrorMessage message={antigravityErrorText(error.message)} scrollKey={error.scrollKey} position="bottom" />
+          {error.message && <div className="oauth-actions">
+            <CopyAntigravityError message={error.message} />
+            {resume && onReauthorize && <button type="button" className="btn btn-primary btn-sm"
+              disabled={disabled} onClick={() => onReauthorize(resume)}>{t('common.reauthorize', '重新授权')}</button>}
+          </div>}
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" disabled={disabled} onClick={onClose}>{t('common.cancel')}</button>

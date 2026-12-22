@@ -65,7 +65,7 @@ function harness(routing = false, overlay = "global-progress-overlay") {
     loadedConfig: {}, loadedInstanceKey: null, instanceConfigChanged: false, configLoadError: null, accounts: [],
     normalizeCodexModelRoutingRoutes: (routes: any[]) => routes,
     configLoadInputs: { current: { selectedInstance: store.instances[0] } },
-    catalogEnabled: false, modelsError: null, models: [], defaultModelId: null,
+    catalogEnabled: false, mixedCatalog: undefined, modelsError: null, models: [], defaultModelId: null,
     routingEnabled: false, routingEnabledForSave: false, routingDirty: routing,
     nextModelRouting: { enabled: false, routes: [] }, mixedRoutingBindAccountId: undefined,
     normalizedRoutingRoutes: [], routingRoutes: [], dirty: true, contextWindowInput: "", compactLimitInput: "",
@@ -89,7 +89,7 @@ function harness(routing = false, overlay = "global-progress-overlay") {
   };
   for (const name of ["setCheckingConfig", "setNotice", "setError", "setSaving", "setExecuting",
     "setChangingInstance", "setModelConfigError", "setContextConfigError", "setContextConfigSaving", "setConfigLoadError",
-    "setLoadedInstanceKey", "setRoutingRoutes", "setModels", "applyLoadedConfig", "setContextConfigSnapshot", "setContextConfigOpen",
+    "setLoadedInstanceKey", "setMixedCatalog", "setRoutingRoutes", "setModels", "applyLoadedConfig", "setContextConfigSnapshot", "setContextConfigOpen",
     "setContextConfigReloading", "setLoadedTarget", "setRoutingEnabled", "setLoading"]) {
     c[name] = () => { if (closed) lateUpdates.push(name); else events.push(name); };
   }

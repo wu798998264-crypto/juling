@@ -103,6 +103,12 @@ jobs:
           JULING_GEMINI_GOOGLE_CLIENT_ID: ${{ secrets.JULING_GEMINI_GOOGLE_CLIENT_ID }}
           JULING_GEMINI_GOOGLE_CLIENT_SECRET: ${{ secrets.JULING_GEMINI_GOOGLE_CLIENT_SECRET }}
         run: node scripts/tauri.cjs build --ci
+      - name: Verify x64 executable has no VC runtime dependency
+        shell: pwsh
+        run: |
+          $apps = @(Get-ChildItem -LiteralPath 'target/release' -File | Where-Object { $_.Name -in @('聚灵.exe','juling.exe','juling_tools.exe') })
+          if (!$apps.Count) { throw 'Missing Windows application executable' }
+          ./scripts/release/verify-windows-runtime.ps1 -Executable $apps.FullName
       - name: Stage portable package and signed updater manifests
         shell: pwsh
         run: |
@@ -158,6 +164,12 @@ jobs:
           node -e "if (require('./package.json').version !== process.env.EXPECTED_VERSION) process.exit(1)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npx tauri build --ci --target aarch64-pc-windows-msvc --bundles nsis
+      - name: Verify ARM64 executable has no VC runtime dependency
+        shell: pwsh
+        run: |
+          $apps = @(Get-ChildItem -LiteralPath 'target/aarch64-pc-windows-msvc/release' -File | Where-Object { $_.Name -in @('聚灵.exe','juling.exe','juling_tools.exe') })
+          if (!$apps.Count) { throw 'Missing Windows application executable' }
+          ./scripts/release/verify-windows-runtime.ps1 -Executable $apps.FullName
       - name: Stage ARM64 installer
         run: node scripts/release/stage_release_assets.cjs --platform windows --assets-dir target/aarch64-pc-windows-msvc/release/bundle --output-dir release-assets
       - uses: actions/upload-artifact@v4

@@ -1849,7 +1849,7 @@ pub fn build_conversation_detail(
         .ok_or_else(|| format!("Conversation not found: {conversation_id}"))?;
     let conv = &scan.conversations[idx];
     let effective_root = if conv.summary.client_source == ClientSourceKind::Cli {
-        scan.cli_data_dir.as_deref().unwrap_or(&scan.data_dir)
+        scan.companion_data_dirs.get(conversation_id).map(|root| root.as_ref()).unwrap_or(&scan.data_dir)
     } else {
         scan.data_dir.as_path()
     };
@@ -2841,7 +2841,7 @@ impl AntigravityScanner {
                     warnings: Vec::new(),
                 },
                 data_dir: self.data_dir.clone(),
-                cli_data_dir: None,
+                companion_data_dirs: Default::default(),
                 dynamic_enum_map: HashMap::new(),
                 conversations: Vec::new(),
                 index_by_id: HashMap::new(),
@@ -2918,7 +2918,7 @@ impl AntigravityScanner {
 
         let mut swarm_coordinators: HashSet<String> = HashSet::new();
         let mut swarm_workers: HashMap<String, SwarmWorkerMeta> = HashMap::new();
-        let mut transcript_only_files: HashMap<String, (PathBuf, u64, u64)> = HashMap::new();
+        let mut transcript_files: HashMap<String, (PathBuf, u64, u64)> = HashMap::new();
         let mut seen_swarm_dirs: HashSet<String> = HashSet::new();
         let mut brain_dirs_found = 0usize;
 
@@ -2978,17 +2978,15 @@ impl AntigravityScanner {
                     }
                 }
 
-                // Only stat `transcript.jsonl` when `<id>.db` does NOT exist!
-                // When `<id>.db` exists, `.db`/`.db-wal` fingerprints track all updates and
-                // `transcript.jsonl` is constructed lazily only if a step lacks protobuf usage.
-                if !db_files.contains_key(id) {
+                // SQLite may precede the usage log. Track both fingerprints, but read the log lazily.
+                {
                     let transcript_path = dir_path
                         .join(".system_generated")
                         .join("logs")
                         .join("transcript.jsonl");
                     if let Some((size, mtime_ms)) = safe_stat_wal(&transcript_path) {
                         if size > 0 {
-                            transcript_only_files
+                            transcript_files
                                 .insert(id.to_string(), (transcript_path, size, mtime_ms));
                         }
                     }
@@ -3014,7 +3012,7 @@ impl AntigravityScanner {
         all_ids.extend(summary_rows.keys().cloned());
         all_ids.extend(db_files.keys().cloned());
         all_ids.extend(rpc_sessions.keys().cloned());
-        all_ids.extend(transcript_only_files.keys().cloned());
+        all_ids.extend(transcript_files.keys().cloned());
 
         let mut sorted_ids: Vec<String> = all_ids.into_iter().collect();
         sorted_ids.sort_unstable();
@@ -3028,7 +3026,7 @@ impl AntigravityScanner {
         for id in &sorted_ids {
             let db_entry = db_files.get(id);
             let rpc_entry = rpc_sessions.get(id);
-            let tr_entry = transcript_only_files.get(id);
+            let tr_entry = transcript_files.get(id);
             let has_db = db_entry.is_some();
 
             let (db_path, db_size, db_mtime_ms, wal_size, wal_mtime_ms) = match db_entry {
@@ -3552,7 +3550,7 @@ impl AntigravityScanner {
                 warnings,
             },
             data_dir: self.data_dir.clone(),
-            cli_data_dir: None,
+            companion_data_dirs: Default::default(),
             dynamic_enum_map: self.dynamic_enum_map.clone(),
             conversations,
             index_by_id,
@@ -3566,6 +3564,69 @@ mod tests {
     use crate::modules::antigravity_token_usage::protobuf::{
         encode_bytes_field, encode_varint_field,
     };
+
+
+    fn write_late_transcript(root: &Path, id: &str, turns: usize) {
+        let dir = root.join("brain").join(id).join(".system_generated/logs");
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut lines = String::new();
+        for step in 0..turns {
+            lines.push_str(&serde_json::json!({"type":"PLANNER_RESPONSE","step_index":step,
+                "model":"gemini-helium","input_tokens":150,"output_tokens":25}).to_string());
+            lines.push('\n');
+        }
+        std::fs::write(dir.join("transcript.jsonl"), lines).unwrap();
+    }
+
+    #[test]
+    fn late_transcript_invalidates_sqlite_scan_and_disk_cache() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("desktop");
+        let cache = temp.path().join("cache");
+        std::fs::create_dir_all(root.join("conversations")).unwrap();
+        {
+            let db = Connection::open(root.join("conversations/late.db")).unwrap();
+            db.execute_batch("CREATE TABLE steps (idx INTEGER PRIMARY KEY, step_type INTEGER, status INTEGER, metadata BLOB, step_payload BLOB);
+                CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB);
+                INSERT INTO steps VALUES (0,15,1,NULL,NULL), (1,15,1,NULL,NULL);").unwrap();
+        }
+        let mut scanner = AntigravityScanner::new(Some(root.clone()),cache.clone(),true);
+        assert_eq!(scanner.scan(false).scan.cache_misses,1);
+        assert_eq!(scanner.scan(false).scan.cache_hits,1);
+        write_late_transcript(&root, "late", 1);
+        let first = scanner.scan(false);
+        assert_eq!(first.scan.cache_misses,1);
+        assert_eq!(first.conversations[0].summary.exact.total_tokens,175);
+        assert_eq!(scanner.scan(false).scan.cache_hits,1);
+        drop(scanner);
+        write_late_transcript(&root, "late", 2);
+        let mut restarted = AntigravityScanner::new(Some(root),cache,true);
+        let updated = restarted.scan(false);
+        assert_eq!(updated.scan.cache_misses,1);
+        assert_eq!(updated.conversations[0].summary.exact.total_tokens,350);
+        assert_eq!(build_conversation_detail(&updated, "late").unwrap().turns.len(),2);
+    }
+
+    #[test]
+    fn orca_migration_counts_once_and_reads_each_details_source() {
+        use super::super::audit::merge_cli_scans_into_primary;
+        let temp = tempfile::tempdir().unwrap();
+        let first = temp.path().join("a");
+        let second = temp.path().join("b");
+        write_late_transcript(&first, "moved", 1);
+        write_late_transcript(&first, "stayed", 1);
+        write_late_transcript(&second, "moved", 2);
+        let scan = |path: &Path| AntigravityScanner::new(Some(path.to_owned()),temp.path().join("cache"),false).scan(false);
+        for copies in [[&first, &second], [&second, &first]] {
+            let mut result = scan(&temp.path().join("missing"));
+            merge_cli_scans_into_primary(&mut result, copies.into_iter().map(|p| scan(p)));
+            assert_eq!(result.conversations.len(),2);
+            assert_eq!(result.scan.cli_sessions_found,2);
+            assert_eq!(result.conversations.iter().map(|c| c.summary.exact.total_tokens).sum::<u64>(),525);
+            assert_eq!(build_conversation_detail(&result, "stayed").unwrap().turns.len(),1);
+            assert_eq!(build_conversation_detail(&result, "moved").unwrap().turns.len(),2);
+        }
+    }
 
     #[test]
     fn scans_sqlite_and_rpc_without_touching_antigravity_dir() {

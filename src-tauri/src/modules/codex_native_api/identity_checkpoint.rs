@@ -93,6 +93,30 @@ pub fn decode_manifest(
     Ok(result)
 }
 
+// A partial turn is optional. Its manifest, parameters and *new* compressed
+// chunks must fit together. Already durable, caller-scoped chunks are shared.
+const MAX_PARTIAL_BYTES: usize = 32 * 1024 * 1024;
+
+struct ItemDigest<'a> {
+    hash: Sha256,
+    total: &'a mut usize,
+    hot: &'a mut Option<Vec<u8>>,
+}
+
+impl std::io::Write for ItemDigest<'_> {
+    fn write(&mut self, chunk: &[u8]) -> std::io::Result<usize> {
+        self.hash.update(chunk);
+        *self.total = self.total.saturating_add(chunk.len());
+        if *self.total > MAX_CHECKPOINT_BYTES {
+            *self.hot = None;
+        } else if let Some(hot) = self.hot {
+            hot.extend_from_slice(chunk);
+        }
+        Ok(chunk.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+}
+
 impl Encoded {
     /// Partial observations never enter the successful checkpoint tables or
     /// activate a generation. Share immutable chunks with completed history.
@@ -102,6 +126,10 @@ impl Encoded {
         binding: &Binding,
         response: &str,
     ) -> Result<(), ServiceError> {
+        if !self.partial_fits(MAX_PARTIAL_BYTES) {
+            // Preserve the owner binding without evicting unrelated history.
+            return Ok(());
+        }
         let inserted = transaction.execute(
             "INSERT OR IGNORE INTO native_partial_history_v1(caller,response,thread,session,account,owner,manifest,parameters,bytes,created) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
             params![binding.caller,response,binding.thread_id,binding.session_id,binding.account_id,binding.owner_id,self.manifest,self.parameters,self.bytes as i64,timestamp()],
@@ -123,6 +151,34 @@ impl Encoded {
         output: &[Value],
         parameters: Option<&Value>,
     ) -> Result<Self, ServiceError> {
+        Self::encode(reader, caller, input, output, parameters, true)
+    }
+
+    fn partial_fits(&self, limit: usize) -> bool {
+        let size = self.manifest.len().saturating_add(self.parameters.as_ref().map_or(0, String::len));
+        self.chunks.iter().fold(size, |total, (digest, body)| {
+            total.saturating_add(digest.len()).saturating_add(body.len())
+        }) <= limit
+    }
+
+    pub fn prepare_partial(
+        reader: &Connection,
+        caller: &str,
+        input: &[Value],
+        output: &[Value],
+        parameters: Option<&Value>,
+    ) -> Result<Self, ServiceError> {
+        Self::encode(reader, caller, input, output, parameters, false)
+    }
+
+    fn encode(
+        reader: &Connection,
+        caller: &str,
+        input: &[Value],
+        output: &[Value],
+        parameters: Option<&Value>,
+        cache_hot: bool,
+    ) -> Result<Self, ServiceError> {
         let mut manifest = Vec::new();
         let mut chunks = Vec::new();
         let mut unique = HashSet::new();
@@ -134,24 +190,21 @@ impl Encoded {
             .transpose()
             .map_err(storage)?;
         let mut bytes = 2usize.saturating_add(parameters.as_ref().map_or(0, String::len));
-        let mut hot = (bytes <= MAX_CHECKPOINT_BYTES).then(|| String::from("["));
+        let mut hot = (cache_hot && bytes <= MAX_CHECKPOINT_BYTES).then(|| vec![b'[']);
         for item in input
             .iter()
             .filter(|item| item["type"] != "compaction_trigger")
             .chain(output)
         {
-            let raw = serde_json::to_vec(item).map_err(storage)?;
-            let separator = usize::from(!manifest.is_empty());
-            bytes = bytes.saturating_add(separator).saturating_add(raw.len());
-            if bytes > MAX_CHECKPOINT_BYTES {
-                hot = None;
-            } else if let Some(hot) = &mut hot {
-                if separator != 0 {
-                    hot.push(',');
-                }
-                hot.push_str(std::str::from_utf8(&raw).map_err(storage)?);
+            if !manifest.is_empty() {
+                bytes = bytes.saturating_add(1);
+                if let Some(hot) = &mut hot { hot.push(b','); }
             }
-            let digest = format!("{:x}", Sha256::digest(&raw));
+            // Stream into the digest. A large inline image never needs a
+            // second full-size uncompressed buffer, even on a cache miss.
+            let mut probe = ItemDigest { hash: Sha256::new(), total: &mut bytes, hot: &mut hot };
+            serde_json::to_writer(&mut probe, item).map_err(storage)?;
+            let digest = format!("{:x}", probe.hash.finalize());
             // Chunks are immutable and shared by completed and partial history.
             // Only compress bytes that are not already durable for this caller.
             if unique.insert(digest.clone())
@@ -159,21 +212,20 @@ impl Encoded {
                     .query_row(params![caller, digest], |row| row.get::<_, bool>(0))
                     .map_err(storage)?
             {
-                chunks.push((
-                    digest.clone(),
-                    zstd::stream::encode_all(raw.as_slice(), 1).map_err(storage)?,
-                ));
+                let mut writer = zstd::stream::write::Encoder::new(Vec::new(), 1).map_err(storage)?;
+                serde_json::to_writer(&mut writer, item).map_err(storage)?;
+                chunks.push((digest.clone(), writer.finish().map_err(storage)?));
             }
             manifest.push(digest);
         }
         if let Some(hot) = &mut hot {
-            hot.push(']');
+            hot.push(b']');
         }
         Ok(Self {
             manifest: serde_json::to_string(&manifest).map_err(storage)?,
             chunks,
             parameters,
-            hot,
+            hot: hot.map(String::from_utf8).transpose().map_err(storage)?,
             bytes,
         })
     }
@@ -226,6 +278,25 @@ impl Encoded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn juling_partial_checkpoint_accounts_for_new_bytes_without_a_hot_copy() {
+        let connection = Connection::open_in_memory().unwrap();
+        super::super::initialize(&connection).unwrap();
+        let body = serde_json::json!({"type":"message","content":"中文\n\"".repeat(513)});
+        let args = serde_json::json!({"instructions": "保留字节"});
+        let encoded = Encoded::prepare_partial(&connection, "client", std::slice::from_ref(&body), &[], Some(&args)).unwrap();
+        assert!(encoded.hot.is_none());
+        let (digest, chunk) = &encoded.chunks[0];
+        let text = serde_json::to_vec(&body).unwrap();
+        assert_eq!(zstd::decode_all(chunk.as_slice()).unwrap(), text);
+        assert_eq!(encoded.bytes, text.len() + 2 + args.to_string().len());
+        let exact = encoded.manifest.len() + args.to_string().len() + chunk.len() + digest.len();
+        assert!(encoded.partial_fits(exact));
+        assert!(!encoded.partial_fits(exact - 1));
+        let complete = Encoded::prepare(&connection, "client", &[body.clone(), body.clone()], &[], Some(&args)).unwrap();
+        assert_eq!(complete.hot.unwrap(), serde_json::json!([body, body]).to_string());
+    }
 
     #[test]
     fn checkpoint_preparation_compresses_only_new_chunks_for_the_current_caller() {

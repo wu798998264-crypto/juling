@@ -20,6 +20,8 @@ import { formatCodexLoginProvider, getCodexAuthMetadata, getCodexPlanFilterKey, 
 import { canAddCodexAccountToLocalAccess, filterCodexLocalAccessAccountIds } from "../utils/codexLocalAccessAccounts";
 import { extractCodexQuotaErrorCode, extractCodexQuotaErrorStatusCode, isVerboseCodexQuotaErrorMessage, summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
+import { useStaticCountdownNow } from "../hooks/useStaticCountdownNow";
+import { collectCodexResetTargetMs } from "../utils/staticCountdownClock";
 import { withCodexRemotePresentation } from '../utils/codexRemotePresentation';
 import { isCodexIdTokenReauthReason } from "../utils/codexSwitchAuthFailure";
 import { CODEX_PLAN_BADGE_STYLE_CHANGED_EVENT, getCodexPlanBadgeStyle, type CodexPlanBadgeStyle } from "../utils/codexPreferences";
@@ -521,6 +523,9 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       };
     }, []);
   
+    const countdownTargets = useMemo(() => collectCodexResetTargetMs(accounts), [accounts]);
+    const countdownNowMs = useStaticCountdownNow(countdownTargets);
+
     const accountPresentations = useMemo(() => {
       const map = new Map<
         string,
@@ -528,16 +533,16 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       >();
       // planBadgeStyle forces rebuild when quick-settings style changes (event-driven).
       void planBadgeStyle;
-      accounts.forEach((a) => map.set(a.id, buildCodexAccountPresentation(a, t)));
+      accounts.forEach((a) => map.set(a.id, buildCodexAccountPresentation(a, t, countdownNowMs)));
       return map;
-    }, [accounts, t, planBadgeStyle]);
+    }, [accounts, t, planBadgeStyle, countdownNowMs]);
   
     const resolvePresentation = useCallback(
       (account: CodexAccount) => {
-        const presentation = accountPresentations.get(account.id) ?? buildCodexAccountPresentation(account, t);
+        const presentation = accountPresentations.get(account.id) ?? buildCodexAccountPresentation(account, t, countdownNowMs);
         return withCodexRemotePresentation(account,presentation,apiKeyUsageMap[account.id]?.summary,t('common.apiBudget.gatewayName'));
       },
-      [accountPresentations, apiKeyUsageMap, t],
+      [accountPresentations, apiKeyUsageMap, t, countdownNowMs],
     );
   
     const resolveSubscriptionPresentation = useCallback(

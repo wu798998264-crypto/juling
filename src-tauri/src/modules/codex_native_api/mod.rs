@@ -48,6 +48,10 @@ mod http;
 mod http_compression;
 pub mod identity;
 mod images;
+pub(crate) mod large_upload;
+mod large_upload_reopen;
+#[cfg(test)]
+mod large_upload_http_tests;
 mod lifecycle;
 mod mapping;
 mod multi_agent_compat;

@@ -335,6 +335,61 @@ export function AntigravityTokenUsagePage({
     await runSync(true);
   }, [runSync, t]);
 
+  const closeConversationDetail = useCallback(() => {
+    detailReqRef.current += 1;
+    setSelectedConvId(null);
+    setConvDetail(null);
+    setConvDetailError('');
+    setConvDetailLoading(false);
+  }, []);
+
+  const changeDataDir = useCallback(
+    async (customDir: string | null) => {
+      const query = latestQueryRef.current ?? queryPayload;
+      const sVer = ++syncVersionRef.current;
+      setSyncing(true);
+      setError('');
+      try {
+        const res = await setAntigravityTokenUsageDataDir(customDir, {
+          ...query,
+          page: 1,
+        });
+        if (sVer !== syncVersionRef.current) return;
+        const currentQuery = latestQueryRef.current ?? queryPayload;
+        // A read started during the scan may still use the previous folder.
+        queryVersionRef.current++;
+        setPage(1);
+        closeConversationDetail();
+        // The catalog covers the whole folder, even when the old filters match no rows.
+        const { catalog } = res.summary;
+        const { model, workspace } = currentQuery;
+        const missingModel = model && !catalog.models.some((item) => item.modelId === model);
+        const missingWorkspace = workspace
+          && !catalog.workspaces.some((item) => item.workspaceKey === workspace);
+        if (missingModel) setModelFilter('');
+        if (missingWorkspace) setWorkspaceFilter('');
+        // A reset schedules a fresh read through the queryPayload effect.
+        const filtersReset = Boolean(missingModel || missingWorkspace);
+        if (currentQuery === query || filtersReset) {
+          // Keep directory controls available even if the fresh read fails.
+          setBundle(res);
+          setLoading(filtersReset);
+        } else if (currentQuery.page === 1) {
+          void loadQuery(currentQuery);
+        }
+      } catch (err) {
+        if (sVer === syncVersionRef.current) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      } finally {
+        if (sVer === syncVersionRef.current) {
+          setSyncing(false);
+        }
+      }
+    },
+    [loadQuery, queryPayload, closeConversationDetail],
+  );
+
   const handleChooseDataDir = useCallback(async () => {
     const picked = await openDialog({
       directory: true,
@@ -342,56 +397,10 @@ export function AntigravityTokenUsagePage({
       defaultPath: bundle?.settings.effectiveDataDir || undefined,
     });
     if (!picked || typeof picked !== 'string') return;
-    const qVer = ++queryVersionRef.current;
-    const sVer = ++syncVersionRef.current;
-    setSyncing(true);
-    setError('');
-    try {
-      const res = await setAntigravityTokenUsageDataDir(picked, {
-        ...queryPayload,
-        page: 1,
-      });
-      if (qVer === queryVersionRef.current && sVer === syncVersionRef.current) {
-        setPage(1);
-        setBundle(res);
-        setLoading(false);
-      }
-    } catch (err) {
-      if (sVer === syncVersionRef.current) {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      if (sVer === syncVersionRef.current) {
-        setSyncing(false);
-      }
-    }
-  }, [bundle?.settings.effectiveDataDir, queryPayload]);
+    await changeDataDir(picked);
+  }, [bundle?.settings.effectiveDataDir, changeDataDir]);
 
-  const handleResetDataDir = useCallback(async () => {
-    const qVer = ++queryVersionRef.current;
-    const sVer = ++syncVersionRef.current;
-    setSyncing(true);
-    setError('');
-    try {
-      const res = await setAntigravityTokenUsageDataDir(null, {
-        ...queryPayload,
-        page: 1,
-      });
-      if (qVer === queryVersionRef.current && sVer === syncVersionRef.current) {
-        setPage(1);
-        setBundle(res);
-        setLoading(false);
-      }
-    } catch (err) {
-      if (sVer === syncVersionRef.current) {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      if (sVer === syncVersionRef.current) {
-        setSyncing(false);
-      }
-    }
-  }, [queryPayload]);
+  const handleResetDataDir = useCallback(() => changeDataDir(null), [changeDataDir]);
 
   const handleToggleRehydrate = useCallback(async () => {
     if (!bundle?.settings) return;
@@ -438,14 +447,6 @@ export function AntigravityTokenUsagePage({
         setConvDetailLoading(false);
       }
     }
-  }, []);
-
-  const closeConversationDetail = useCallback(() => {
-    detailReqRef.current += 1;
-    setSelectedConvId(null);
-    setConvDetail(null);
-    setConvDetailError('');
-    setConvDetailLoading(false);
   }, []);
 
   useEscCloseTopmost(Boolean(selectedConvId), closeConversationDetail, detailDialogRef);

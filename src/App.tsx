@@ -25,6 +25,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import type { LogViewerMode } from './components/LogViewerModal';
 import { ChevronRight, Command, FileText, FolderOpen, RefreshCw, X } from 'lucide-react';
@@ -69,7 +70,7 @@ import { useSponsorStore } from './stores/useSponsorStore';
 import { useRemoteConfigStore } from './stores/useRemoteConfigStore';
 import type { UpdateCheckResult, UpdateInfo } from './components/UpdateNotification';
 import type {
-  VersionJumpInfo, UpdateRuntimeInfo, UpdateCheckSource,
+  VersionJumpInfo, UpdateCheckSource,
   LinuxUpdateProgressPayload, UpdateAction,
 } from './types/updater';
 import type { RemoteUpdatePromptMode } from './types/remoteConfig';
@@ -93,6 +94,8 @@ import {
 import { initializeAntigravityWakeupState } from './services/antigravityWakeupStateService';
 import { UpdatePromptPolicy } from './utils/updatePromptPolicy';
 import { createUpdaterDownloadProgress } from './utils/updaterDownloadProgress';
+import { useUpdaterRuntime } from './hooks/useUpdaterRuntime';
+import { canInstallUpdateInAppForRuntime } from './utils/linuxUpdateProgress';
 import {
   dispatchExternalProviderImportEvent,
   normalizeExternalProviderImportPayload,
@@ -113,7 +116,12 @@ import { prepareCodexLocalAccessForRestart } from './services/codexLocalAccessSe
 import { applyReducedMotion } from './utils/reducedMotion';
 import { initLocalTimeZone } from './utils/localTimeZone';
 import { isCodexInstanceAccountConflict } from './utils/codexInstanceLaunchConflict';
-import { resolveUpdateApplyFailureMessage, type UpdateApplyFailureStage } from './utils/updateApplyFailureMessage';
+import {
+  resolveUpdateActionAfterApplyFailure,
+  resolveUpdateApplyFailureMessage,
+  shouldResetPendingUpdateOnApplyFailure,
+  type UpdateApplyFailureStage,
+} from './utils/updateApplyFailureMessage';
 import {
   applyWebviewUiScale,
   isUiScaleResetKey,
@@ -785,8 +793,6 @@ function MainApp() {
   const [appPathScanError, setAppPathScanError] = useState('');
   const [versionJumpInfo, setVersionJumpInfo] = useState<VersionJumpInfo | null>(null);
   const [showVersionJumpNotification, setShowVersionJumpNotification] = useState(false);
-  const [updateRuntimeInfo, setUpdateRuntimeInfo] = useState<UpdateRuntimeInfo | null>(null);
-  const [updateRuntimeInfoLoaded, setUpdateRuntimeInfoLoaded] = useState(false);
   const [updateNotificationInfo, setUpdateNotificationInfo] = useState<UpdateInfo | null>(null);
   const [updateNotificationChecking, setUpdateNotificationChecking] = useState(false);
   const [updateRemindersEnabled, setUpdateRemindersEnabled] = useState(false);
@@ -1185,6 +1191,10 @@ function MainApp() {
     void invoke('update_log', { level, message }).catch(() => {});
   }, []);
 
+  const {
+    updateRuntimeInfo, updateRuntimeInfoLoaded, updateRuntimeInfoRef, loadUpdateRuntimeInfo, runUpdaterCheck,
+  } = useUpdaterRuntime(writeUpdateLog);
+
   const openAutomaticUpdatePrompt = useCallback((
     version: string,
     mode: RemoteUpdatePromptMode,
@@ -1244,13 +1254,19 @@ function MainApp() {
   const prepareUpdateNotificationInfo = useCallback(async (update: UpdaterUpdate): Promise<UpdateInfo> => {
     const { releaseNotes, releaseNotesZh } = parseUpdaterReleaseNotes(update.body);
     const currentVersion = update.currentVersion || (await getVersion());
+    const runtime = updateRuntimeInfoRef.current;
+    const manualOnly = !canInstallUpdateInAppForRuntime(runtime, isLinux || isWindowsPlatform());
     return {
       current_version: currentVersion,
       latest_version: update.version,
-      download_url: resolveUpdaterDownloadUrl(update.version, update.rawJson),
+      download_url: resolveUpdaterDownloadUrl(
+        update.version,
+        manualOnly ? undefined : update.rawJson,
+        runtime?.windows_portable,
+      ),
       release_notes: releaseNotes, release_notes_zh: releaseNotesZh,
     };
-  }, []);
+  }, [isLinux, updateRuntimeInfoRef]);
 
   const handleUpdateCheckResult = useCallback((result: UpdateCheckResult) => {
     const latestVersion = result.latestVersion;
@@ -1297,34 +1313,6 @@ function MainApp() {
 
   useEffect(() => {
     let cancelled = false;
-
-    invoke<UpdateRuntimeInfo>('get_update_runtime_info')
-      .then((info) => {
-        if (cancelled) {
-          return;
-        }
-        setUpdateRuntimeInfo(info);
-      })
-      .catch((error) => {
-        if (cancelled) {
-          return;
-        }
-        console.error('[App] Failed to load update runtime info:', error);
-        writeUpdateLog('warn', `加载更新运行时信息失败: error=${sanitizeUpdaterErrorMessage(error)}`);
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setUpdateRuntimeInfoLoaded(true);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [writeUpdateLog]);
-
-  useEffect(() => {
-    let cancelled = false;
     const preferenceRevision = updatePromptPolicyRef.current.revision;
     invoke<{
       auto_check?: boolean;
@@ -1359,23 +1347,7 @@ function MainApp() {
     };
   }, [applyUpdateReminderPreference]);
 
-  const isLinuxManagedUpdate = updateRuntimeInfo?.platform === 'linux'
-    && updateRuntimeInfo.linux_managed_install_supported;
-
-  const getUpdaterCheckTarget = useCallback((): string | undefined => {
-    if (typeof updateRuntimeInfo?.updater_target !== 'string') {
-      return undefined;
-    }
-
-    const target = updateRuntimeInfo.updater_target.trim();
-    return target.length > 0 ? target : undefined;
-  }, [updateRuntimeInfo]);
-
-  const runUpdaterCheck = useCallback(async () => {
-    const { check } = await import('@tauri-apps/plugin-updater');
-    const target = getUpdaterCheckTarget();
-    return target ? check({ target }) : check();
-  }, [getUpdaterCheckTarget]);
+  const canInstallUpdateInApp = canInstallUpdateInAppForRuntime(updateRuntimeInfo, isLinux || isWindowsPlatform());
 
   const closeUpdaterHandle = useCallback(async (handle: UpdaterUpdate | null | undefined) => {
     if (!handle) {
@@ -1528,27 +1500,48 @@ function MainApp() {
     } catch (error) {
       console.error('[App] Failed to apply pending update:', error);
       const compactError = sanitizeUpdaterErrorMessage(error);
+      const runtimeInfo = updateRuntimeInfoRef.current ?? updateRuntimeInfo;
       const errorMessage = resolveUpdateApplyFailureMessage(
         t,
         failureStage,
-        updateRuntimeInfo?.macos_translocated === true,
+        runtimeInfo?.macos_translocated === true,
       );
-      setUpdateRetryStatus('');
-      setUpdateDownloadError(errorMessage);
-      setUpdateErrorDetails(compactError);
+      // Only reset out of ready when the pending update has not been installed yet.
+      const shouldResetReadyState = shouldResetPendingUpdateOnApplyFailure(
+        failureStage,
+        shouldInstall,
+      );
+      const failedPendingUpdate = shouldResetReadyState ? pendingSilentUpdateRef.current : null;
+      if (shouldResetReadyState) {
+        pendingSilentUpdateRef.current = null;
+      }
       writeUpdateLog(
         'error',
         `用户手动应用更新失败: stage=${failureStage}, error=${compactError}`,
       );
+      if (shouldResetReadyState) {
+        setSilentUpdateVersion(null);
+        setUpdateAction((prev) =>
+          resolveUpdateActionAfterApplyFailure(prev, targetVersion, failureStage, shouldInstall),
+        );
+      }
+      setUpdateRetryStatus('');
+      setUpdateDownloadError(errorMessage);
+      setUpdateErrorDetails(compactError);
+      if (failedPendingUpdate) {
+        await closeUpdaterHandle(failedPendingUpdate);
+      }
       await restoreCodexLocalAccessAfterRelaunchFailure();
       throw error;
     }
   }, [
+    closeUpdaterHandle,
     prepareCodexLocalAccessBeforeRelaunch,
     restoreCodexLocalAccessAfterRelaunchFailure,
     silentUpdateVersion,
     updateAction,
     updateRuntimeInfo,
+    updateRuntimeInfoRef,
     t,
     writeUpdateLog,
   ]);
@@ -1870,8 +1863,32 @@ function MainApp() {
     }
 
     const expectedVersion = updateAction.version;
+    const runtimeInfo = await loadUpdateRuntimeInfo();
+    const linuxManagedUpdate = runtimeInfo?.platform === 'linux'
+      && runtimeInfo.linux_managed_install_supported;
+    const inAppUpdateSupported = canInstallUpdateInAppForRuntime(runtimeInfo, isLinux || isWindowsPlatform());
+
+    if (!inAppUpdateSupported) {
+      const downloadUrl =
+        (!runtimeInfo?.windows_portable && updateNotificationInfo?.latest_version === expectedVersion
+          ? updateNotificationInfo.download_url
+          : '')
+        || resolveUpdaterDownloadUrl(expectedVersion, undefined, runtimeInfo?.windows_portable);
+      writeUpdateLog(
+        'info',
+        `当前安装方式(${runtimeInfo?.platform || 'unknown'})不支持应用内更新，改为打开手动下载链接: version=${expectedVersion}`,
+      );
+      try {
+        await openUrl(downloadUrl);
+      } catch {
+        window.open(downloadUrl, '_blank');
+      }
+      closeUpdateNotification();
+      return;
+    }
+
     try {
-      if (isLinuxManagedUpdate) {
+      if (linuxManagedUpdate) {
         await runLinuxManagedUpdate(expectedVersion);
       } else {
         await runSharedUpdateDownload(expectedVersion);
@@ -1882,12 +1899,15 @@ function MainApp() {
       openUpdateNotificationDetails();
     }
   }, [
+    closeUpdateNotification,
     handleApplyPendingUpdate,
-    isLinuxManagedUpdate,
+    isLinux,
+    loadUpdateRuntimeInfo,
     openUpdateNotificationDetails,
     runLinuxManagedUpdate,
     runSharedUpdateDownload,
     updateAction,
+    updateNotificationInfo,
     writeUpdateLog,
   ]);
 
@@ -2172,7 +2192,12 @@ function MainApp() {
 
         writeUpdateLog('info', '启动检查立即执行');
 
-        if (autoInstall && !isLinuxManagedUpdate) {
+        const runtimeInfo = await loadUpdateRuntimeInfo();
+        const linuxManagedUpdate = runtimeInfo?.platform === 'linux'
+          && runtimeInfo.linux_managed_install_supported;
+        const inAppUpdateSupported = canInstallUpdateInAppForRuntime(runtimeInfo, isLinux || isWindowsPlatform());
+
+        if (autoInstall && inAppUpdateSupported && !linuxManagedUpdate) {
           // Silent update: check and download in background, install on restart
           console.log('[App] Auto-install enabled, attempting silent update...');
           writeUpdateLog('info', '后台自动更新已开启，尝试静默检查并下载');
@@ -2180,7 +2205,7 @@ function MainApp() {
           try {
             const silentCheckStartedAt = performance.now();
             const update = await retryWithBackoff(
-              async () => runUpdaterCheck(),
+              async () => runUpdaterCheck(runtimeInfo),
               {
                 delaysMs: UPDATE_CHECK_RETRY_DELAYS_MS,
                 shouldRetry: isRetryableUpdaterError,
@@ -2300,17 +2325,23 @@ function MainApp() {
           }
         } else {
           // Auto-check only opens the dialog after a real update is found.
-          if (autoInstall && isLinuxManagedUpdate) {
+          if (autoInstall && linuxManagedUpdate) {
             writeUpdateLog(
               'info',
-              `Linux 包管理安装(${updateRuntimeInfo?.linux_install_kind || 'unknown'})跳过静默下载，改为左上角一键安装入口`,
+              `Linux 包管理安装(${runtimeInfo?.linux_install_kind || 'unknown'})跳过静默下载，改为左上角一键安装入口`,
             );
+          } else if (autoInstall && !inAppUpdateSupported) {
+            writeUpdateLog(
+              'info',
+              `当前安装方式(${runtimeInfo?.platform || 'unknown'})跳过静默下载，仅展示手动下载入口`,
+            );
+          } else {
+            writeUpdateLog('info', '后台自动更新关闭，先执行无弹窗检查，仅在发现新版本时显示左上角入口');
           }
-          writeUpdateLog('info', '后台自动更新关闭，先执行无弹窗检查，仅在发现新版本时显示左上角入口');
           try {
             const manualCheckStartedAt = performance.now();
             const update = await retryWithBackoff(
-              async () => runUpdaterCheck(),
+              async () => runUpdaterCheck(runtimeInfo),
               {
                 delaysMs: UPDATE_CHECK_RETRY_DELAYS_MS,
                 shouldRetry: isRetryableUpdaterError,
@@ -2435,12 +2466,12 @@ function MainApp() {
     closeUpdaterHandle,
     fetchRemoteConfigState,
     handleUpdateCheckResult,
-    isLinuxManagedUpdate,
+    isLinux,
+    loadUpdateRuntimeInfo,
     openAutomaticUpdatePrompt,
     prepareUpdateNotificationInfo,
     runSharedUpdateDownload,
     runUpdaterCheck,
-    updateRuntimeInfo?.linux_install_kind,
     updateRuntimeInfoLoaded,
     writeUpdateLog,
   ]);
@@ -3374,6 +3405,8 @@ function MainApp() {
             actionState={updateAction.state}
             actionVersion={updateAction.version}
             actionProgress={updateAction.progress}
+            requiresInstall={updateAction.requiresInstall}
+            manualDownloadOnly={!canInstallUpdateInApp}
             actionRetryStatus={updateRetryStatus}
             actionError={updateDownloadError}
             actionErrorDetails={updateErrorDetails}

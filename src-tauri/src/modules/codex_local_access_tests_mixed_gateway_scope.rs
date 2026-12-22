@@ -19,6 +19,7 @@ fn mixed_scope_fixture() -> (CodexAccount, super::CodexInstanceModelRouting) {
     crate::modules::codex_account::save_account(&oauth).unwrap();
     crate::modules::codex_account::save_account(&provider).unwrap();
     let routing = super::CodexInstanceModelRouting {
+        catalog: None,
         enabled: true,
         version: 1,
         routes: vec![super::CodexInstanceApiRoute {

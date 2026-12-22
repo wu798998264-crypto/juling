@@ -173,6 +173,7 @@ export interface ProviderPageConfig<TAccount extends ProviderAccountBase> {
   dataService: ProviderDataService;
   /** 获取展示用 email/displayName */
   getDisplayEmail: (account: TAccount) => string;
+  isAuthExpiredError?: (error: unknown) => boolean;
   /** 切号注入成功后的扩展回调（可选） */
   onInjectSuccess?: (params: {
     accountId: string;
@@ -682,6 +683,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     defaultAddTab: defaultAddTabConfig,
     oauthAutoPrepare: oauthAutoPrepareConfig,
     dataService,
+    isAuthExpiredError,
     searchPersistenceField,
     defaultSortBy: defaultSortByConfig,
     onExternalImportCompleted,
@@ -1070,9 +1072,9 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         console.error(e);
         if (requestId === refreshRequestId.current) {
           setMessage({
-            text: t('common.shared.refreshFailed', {
-              error: String(e).replace(/^Error:\s*/, '').trim(),
-            }),
+            text: isAuthExpiredError?.(e)
+              ? t('common.shared.quota.authExpired')
+              : t('common.shared.refreshFailed', { error: String(e).replace(/^Error:\s*/, '').trim() }),
             tone: 'error',
           });
         }
@@ -1080,7 +1082,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         if (requestId === refreshRequestId.current) setRefreshing(null);
       }
     },
-    [refreshToken, t],
+    [isAuthExpiredError, refreshToken, t],
   );
 
   const handleRefreshAll = useCallback(async () => {

@@ -3,6 +3,7 @@ import type { CodexInstanceApiRoute, CodexInstanceModelRouting } from "../types/
 export const buildCodexModelRoutingValue = (
   enabled: boolean,
   routes: CodexInstanceApiRoute[],
+  catalog?: CodexInstanceModelRouting["catalog"],
 ): CodexInstanceModelRouting => ({
   // null means "no update" to Tauri. Retain routes while explicitly disabling.
   enabled,
@@ -12,6 +13,7 @@ export const buildCodexModelRoutingValue = (
     selectedModels: route.selectedModels?.slice(),
     extraModels: route.extraModels?.slice(),
   })),
+  ...(catalog && { catalog }),
 });
 
 export const areCodexModelRoutingsEqual = (

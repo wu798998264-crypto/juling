@@ -165,7 +165,7 @@ export function resolveEffectiveAntigravityQuota(
   if (!quota) {
     return undefined;
   }
-  if (accountDisabled || quota.is_forbidden || quota.quota_summary_stale) {
+  if (accountDisabled || quota.is_forbidden || quota.quota_summary_stale || quota.quota_data_stale) {
     return quota;
   }
 

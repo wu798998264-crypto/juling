@@ -417,12 +417,41 @@ async fn send_inner(
         let request = request.map_err(|error| super::diagnostics::transport_failure(
             502, "upstream_request_invalid", "Unable to prepare the upstream request", &error,
         ))?;
+        if let Some(bytes) = request.body().and_then(reqwest::Body::as_bytes) {
+            tracker.network_recovery.observe_request_bytes(bytes.len() as u64);
+            tracker.network_recovery.check()?;
+        }
         let compress = codex_backend
             && !prepared.route.chatgpt_plan
             && !super::http_compression::has_duplicate_inline_images(&body);
         let (request, plain_request) =
             compress_request(state, &prepared.execution, request, compress).await?;
-        if let Err(error) = tracker.check_quota_before_send() {
+        tracker.network_recovery.check()?;
+        let mut open_deadline = deadline.cap(prepared.execution.prepare_deadline());
+        let mut send_slot = None;
+        let mut quota = tracker.check_quota_before_send();
+        if quota.is_ok() && tokio::time::Instant::now() < open_deadline {
+            if let Some(upload) = tracker.large_upload.as_mut() {
+                let (slot, waited) = match upload.reserve_send(&state.large_uploads, state.stop.clone(), deadline).await {
+                    Ok(admission) => admission,
+                    Err(error) if matches!(error.code, "large_upload_retry_busy" | "upstream_total_timeout") =>
+                        return Err(last_upstream_failure.unwrap_or(error)),
+                    Err(error) => return Err(error),
+                };
+                if !waited.is_zero() {
+                    open_deadline = deadline.cap(open_deadline + waited);
+                    prepared.execution.open_deadline = open_deadline;
+                    previous_open_deadline = Some(open_deadline);
+                    tracker.network_recovery.check()?;
+                    quota = tracker.check_quota_before_send();
+                }
+                if quota.is_ok() {
+                    send_slot = Some(slot);
+                }
+            }
+        }
+        // Both checks share the same replay and account ownership constraints.
+        if let Err(error) = quota {
             let safe_replay = mapping::local_quota_prepared_replay_is_safe(prepared);
             if error.code == "quota_reserved"
                 && error.upstream_not_sent
@@ -478,7 +507,6 @@ async fn send_inner(
         }
         let mut stop = state.stop.clone();
         let mut connect_failed = false;
-        let open_deadline = deadline.cap(prepared.execution.prepare_deadline());
         if tokio::time::Instant::now() >= open_deadline {
             return Err(if tokio::time::Instant::now() >= deadline {
                 total_timeout()
@@ -486,56 +514,87 @@ async fn send_inner(
                 super::connection_error::timeout(&prepared.route)
             });
         }
-        let mut inspecting_rejection = false;
-        let result = tokio::select! {
-            biased;
-            _ = stop.wait() => Err(stopping_error()),
-            result = deadline::timeout_at(open_deadline, async {
-                tracker.begin_attempt("http");
-                if let Some(bytes) = request.body().and_then(reqwest::Body::as_bytes) { tracker.upstream_request_bytes(bytes.len()); }
-                tracker.capability_fallback(prepared.capability_fallback.clone());
-                tracker.payload_with("upstream_request", "http", request.headers(), || body.to_string());
-                tracker.upstream_headers(request.headers());
-                tracker.quota_request_started();
-                let response = client.execute(request).await?;
-                // Keep decoder/read failures separate from connection failures:
-                // an error body is not permission to replay a dispatched turn.
-                if matches!(response.status().as_u16(), 400 | 415) {
-                    if let Some(plain) = plain_request {
-                        inspecting_rejection = true;
-                        let (response, safe) = match super::http_compression::rejected_before_execution(response).await {
-                            Ok(result) => result,
-                            Err(error) => return Ok(Err(error)),
-                        };
-                        inspecting_rejection = false;
-                        if !safe { return Ok(Ok(response)); }
-                        tracker.attempt_result(response.status().as_u16(), false, Some("compressed_request_rejected"));
-                        drop(response);
-                        tracker.begin_attempt("http");
-                        if let Some(bytes) = plain.body().and_then(reqwest::Body::as_bytes) { tracker.upstream_request_bytes(bytes.len()); }
-                        tracker.upstream_headers(plain.headers());
-                        return client.execute(plain).await.map(Ok);
+        if let Some(upload) = tracker.large_upload.as_mut() {
+            upload.start_send();
+        }
+        let mut next_request = request;
+        let mut fallback = plain_request;
+        let mut first = true;
+        // Re-enter the wire queue only for an explicit pre-execution rejection.
+        // A queue wait may pause opening, never the total or recovery deadline.
+        let result = loop {
+            let next = next_request;
+            tracker.upload_reopen = if tracker.large_upload.is_some() && !compact && raw.is_none() && !mixed_provider_responses(prepared) {
+                super::large_upload_reopen::Candidate::capture(prepared, &body, &next)
+            } else { None };
+            let sent = tokio::select! {
+                biased;
+                _ = stop.wait() => return Err(stopping_error()),
+                result = deadline::timeout_at(open_deadline, async {
+                    tracker.begin_attempt("http");
+                    if let Some(bytes) = next.body().and_then(reqwest::Body::as_bytes) {
+                        tracker.upstream_request_bytes(bytes.len());
                     }
-                }
-                Ok(Ok(response))
-            }) => match result {
-                Ok(Ok(value)) => Ok(value),
+                    if first {
+                        tracker.capability_fallback(prepared.capability_fallback.clone());
+                        tracker.payload_with("upstream_request", "http", next.headers(), || body.to_string());
+                    }
+                    tracker.upstream_headers(next.headers());
+                    if first { tracker.quota_request_started(); }
+                    client.execute(next).await
+                }) => result,
+            };
+            let response = match sent {
+                Ok(Ok(value)) => value,
                 Ok(Err(error)) => {
                     connect_failed = error.is_connect() || error.is_builder();
-                    Err(super::connection_error::request(&prepared.route, &error))
-                },
-                Err(_) if inspecting_rejection => Ok(Err(ServiceError::new(504, "upstream_idle_timeout", "Upstream compression rejection body did not complete before the deadline"))),
-                Err(_) if tokio::time::Instant::now() >= deadline => Err(total_timeout()),
-                Err(_) => Err(super::connection_error::timeout(&prepared.route)),
+                    break Err(super::connection_error::request(&prepared.route, &error));
+                }
+                Err(_) if tokio::time::Instant::now() >= deadline => break Err(total_timeout()),
+                Err(_) => break Err(super::connection_error::timeout(&prepared.route)),
+            };
+            if let Some(slot) = send_slot.take() {
+                slot.finish(response.status().is_success(), false);
             }
+            let Some(plain) = fallback.take().filter(|_| matches!(response.status().as_u16(), 400 | 415)) else {
+                break Ok(response);
+            };
+            // A stalled or damaged error body cannot establish that replay is safe.
+            let (response, safe) = tokio::select! {
+                _ = stop.wait() => return Err(stopping_error()),
+                result = deadline::timeout_at(open_deadline, super::http_compression::rejected_before_execution(response)) =>
+                    result.map_err(|_| ServiceError::new(504, "upstream_idle_timeout",
+                        "Upstream compression rejection body did not complete before the deadline"))??,
+            };
+            if !safe { break Ok(response); }
+            tracker.network_recovery.check()?;
+            if let Some(upload) = tracker.large_upload.as_mut() {
+                let (slot, waited) = match upload.reserve_send(&state.large_uploads, state.stop.clone(), deadline).await {
+                    Ok(admission) => admission,
+                    Err(error) if matches!(error.code, "large_upload_retry_busy" | "upstream_total_timeout") => break Ok(response),
+                    Err(error) => return Err(error),
+                };
+                open_deadline = deadline.cap(open_deadline + waited);
+                tracker.network_recovery.check()?;
+                if !waited.is_zero() && tracker.check_quota_before_send().is_err() {
+                    break Ok(response);
+                }
+                send_slot = Some(slot);
+            }
+            if tokio::time::Instant::now() >= open_deadline { break Ok(response); }
+            tracker.attempt_result(response.status().as_u16(), false, Some("compressed_request_rejected"));
+            next_request = plain;
+            first = false;
         };
         let mut response = match result {
-            Ok(Ok(value)) => {
+            Ok(value) => {
                 tracker.network_recovery.recovered();
                 value
             },
-            Ok(Err(error)) => return Err(error),
             Err(error) => {
+                if let Some(slot) = send_slot.take() {
+                    slot.finish(false, error.transport_failure_kind().is_some());
+                }
                 if connect_failed {
                     // This candidate has no upstream outcome to retain, but its
                     // failed pool must not be reused by the next client request.
@@ -712,6 +771,7 @@ async fn send_inner(
         let mut capability_rejection = false;
         let mut official_failure = None;
         let mut upstream_error_code = None;
+        let mut audio_rejection = false;
         let mut explicit_capacity = false;
         let mut exhausted = None;
         if !status.is_success() {
@@ -742,12 +802,23 @@ async fn send_inner(
             exhausted = inspected.10.as_ref().and_then(super::quota_exhaustion::code);
             explicit_capacity = inspected.10.as_ref().is_some_and(super::overload::event);
             if explicit_capacity { tracker.observe_overload(); }
+            audio_rejection = inspected.10.as_ref().is_some_and(|error| {
+                super::request_compat::audio_rejection(prepared, inspected.0.status().as_u16(), error)
+            });
             let allow_field_repair = match prepared.route.wire_api {
                 WireApi::Responses => !prepared.route.chatgpt_plan,
                 WireApi::Chat => !prepared.route.chatgpt,
                 WireApi::Anthropic => false,
             };
-            if allow_field_repair && inspected.10.as_ref().is_some_and(|error| tracker.field_compat.rejected_for(prepared, &body, inspected.0.status().as_u16(), error)) {
+            if !inspected.9 && allow_field_repair && inspected.10.as_ref().is_some_and(|error| tracker.field_compat.rejected_for(prepared, &body, inspected.0.status().as_u16(), error)) {
+                // A field repair can itself be refused admission. Preserve the actual upstream reason.
+                let wait = retry_after_headers(inspected.0.headers()).max(inspected.3);
+                let code = inspected.8.as_deref().unwrap_or("upstream_http_error");
+                let message = inspected.2.clone().unwrap_or_else(|| "Upstream rejected the request".into());
+                last_upstream_failure = Some(ServiceError::new(inspected.0.status().as_u16(), "upstream_http_error", message.clone())
+                    .with_error_details(serde_json::json!({"code":code,"message":message}))
+                    .with_credential_scope(inspected.1)
+                    .with_retry_after(wait));
                 tracker.field_compat.commit_reasoning(prepared);
                 tracker.attempt_result(400, false, Some(tracker.field_compat.reason()));
                 continue;
@@ -765,7 +836,11 @@ async fn send_inner(
             upstream_error_code = inspected.8.clone();
             execution_observed = inspected.9;
             tracker.capture_request_fault(request_scoped);
-            tracker.attempt_result(status.as_u16(), false, Some(inspected.8.as_deref().unwrap_or("upstream_http_error")));
+            tracker.attempt_result(status.as_u16(), false, Some(if audio_rejection {
+                "upstream_audio_unsupported"
+            } else {
+                inspected.8.as_deref().unwrap_or("upstream_http_error")
+            }));
         }
         // A provider device refusal is terminal for this request. Preserve its
         // error and let the final report record the original request timestamp;
@@ -823,6 +898,25 @@ async fn send_inner(
                 send_attempts = 0; status_attempts = 0; open_attempts = 1; refreshed = false;
                 continue;
             }
+        }
+        if audio_rejection && !execution_observed {
+            state.host.note_astra_audio_rejection(&prepared.caller, &prepared.route);
+            if !credential_limit_allows(policy, credential_attempts)
+                || prepared.request.excluded_account_ids.len() >= super::capabilities::MAX_REPLACEMENTS
+            {
+                return Ok(response);
+            }
+            tracker.release_route();
+            if mapping::retry_audio(state, prepared).await? {
+                drop(response);
+                credential_attempts += 1;
+                tracker.routed(&prepared.caller, &prepared.route, &prepared.request.model);
+                tracker.routing_identity(&prepared.request);
+                tracker.track_rebuild(prepared.binding.rebuild_abort_handle());
+                tracker.prepared_metadata(&prepared);
+                continue;
+            }
+            return Ok(response);
         }
         if capability_rejection
             && prepared.capability_fallback_enabled

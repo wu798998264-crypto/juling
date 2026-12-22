@@ -40,6 +40,7 @@ async fn refresh_account_quota_after_login(account: models::Account) -> models::
 async fn save_oauth_account(
     token_res: modules::oauth::TokenResponse,
     details: modules::account::AccountNoteUpdate,
+    target_account_id: Option<String>,
 ) -> Result<models::Account, String> {
     let refresh_token = token_res.refresh_token.ok_or_else(|| {
         let msg = "未获取到刷新令牌，请在 Google 账号权限中撤销聚灵的旧授权后重试。".to_string();
@@ -65,17 +66,20 @@ async fn save_oauth_account(
     )
     .with_oauth_metadata(token_res.oauth_client_key, token_res.id_token);
 
-    let mut account = modules::upsert_account(
+    let mut account = modules::account::upsert_account_for_oauth(
         user_info.email.clone(),
         user_info.get_display_name(),
         token_data,
+        target_account_id.as_deref(),
     )
     .map_err(|e| {
         modules::logger::log_error(&format!("保存账号失败: {}", e));
         e
     })?;
 
-    modules::account::apply_account_note_after_oauth(&mut account, details)?;
+    if target_account_id.is_none() {
+        modules::account::apply_account_note_after_oauth(&mut account, details)?;
+    }
     modules::websocket::broadcast_data_changed("oauth_login");
     Ok(account)
 }
@@ -89,6 +93,7 @@ pub async fn start_oauth_login(
     phone_number: Option<String>,
     mail_url: Option<String>,
     aux_email: Option<String>,
+    target_account_id: Option<String>,
 ) -> Result<models::Account, String> {
     let (callback, redirect_uri) = modules::oauth_server::start_oauth_flow(app_handle).await?;
     let details = modules::account::AccountNoteUpdate {
@@ -100,7 +105,7 @@ pub async fn start_oauth_login(
         aux_email,
     };
     let account = callback
-        .exchange_and_save(&redirect_uri, |token| save_oauth_account(token, details))
+        .exchange_and_save(&redirect_uri, |token| save_oauth_account(token, details, target_account_id))
         .await?;
     Ok(refresh_account_quota_after_login(account).await)
 }
@@ -114,6 +119,7 @@ pub async fn complete_oauth_login(
     phone_number: Option<String>,
     mail_url: Option<String>,
     aux_email: Option<String>,
+    target_account_id: Option<String>,
 ) -> Result<models::Account, String> {
     let (callback, redirect_uri) = modules::oauth_server::complete_oauth_flow(app_handle).await?;
     let details = modules::account::AccountNoteUpdate {
@@ -125,7 +131,7 @@ pub async fn complete_oauth_login(
         aux_email,
     };
     let account = callback
-        .exchange_and_save(&redirect_uri, |token| save_oauth_account(token, details))
+        .exchange_and_save(&redirect_uri, |token| save_oauth_account(token, details, target_account_id))
         .await?;
     Ok(refresh_account_quota_after_login(account).await)
 }

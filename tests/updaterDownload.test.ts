@@ -5,7 +5,12 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import type { DownloadEvent } from '@tauri-apps/plugin-updater';
 import { createUpdaterDownloadProgress } from '../src/utils/updaterDownloadProgress';
-import { resolveUpdateApplyFailureMessage } from '../src/utils/updateApplyFailureMessage';
+import { canInstallUpdateInAppForRuntime } from '../src/utils/linuxUpdateProgress';
+import { resolveUpdaterDownloadUrl } from '../src/utils/updaterReleaseNotes';
+import {
+  resolveUpdateApplyFailureMessage, resolveUpdateActionAfterApplyFailure,
+  shouldResetPendingUpdateOnApplyFailure,
+} from '../src/utils/updateApplyFailureMessage';
 import * as retry from '../src/utils/updaterRetry';
 import { deferred, settlePromises } from './helpers/reactHookHarness';
 
@@ -46,6 +51,7 @@ function candidate(version = '1.3.70') {
 type Candidate = ReturnType<typeof candidate>;
 
 function harness(options: {
+  portable?: boolean;
   check?: () => Promise<Candidate | null>;
   settings?: () => Promise<{ auto_install: boolean }>;
   prepareInfo?: () => Promise<unknown>;
@@ -59,7 +65,12 @@ function harness(options: {
   const updates: { previous: Action; update: (old: Action) => Action }[] = [];
   const notifications: unknown[] = [];
   const savedNotes: { version: string; body?: string }[] = [];
+  const runtime = {
+    platform: 'windows', windows_portable: options.portable ?? false,
+    linux_install_kind: 'unknown', linux_managed_install_supported: false,
+  };
   const refs = {
+    updateRuntimeInfoRef: { current: runtime },
     updateCheckInFlightRef: { current: false },
     updateDownloadOwnerRef: { current: 'none' },
     updateDownloadTaskIdRef: { current: 0 },
@@ -71,7 +82,9 @@ function harness(options: {
   const context: Record<string, any> = {
     exports, ...refs, ...retry, createUpdaterDownloadProgress,
     UPDATE_DOWNLOAD_RETRY_DELAYS_MS: [0], UPDATE_CHECK_RETRY_DELAYS_MS: [],
-    updateRuntimeInfoLoaded: true, isLinuxManagedUpdate: false, performance: { now: () => 0 },
+    updateRuntimeInfoLoaded: true, updateRuntimeInfo: runtime, isLinux: false,
+    isWindowsPlatform: () => true, loadUpdateRuntimeInfo: async () => runtime,
+    canInstallUpdateInAppForRuntime, performance: { now: () => 0 },
     updatePromptPolicyRef: { current: { enabled: true, revision: 0 } },
     console: { log() {}, warn() {}, error() {} },
     window: { setInterval(callback: () => void) { timers.push(callback); return timers.length; },
@@ -136,12 +149,17 @@ test('install and relaunch failures show the error before recovering the API lis
     const recovery = deferred<void>();
     const calls: string[] = [];
     let displayedError = '';
+    let closes = 0;
+    let action: Action = { state: 'ready', version: '1.4.1', progress: 100, requiresInstall: true };
     const context = {
-      updateAction: { state: 'ready', version: '1.4.1', requiresInstall: true },
+      updateAction: action,
+      updateRuntimeInfoRef: { current: { platform: 'windows', windows_portable: false } },
+      shouldResetPendingUpdateOnApplyFailure, resolveUpdateActionAfterApplyFailure,
+      async closeUpdaterHandle(handle: { close(): Promise<void> }) { await handle.close(); },
       silentUpdateVersion: null,
       pendingSilentUpdateRef: { current: {
         async install() { if (stage === 'install') throw failure; },
-        async close() {},
+        async close() { closes++; },
       } },
       async prepareCodexLocalAccessBeforeRelaunch() {},
       async invoke(command: string) {
@@ -151,7 +169,10 @@ test('install and relaunch failures show the error before recovering the API lis
         recoveryStarted.resolve();
         await recovery.promise;
       },
-      setUpdateAction() {}, setUpdateErrorDetails() {}, setSilentUpdateVersion() {},
+      setUpdateAction(next: Action | ((old: Action) => Action)) {
+        action = typeof next === 'function' ? next(action) : next;
+      },
+      setUpdateErrorDetails() {}, setSilentUpdateVersion() {},
       setUpdateRetryStatus() {}, writeUpdateLog() {},
       setUpdateDownloadError(value: string) { displayedError = value; },
       sanitizeUpdaterErrorMessage: retry.sanitizeUpdaterErrorMessage,
@@ -168,7 +189,11 @@ test('install and relaunch failures show the error before recovering the API lis
       compilerOptions: { target: ts.ScriptTarget.ES2022 },
     }).outputText, context) as () => Promise<void>;
     const rejected = assert.rejects(apply(), (error) => error === failure);
-    await recoveryStarted.promise;
+    await Promise.race([recoveryStarted.promise, rejected.then(() => assert.fail('listener recovery never started'))]);
+    assert.equal(context.pendingSilentUpdateRef.current, null);
+    assert.equal(closes, 1);
+    assert.equal(action.state, stage === 'install' ? 'available' : 'ready');
+    assert.equal(action.requiresInstall, stage === 'install');
     assert.equal(displayedError, stage === 'install'
       ? 'update_notification.installFailed'
       : 'update_notification.restartRequiredAfterInstall');
@@ -315,4 +340,28 @@ test('missing content length stays bounded and each new download resets its coun
   assert.equal(track(chunk(320)), 32);
   assert.equal(track(chunk(400)), 72);
   assert.equal(track(chunk(1000)), 100);
+});
+
+test('a portable Windows update only notifies and never silently installs', async () => {
+  const update = candidate('1.6.6');
+  const h = harness({ portable: true, check: async () => update });
+  h.background();
+  await settlePromises();
+  assert.equal(h.checks(), 1);
+  assert.equal(h.notifications.length, 1);
+  assert.equal(update.downloads, 0);
+  assert.equal(update.closes, 1);
+  assert.equal(h.refs.pendingSilentUpdateRef.current, null);
+});
+
+test('portable Windows downloads select the matching ZIP and normal downloads use the release fallback', () => {
+  const base = 'https://github.com/wu798998264-crypto/juling/releases';
+  const raw = { url: base + '/download/v1.6.6/Juling_1.6.6_x64-setup.exe' };
+  assert.equal(resolveUpdaterDownloadUrl(' v1.6.6 ', raw, true),
+    base + '/download/v1.6.6/Juling_1.6.6_x64-portable.zip');
+  assert.equal(resolveUpdaterDownloadUrl('1.6.6', raw), raw.url);
+  assert.equal(resolveUpdaterDownloadUrl('v1.6.6', {}), base + '/tag/v1.6.6');
+  assert.equal(resolveUpdaterDownloadUrl('1.6.6', { url: 'https://example.org/setup.exe' }), base + '/tag/v1.6.6');
+  assert.equal(resolveUpdaterDownloadUrl(' ', undefined, true), base + '/latest');
+  assert.equal(resolveUpdaterDownloadUrl(''), base + '/latest');
 });

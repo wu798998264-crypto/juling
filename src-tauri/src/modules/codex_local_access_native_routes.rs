@@ -1146,7 +1146,12 @@ async fn native_model_catalog_snapshot(host:&NativeHostBridge, caller:&native_co
                 .map(|route| route.provider_account_id.clone()),
         );
     }
-    ids.extend(collection.image_generation_account_ids.iter().cloned());
+    let scoped_image_ids = native_scoped_image_account_ids(
+        collection,
+        key,
+        host.profile_dir.is_some(),
+    );
+    ids.extend(scoped_image_ids.iter().cloned());
     ids.sort();
     ids.dedup();
     let raw_accounts = host.load_accounts(ids.clone()).await?;
@@ -1179,6 +1184,7 @@ async fn native_model_catalog_snapshot(host:&NativeHostBridge, caller:&native_co
         } else {
             &raw_accounts
         },
+        host.profile_dir.is_some(),
     );
     Ok((catalog,accounts))
 }
@@ -1248,6 +1254,17 @@ async fn native_select_route_with_owner_wait(
     request: native_contract::RouteRequest,
     rebuild_available: bool,
 ) -> Result<native_contract::Route, native_contract::ServiceError> {
+    let (route, commit) = native_select_candidate(host, caller, request, rebuild_available).await?;
+    commit.await;
+    Ok(route)
+}
+
+async fn native_select_candidate<'a>(
+    host: &'a NativeHostBridge,
+    caller: &native_contract::Caller,
+    request: native_contract::RouteRequest,
+    rebuild_available: bool,
+) -> Result<(native_contract::Route, native_contract::RouteCommit<'a>), native_contract::ServiceError> {
     // Route preparation contains credential, proxy and installation futures.
     // Keep its state on the heap when nested inside an HTTP cooldown retry;
     // otherwise repeated polling/moves approach the default thread stack limit.
@@ -1271,12 +1288,12 @@ async fn native_select_route_with_owner_wait(
     first
 }
 
-async fn native_select_route_once(
-    host: &NativeHostBridge,
+async fn native_select_route_once<'a>(
+    host: &'a NativeHostBridge,
     caller: &native_contract::Caller,
     mut request: native_contract::RouteRequest,
     rebuild_available: bool,
-) -> Result<native_contract::Route, native_contract::ServiceError> {
+) -> Result<(native_contract::Route, native_contract::RouteCommit<'a>), native_contract::ServiceError> {
     let mut collection = host.collection().await?;
     if caller.id == NATIVE_INTERNAL_CALLER {
         collection.account_quota_floors.clear();
@@ -1622,6 +1639,22 @@ async fn native_select_route_once(
             (std::cmp::Reverse(priority), relay)
         });
     }
+    if !plan.provider && request.model == "gpt-6.3-astra"
+        && request.preferred_account_id.is_none() && request.target_account_id.is_none()
+        && request.soft_preferred_account_id.is_none()
+        && request.auxiliary.is_none()
+        && request.required_capabilities.iter().any(|id| id == "audio_input")
+        && collection.routing_strategy == CodexLocalAccessRoutingStrategy::Auto
+    {
+        let deferred = host.audio_hints.lock().ok()
+            .map(|mut hints| hints.for_caller(&caller.id, Instant::now()))
+            .unwrap_or_default();
+        if !deferred.is_empty() {
+            native_order_astra_audio(&mut accounts, &collection, key, &deferred, |account| {
+                quota_candidates.get(&account.id).is_some_and(|(model, _)| model == "gpt-6.3-astra")
+            });
+        }
+    }
     if request.capability_fallback_from.is_some() {
         accounts.sort_by_key(|account| {
             collection
@@ -1863,22 +1896,19 @@ async fn native_select_route_once(
     } else if route.chatgpt_plan {
         route.authorization_scope_fingerprint = Some(scope_fingerprint);
     }
-    native_commit_routing_cursor(host, &routing_namespace, &route.account_id);
-    // A settings transition invalidates old in-flight preparations too. Soft
-    // state has only TTL retention; capacity never blocks new conversations.
-    if collection.session_affinity && host.binding_epoch.load(Ordering::Acquire) == binding_epoch {
-        let mut bindings = host.bindings.lock().await;
-        if host.binding_epoch.load(Ordering::Acquire) == binding_epoch {
-            native_publish_soft_bindings(
-                host,
-                &mut bindings,
-                binding_keys,
-                &route.account_id,
-                now_ms(),
-            );
+    // Publish routing changes only for the accepted candidate.
+    let account_id = route.account_id.clone();
+    let publish = collection.session_affinity;
+    Ok((route, Box::pin(async move {
+        let _guard = _selection_guard;
+        native_commit_routing_cursor(host, &routing_namespace, &account_id);
+        if publish && host.binding_epoch.load(Ordering::Acquire) == binding_epoch {
+            let mut bindings = host.bindings.lock().await;
+            if host.binding_epoch.load(Ordering::Acquire) == binding_epoch {
+                native_publish_soft_bindings(host, &mut bindings, binding_keys, &account_id, now_ms());
+            }
         }
-    }
-    Ok(route)
+    })))
 }
 
 // Keep genuine service/model-scope failures separate from a pool whose
@@ -2449,15 +2479,12 @@ fn native_append_image_models(
     collection: &CodexLocalAccessCollection,
     key: Option<&CodexLocalAccessApiKey>,
     accounts: &[CodexAccount],
+    profile_scoped: bool,
 ) {
     if collection.image_generation_mode == CodexLocalAccessImageGenerationMode::Disabled {
         return;
     }
-    let image_ids = if collection.image_generation_account_ids.is_empty() {
-        native_scoped_account_ids(collection, key)
-    } else {
-        collection.image_generation_account_ids.clone()
-    };
+    let image_ids = native_scoped_image_account_ids(collection, key, profile_scoped);
     let Some(data) = catalog.get_mut("data").and_then(Value::as_array_mut) else {
         return;
     };
@@ -2548,7 +2575,7 @@ mod native_image_catalog_tests {
         }))
         .unwrap();
         let mut catalog = json!({"data":[]});
-        native_append_image_models(&mut catalog, &collection, Some(&key), &[account.clone()]);
+        native_append_image_models(&mut catalog, &collection, Some(&key), &[account.clone()], false);
         assert_eq!(catalog["data"].as_array().unwrap().len(), 1);
         assert_eq!(catalog["data"][0]["id"], "team/gpt-image-2.5-sunburst");
 
@@ -2556,7 +2583,7 @@ mod native_image_catalog_tests {
             .image_generation_deleted_models
             .push("gpt-image-2.5-sunburst".into());
         let mut catalog = json!({"data":[]});
-        native_append_image_models(&mut catalog, &collection, Some(&key), &[account]);
+        native_append_image_models(&mut catalog, &collection, Some(&key), &[account], false);
         assert_eq!(catalog["data"], json!([]));
     }
     #[test]
@@ -2578,7 +2605,7 @@ mod native_image_catalog_tests {
             vec!["gpt-image-2.5-flare".into()],
         );
         let mut catalog = json!({"object":"list","data":[]});
-        native_append_image_models(&mut catalog, &collection, None, &[account.clone()]);
+        native_append_image_models(&mut catalog, &collection, None, &[account.clone()], false);
         let image_models = catalog["data"].as_array().unwrap();
         assert_eq!(image_models.len(), 3);
         for id in ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2"] {
@@ -2588,7 +2615,7 @@ mod native_image_catalog_tests {
         }
 
         let mut no_source = json!({"data":[]});
-        native_append_image_models(&mut no_source, &collection, None, &[]);
+        native_append_image_models(&mut no_source, &collection, None, &[], false);
         assert_eq!(no_source["data"], json!([]));
 
         collection.model_aliases = serde_json::from_value(json!([
@@ -2600,6 +2627,7 @@ mod native_image_catalog_tests {
             &collection,
             None,
             std::slice::from_ref(&account),
+            false,
         );
         assert!(conflicting_alias["data"][0]["cockpit_image"].is_null());
         collection.model_aliases.clear();
@@ -2611,6 +2639,7 @@ mod native_image_catalog_tests {
             &collection,
             None,
             std::slice::from_ref(&account),
+            false,
         );
         assert_eq!(no_alias["data"].as_array().unwrap().len(), 2);
         assert!(no_alias["data"]
@@ -2621,7 +2650,7 @@ mod native_image_catalog_tests {
 
         collection.excluded_models.push("gpt-image-*".into());
         let mut denied = json!({"data":[]});
-        native_append_image_models(&mut denied, &collection, None, &[account]);
+        native_append_image_models(&mut denied, &collection, None, &[account], false);
         assert_eq!(denied["data"], json!([]));
     }
 }

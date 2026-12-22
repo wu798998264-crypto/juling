@@ -27,7 +27,7 @@ fn package() -> CodexRegisteredLaunch {
 fn plain_store_default_uses_explorer_and_the_registered_gui_application_id() {
     let system_root = Path::new(r"D:\Windows");
     let args = ["  ".to_owned()];
-    let command = codex_default_store_shell_command(system_root, &package(), None, &args, false)
+    let command = codex_default_store_shell_command(system_root, &package(), None, &args, false, None)
         .expect("plain default can use the registered Store entry");
     assert_eq!(
         Path::new(command.get_program()),
@@ -44,12 +44,12 @@ fn store_default_preserves_custom_home_proxy_environment_and_arguments() {
     let root = Path::new(r"C:\Windows");
     let package = package();
     assert!(
-        codex_default_store_shell_command(root, &package, Some(r"D:\Profile"), &[], false)
+        codex_default_store_shell_command(root, &package, Some(r"D:\Profile"), &[], false, None)
             .is_none()
     );
-    assert!(codex_default_store_shell_command(root, &package, None, &[], true).is_none());
+    assert!(codex_default_store_shell_command(root, &package, None, &[], true, None).is_none());
     let args = ["--remote-debugging-port=9222".to_owned()];
-    assert!(codex_default_store_shell_command(root, &package, None, &args, false).is_none());
+    assert!(codex_default_store_shell_command(root, &package, None, &args, false, None).is_none());
 }
 
 #[test]

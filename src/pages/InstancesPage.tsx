@@ -1,3 +1,5 @@
+import { useStaticCountdownNow } from '../hooks/useStaticCountdownNow';
+import { collectAntigravityResetTargetMs } from '../utils/staticCountdownClock';
 import { AntigravityClientTabs } from '../components/AntigravityClientIcon';
 import { AntigravityInstanceLaunchDialog } from '../components/AntigravityInstanceLaunchDialog';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -50,6 +52,8 @@ export function InstancesPage({ onNavigate }: InstancesPageProps) {
     runtimeTarget === 'antigravity' ? legacyInstanceStore : ideInstanceStore;
   const { accounts, currentAccountsByTarget, fetchAccounts, fetchCurrentAccount } = useAccountStore();
   const currentAccount = currentAccountsByTarget[runtimeTarget] ?? null;
+  const countdownTargets = useMemo(() => collectAntigravityResetTargetMs(accounts), [accounts]);
+  const countdownNowMs = useStaticCountdownNow(countdownTargets);
   const [displayGroups, setDisplayGroups] = useState<DisplayGroup[]>([]);
 
   const [rememberedSortBy] = useAccountsOverviewFilterState(
@@ -110,7 +114,7 @@ export function InstancesPage({ onNavigate }: InstancesPageProps) {
   }, []);
 
   const renderAccountQuotaPreview = (account: Account) => {
-    const presentation = buildAntigravityAccountPresentation(account, displayGroups, t);
+    const presentation = buildAntigravityAccountPresentation(account, displayGroups, t, countdownNowMs);
     const lines = buildQuotaPreviewLines(presentation.quotaItems, 3);
     if (lines.length === 0) {
       return <span className="account-quota-empty">{t('instances.quota.empty', '暂无配额缓存')}</span>;
@@ -144,13 +148,13 @@ export function InstancesPage({ onNavigate }: InstancesPageProps) {
         fetchAccounts={fetchAccounts}
         renderAccountQuotaPreview={renderAccountQuotaPreview}
         renderAccountBadge={(account) => {
-          const presentation = buildAntigravityAccountPresentation(account, displayGroups, t);
+          const presentation = buildAntigravityAccountPresentation(account, displayGroups, t, countdownNowMs);
           return (
             <span className={`tier-badge ${presentation.planClass}`}>{presentation.planLabel}</span>
           );
         }}
         getAccountSearchText={(account) => {
-          const presentation = buildAntigravityAccountPresentation(account, displayGroups, t);
+          const presentation = buildAntigravityAccountPresentation(account, displayGroups, t, countdownNowMs);
           return `${presentation.displayName} ${presentation.planLabel} ${account.name ?? ''}`;
         }}
         appType={runtimeTarget}

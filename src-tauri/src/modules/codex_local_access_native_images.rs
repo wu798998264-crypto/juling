@@ -1,3 +1,30 @@
+fn native_scoped_image_account_ids(
+    collection: &CodexLocalAccessCollection,
+    key: Option<&CodexLocalAccessApiKey>,
+    profile_scoped: bool,
+) -> Vec<String> {
+    if collection.image_generation_account_ids.is_empty() {
+        return native_scoped_account_ids(collection, key);
+    }
+    if !profile_scoped {
+        if let Some(key) = key.filter(|key| {
+            key.provider_gateway.is_none()
+                && !key
+                    .inherit_account_pool
+                    .unwrap_or(key.account_ids.is_empty())
+        }) {
+            let allowed = native_scoped_account_ids(collection, Some(key));
+            return collection
+                .image_generation_account_ids
+                .iter()
+                .filter(|id| allowed.contains(*id))
+                .cloned()
+                .collect();
+        }
+    }
+    collection.image_generation_account_ids.clone()
+}
+
 // The explicit image source pool is independent of text/provider routes, as in
 // the saved host configuration. Credentials and per-account limits are shared.
 async fn native_image_route(
@@ -75,11 +102,7 @@ async fn native_image_route_once(
                 "Target account header is reserved for internal callers",
             ));
         }
-        if collection.image_generation_account_ids.is_empty() {
-            native_scoped_account_ids(&collection, key)
-        } else {
-            collection.image_generation_account_ids.clone()
-        }
+        native_scoped_image_account_ids(&collection, key, host.profile_dir.is_some())
     };
     // The conversation catalog only identifies a declared fallback model. It
     // never adds an account to the independently selected image source pool.
@@ -486,8 +509,6 @@ fn native_prepare_image_body(
         .to_ascii_lowercase();
     let disabled = collection.image_generation_mode
         == CodexLocalAccessImageGenerationMode::Disabled
-        || collection.image_generation_account_policies.get(&account.id)
-            == Some(&CodexLocalAccessImageGenerationPolicy::Disabled)
         || matches!(override_mode.as_str(), "true" | "all" | "disabled");
     // The managed loopback provider sends "chat" even with images enabled.
     // It suppresses hosted generation in the text request. Direct-mode clients
@@ -499,17 +520,30 @@ fn native_prepare_image_body(
         || matches!(override_mode.as_str(), "images_only" | "images-only")
         || headers.contains_key("x-openai-internal-codex-responses-lite")
         || codex_protocol::responses_lite_metadata_enabled(&body);
+    let account_disabled = collection.image_generation_account_policies.get(&account.id)
+        == Some(&CodexLocalAccessImageGenerationPolicy::Disabled);
     let allowed = if dedicated_image {
-        !disabled
+        !disabled && !account_disabled
     } else {
-        !disabled
+        !disabled && !account_disabled
             && !images_only
             && override_mode != "chat"
             && native_image_allows(collection, account)
             && !is_free_plan_type(account.plan_type.as_deref())
     };
     if !allowed || native_image_tool_conflict(&body) {
-        native_strip_image_tools(&mut body, disabled || images_only);
+        let dedicated_image_available = !collection.image_generation_account_ids.is_empty()
+            && collection.image_generation_account_ids.iter().any(|id| {
+                !service_account_paused(collection, id)
+                    && collection.image_generation_account_policies.get(id)
+                        != Some(&CodexLocalAccessImageGenerationPolicy::Disabled)
+            });
+        // A dedicated pool can serve Direct-mode image functions, but it
+        // cannot opt a text request back into ImagesOnly or Responses Lite.
+        let strip_functions = disabled
+            || (!dedicated_image && images_only)
+            || (account_disabled && (dedicated_image || !dedicated_image_available));
+        native_strip_image_tools(&mut body, strip_functions);
     } else if !compact && !dedicated_image && !account.is_api_key_auth() {
         let model = body
             .get("model")
@@ -1266,3 +1300,7 @@ fn regression_image_choice_and_nested_declarations() {
     assert_eq!(disabled["response"]["tools"][0]["namespace"], "other");
     assert_eq!(disabled["response"]["tool_choice"]["tools"], json!([{"name":"inspect"}]));
 }
+
+#[cfg(test)]
+#[path = "codex_local_access_image_scope_tests.rs"]
+mod image_scope_tests;

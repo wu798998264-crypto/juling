@@ -4,6 +4,7 @@ import { formatResetTimeDisplay, getQuotaClass } from '../utils/account';
 
 interface Props {
   items: AgQuotaDisplayItem[];
+  nowMs?: number;
   modelItems?: AgQuotaDisplayItem[];
   isList?: boolean;
   isNeedsReauth?: boolean;
@@ -31,6 +32,7 @@ function compactResetText(fullReset: string): string {
 
 export function AntigravityQuotaSection({
   items,
+  nowMs = Date.now(),
   modelItems = [],
   isList = false,
   isNeedsReauth = false,
@@ -53,7 +55,7 @@ export function AntigravityQuotaSection({
     const blockedReason = item?.blockedByWeekly ? t('common.shared.quota.weeklyLimitReached') : '';
     const percentage = item?.blockedByWeekly ? undefined : item?.percentage;
     const quotaClass = percentage == null ? 'neutral' : getQuotaClass(percentage);
-    const fullReset = blockedReason || (item?.resetTime ? formatResetTimeDisplay(item.resetTime, t) : '');
+    const fullReset = blockedReason || (item?.resetTime ? formatResetTimeDisplay(item.resetTime, t, nowMs) : '');
     const shortReset = blockedReason || (fullReset ? compactResetText(fullReset) : '');
 
     return (

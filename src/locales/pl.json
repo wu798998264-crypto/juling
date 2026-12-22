@@ -37,7 +37,11 @@
     "cliAuth": "agy korzysta z własnych ustawień logowania. Skonfigurowany klucz API lub dane logowania Google Cloud mają pierwszeństwo.",
     "cliMissing": "Nie znaleziono agy. Zainstaluj oficjalny Antigravity CLI i spróbuj ponownie.",
     "terminalFailed": "Nie można przygotować terminala. {{error}}",
-    "switchedTerminalFailed": "Konto zostało przełączone, ale nie udało się otworzyć terminala. {{error}}"
+    "switchedTerminalFailed": "Konto zostało przełączone, ale nie udało się otworzyć terminala. {{error}}",
+    "standaloneAcpReauthorize": "Ponownie autoryzuj to konto Google z uprawnieniami wymaganymi przez ACP.",
+    "standaloneAcpAccountChanged": "Aktywne konto się zmieniło. Ponownie wybierz konto do synchronizacji.",
+    "standaloneAcpRelativeHome": "Ustaw ścieżkę bezwzględną w GEMINI_HOME.",
+    "t3CodeNotFound": "Nie znaleziono T3 Code. Sprawdź ścieżkę aplikacji."
   },
   "pelican": {
     "caseKinds": {
@@ -610,7 +614,13 @@
         "accountSaveFailed": "Nie udało się zapisać konta",
         "checkInApp": "Sprawdź wynik w aplikacji",
         "manualCallbackLabel": "Wprowadź ręcznie URL callback",
-        "manualCallbackPlaceholder": "Wklej pełny URL callback, np. http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Wklej pełny URL callback, np. http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Ponownie autoryzuj pierwotne konto.",
+        "copyAuthLink": "Kopiuj link do logowania",
+        "copyAuthFailed": "Nie udało się skopiować linku. Spróbuj ponownie.",
+        "sessionTimeout": "Upłynął czas logowania. Otwórz ponownie przeglądarkę.",
+        "denied": "Google nie przyznał dostępu. Spróbuj zalogować się ponownie.",
+        "copyError": "Kopiuj błąd"
       },
       "refreshAll": "Odśwież wszystko",
       "refreshSuccess": "Odświeżono",
@@ -673,7 +683,10 @@
         "weeklyLimitReached": "Osiągnięto limit tygodniowy",
         "cachedRefreshFailed": "Odświeżanie nie powiodło się; wyświetlam ostatnie poprawne dane",
         "lastSuccessfulQuery": "Ostatni sukces: {{time}}",
-        "cachedNeedsReauth": "⚠️ Wymagana weryfikacja internetowa, aby kontynuować (dane z pamięci podręcznej poniżej)"
+        "cachedNeedsReauth": "⚠️ Wymagana weryfikacja internetowa, aby kontynuować (dane z pamięci podręcznej poniżej)",
+        "authExpired": "Sesja wygasła",
+        "authExpiredHint": "Ponów autoryzację, aby kontynuować.",
+        "cachedData": "Ostatnie poprawnie pobrane dane"
       },
       "subtitle": "Zarządzaj kontami GitHub Copilot",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "To polecenie nie odświeża limitu tego typu konta na żywo. Sprawdź ostatni zapisany limit bez --refresh.",
       "quotaRefreshFailed": "Ostatnie odświeżanie limitu nie powiodło się. Sprawdź ostatni zapisany limit bez --refresh."
     },
-    "previewTruncated": "Podgląd pokazuje tylko część treści. Kopiowanie lub pobieranie obejmuje cały JSON."
+    "previewTruncated": "Podgląd pokazuje tylko część treści. Kopiowanie lub pobieranie obejmuje cały JSON.",
+    "operationFailedTitle": "Operacja nie powiodła się",
+    "secondUnit": "s"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "Nowa nazwa tagu",
       "renamingGlobal": "Zmiana nazwy tagu na wszystkich kontach:",
       "title": "Edytuj tagi",
-      "hint": "Maksymalnie {{max}} tagów. Każdy tag może mieć najwyżej {{maxLength}} znaków.",
+      "hint": "Każdy tag może mieć najwyżej {{maxLength}} znaków.",
       "empty": "Brak dostępnych tagów",
       "suggestionsTitle": "Filtruj tagi",
       "suggestionsEmpty": "Brak dostępnych tagów",
-      "inputPlaceholder": "Wpisz tag (pozostało {{remaining}})",
+      "inputPlaceholder": "Wpisz tag",
       "inputDisabledPlaceholder": "Osiągnięto limit tagów",
       "add": "Dodaj",
       "save": "Zapisz tagi",
@@ -2238,7 +2253,15 @@
       "start": "Rozpocznij autoryzację OAuth",
       "continue": "Zautoryzowano, kontynuuj",
       "linkLabel": "Link autoryzacji",
-      "generatingLink": "Generowanie linku autoryzacji..."
+      "generatingLink": "Generowanie linku autoryzacji...",
+      "updateClient": "Zaktualizuj {{client}} do wersji {{version}} lub nowszej i spróbuj ponownie.",
+      "versionUnknown": "Nie można sprawdzić wersji klienta. Sprawdź ścieżkę instalacji i spróbuj ponownie.",
+      "cliProbeTimeout": "Upłynął limit czasu sprawdzania wersji agy. Spróbuj ponownie.",
+      "cliProbeFailed": "Nie udało się uruchomić agy w celu sprawdzenia wersji. Sprawdź ścieżkę CLI i spróbuj ponownie.",
+      "cliProbeInvalidVersion": "Nie rozpoznano wersji agy. Sprawdź wynik polecenia agy --version.",
+      "unifiedCliOutdated": "Zainstalowana wersja agy CLI jest zbyt stara dla zunifikowanego / Team OAuth. Zaktualizuj do v1.5.28+.",
+      "googleCallbackError": "Google zwrócił błąd OAuth ({{error}}). W przypadku kont Workspace / Team / Enterprise przełącz na tryb „Jednolite (agy)” i spróbuj ponownie.",
+      "unifiedCliRequired": "Zunifikowane / Team OAuth wymaga oficjalnego agy CLI (v1.5.28+). Najpierw zainstaluj lub skonfiguruj agy."
     },
     "token": {
       "desc": "Wklej refresh_token lub JSON kont do importu zbiorczego.",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} zakończone",
     "actionFailed": "{{action}} niepowodzenie: {{error}}",
-    "refreshFailed": "Odświeżanie nie powiodło się"
+    "refreshFailed": "Odświeżanie nie powiodło się",
+    "antigravityRenewalFailed": "Żądanie nie powiodło się. Sprawdź połączenie i spróbuj ponownie. Zapisane dane logowania pozostały bez zmian.",
+    "antigravityUnifiedLoginUnavailable": "Logowanie jest niedostępne. Ponownie autoryzuj pierwotne konto Google.",
+    "antigravityResumeLogin": "Logowanie jest niedostępne. Ponownie autoryzuj pierwotne konto Google, aby wznowić operację.",
+    "antigravityInsufficientScope": "Brakuje wymaganych uprawnień. Ponownie autoryzuj pierwotne konto Google."
   },
   "wakeup": {
     "title": "Zadania wybudzania",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "Kopiuj adres URL weryfikacji",
       "tosViolationTitle": "Naruszenie TOS",
       "submitAppeal": "Złóż odwołanie",
-      "copyAppealUrl": "Kopiuj link",
+      "copyAppealUrl": "Kopiuj link do odwołania",
       "copyDebugInfo": "Kopiuj informacje debugowania",
       "errorCode": "Kod błędu: {{code}}",
       "trajectoryId": "ID trajektorii: {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "np. /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "Ścieżka node",
       "runtimeConfigNodePlaceholder": "np. /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "Po zmianie kliknij „Sprawdź CLI ponownie”, aby zapisać i natychmiast zastosować."
+      "runtimeConfigApplyHint": "Po zmianie kliknij „Sprawdź CLI ponownie”, aby zapisać i natychmiast zastosować.",
+      "quotaSkipped": "Pominięto",
+      "quotaExhausted": "Pominięto z powodu wyczerpania limitu"
     },
     "sessionManager": {
       "title": "Menedżer sesji",
@@ -5515,6 +5544,21 @@
         "progress": "Przywracanie konfiguracji kont ({{attempt}}/{{total}})",
         "partialUnavailable": "Niektóre konta są niedostępne. Pozostałe mogą nadal obsługiwać żądania. Sprawdź powiązania kont z Key.",
         "unavailable": "Konfiguracja kont wymaga przywrócenia. Sprawdź powiązania kont z Key i spróbuj ponownie."
+      },
+      "largeUpload": {
+        "title": "Lokalna kolejka wysyłania",
+        "thresholdMib": "Próg kolejki",
+        "maxParallel": "Równoległe wysyłki",
+        "waitSeconds": "Maks. czas oczekiwania",
+        "recoverySeconds": "Czas odzyskiwania",
+        "status": "Przygotowanie {{preparing}} · Wysyłanie {{active}}/{{limit}} · W kolejce {{waiting}}",
+        "budget": "Miejsca {{slots}} · Dane {{size}}",
+        "pressure": "Duże żądania wstrzymano do czasu uzyskania odpowiedzi. Małe są nadal wysyłane.",
+        "counts": "Od uruchomienia · Pełna kolejka {{rejected}} · Przekroczony czas {{timedOut}}",
+        "hint": "Natywne żądania HTTP Responses (także compact) trafiają do kolejki po osiągnięciu progu po rozpakowaniu. Nagłówki odpowiedzi zwalniają miejsce. Czas odzyskiwania dotyczy tylko żądań w kolejce od 20 MiB. Obowiązują krótsze terminy i limity ponowień. Zapisz oddzielnie, aby zastosować od razu.",
+        "readFailed": "Nie można odczytać ustawień lub stanu. Ponów próbę lub przywróć ustawienia domyślne.",
+        "saveFailed": "Błąd zapisu. Zachowano zmiany. Spróbuj ponownie.",
+        "invalid": "Wpisz liczby całkowite z podanych zakresów."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "Pliki O/Z",
       "commands": "Polecenia",
       "subagents": "Subagenci"
+    },
+    "activity": {
+      "cacheHit": "Trafienia pamięci podr.",
+      "unknownTime": "Nie zapisano czasu"
     }
   },
   "t3code": {

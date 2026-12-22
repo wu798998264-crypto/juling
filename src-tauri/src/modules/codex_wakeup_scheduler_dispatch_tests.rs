@@ -162,7 +162,7 @@ fn delayed_quota_reset_survives_refresh_and_restart_without_replay() {
             assert_eq!(quota_reset_timing(task, before.timestamp()).next, Some(due));
             assert_eq!(current_due_at(task, Local.timestamp_opt(due, 0).unwrap()), Some(due));
             let _lease = codex_wakeup::try_task_run_lease(RESET_TASK).unwrap().unwrap();
-            let claimed = codex_wakeup::claim_task_run(RESET_TASK, Some(due), true).unwrap().unwrap();
+            let (claimed, _blocked) = codex_wakeup::claim_task_run(RESET_TASK, Some(due), true).unwrap().unwrap();
             assert!(claimed.quota_reset_plan.is_none());
         }
         Ok("reopen") => {
@@ -312,7 +312,15 @@ async fn scheduled_dispatch() {
     let due = current_due_at(&saved.tasks[0], chrono::Local::now()).unwrap();
     let requests = Arc::new(Mutex::new(Vec::new()));
     let captured = requests.clone();
-    let server = Router::new().route("/responses", post(
+    let probes = Arc::new(Mutex::new(Vec::new()));
+    let quota_probes = probes.clone();
+    let server = Router::new().route("/usage", axum::routing::get(move |headers: HeaderMap| {
+        let probes = quota_probes.clone();
+        async move {
+            probes.lock().unwrap().push(headers["chatgpt-account-id"].to_str().unwrap().to_string());
+            Json(json!({"rate_limit":{"primary_window":{"used_percent":25}}}))
+        }
+    })).route("/responses", post(
         move |headers: HeaderMap, Json(body): Json<Value>| {
             let captured = captured.clone();
             let id = credentials[headers["authorization"].to_str().unwrap()];
@@ -351,6 +359,8 @@ async fn scheduled_dispatch() {
         *requests.lock().unwrap(),
         ["selected-a", "selected-b", "selected-c"]
     );
+    assert_eq!(*probes.lock().unwrap(), ["selected-a", "selected-b", "selected-c"]);
+    assert!(batch.records.iter().all(|r| r.quota_refresh_error.is_none()));
     assert_eq!((batch.success_count, batch.failure_count), (2, 1));
     assert_eq!(
         batch

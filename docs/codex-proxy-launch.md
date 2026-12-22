@@ -62,3 +62,30 @@ proxy modes and force-direct continue using their existing behavior.
 
 Client ENV controls appear only when using the original client settings on Windows.
 Country-check history is a separate expandable section using the existing proxy styles.
+
+## Optional CLI for the default Windows desktop
+
+If you maintain a compatible Codex CLI, you can select it for the default
+desktop instance by setting `JULING_CODEX_DESKTOP_CLI_PATH` on the Juling
+process. Only select an executable you trust. It runs with the desktop
+user's permissions and can access the current session.
+
+Quit Juling and the default Codex desktop after any active work finishes.
+For example, run the following in a new PowerShell window, then start the default
+Codex instance from Juling. Adjust both paths for your installation.
+
+```powershell
+$env:JULING_CODEX_DESKTOP_CLI_PATH = 'C:\Tools\Codex\codex.exe'
+Start-Process -FilePath "$env:LOCALAPPDATA\聚灵\聚灵.exe"
+```
+
+Use an absolute path to one existing `.exe` on a local fixed drive. Arguments,
+network paths and scripts are not supported. A missing or invalid path leaves
+CLI selection to Codex. An existing but incompatible executable can still
+prevent startup. To revert, quit both applications and start Juling
+normally, outside that PowerShell window.
+
+Juling still clears an inherited `CODEX_CLI_PATH`. The override does not
+change additional instances, the wakeup CLI, the API provider, or the desktop's
+data directory. For Store installations, Juling uses its existing package
+launcher because Explorer activation cannot forward a custom environment.

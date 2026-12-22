@@ -37,7 +37,11 @@
     "cliAuth": "agy segue le proprie impostazioni di autenticazione. Una chiave API o le credenziali Google Cloud configurate hanno la precedenza.",
     "cliMissing": "agy non trovato. Installa la versione ufficiale di Antigravity CLI e riprova.",
     "terminalFailed": "Impossibile preparare il terminale. {{error}}",
-    "switchedTerminalFailed": "Account cambiato, ma non è stato possibile aprire il terminale. {{error}}"
+    "switchedTerminalFailed": "Account cambiato, ma non è stato possibile aprire il terminale. {{error}}",
+    "standaloneAcpReauthorize": "Autorizza di nuovo questo account Google con i permessi richiesti da ACP.",
+    "standaloneAcpAccountChanged": "L’account attivo è cambiato. Seleziona di nuovo quello da sincronizzare.",
+    "standaloneAcpRelativeHome": "Imposta GEMINI_HOME su un percorso assoluto.",
+    "t3CodeNotFound": "T3 Code non trovato. Verifica il percorso dell’applicazione."
   },
   "pelican": {
     "caseKinds": {
@@ -615,7 +619,13 @@
         "accountSaveFailed": "Impossibile salvare l’account",
         "checkInApp": "Controlla il risultato nell’app",
         "manualCallbackLabel": "Inserisci manualmente l'URL di callback",
-        "manualCallbackPlaceholder": "Incolla l'URL di callback completo, ad es. http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Incolla l'URL di callback completo, ad es. http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Autorizza di nuovo l’account originale.",
+        "copyAuthLink": "Copia link di accesso",
+        "copyAuthFailed": "Impossibile copiare il link. Riprova.",
+        "sessionTimeout": "Tempo scaduto. Riapri il browser per accedere.",
+        "denied": "Google non ha concesso l’accesso. Prova ad accedere di nuovo.",
+        "copyError": "Copia errore"
       },
       "refreshAll": "Aggiorna tutto",
       "refreshSuccess": "Aggiornato",
@@ -678,7 +688,10 @@
         "weeklyLimitReached": "Limite settimanale raggiunto",
         "cachedRefreshFailed": "Aggiornamento non riuscito; vengono mostrati gli ultimi dati validi",
         "lastSuccessfulQuery": "Ultimo successo: {{time}}",
-        "cachedNeedsReauth": "⚠️ Verifica web richiesta per continuare (dati memorizzati nella cache sotto)"
+        "cachedNeedsReauth": "⚠️ Verifica web richiesta per continuare (dati memorizzati nella cache sotto)",
+        "authExpired": "Accesso scaduto",
+        "authExpiredHint": "Autorizza di nuovo per continuare.",
+        "cachedData": "Ultimi dati recuperati"
       },
       "subtitle": "Gestisci i tuoi account GitHub Copilot",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "Questo tipo di account non consente di aggiornare la quota in tempo reale con il comando. Consulta l’ultima quota salvata senza --refresh.",
       "quotaRefreshFailed": "L’ultimo aggiornamento della quota non è riuscito. Consulta l’ultima quota salvata senza --refresh."
     },
-    "previewTruncated": "L’anteprima mostra solo una parte del contenuto. La copia o il download include il JSON completo."
+    "previewTruncated": "L’anteprima mostra solo una parte del contenuto. La copia o il download include il JSON completo.",
+    "operationFailedTitle": "Operazione non riuscita",
+    "secondUnit": "s"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "Nuovo nome del tag",
       "renamingGlobal": "Rinomina del tag in tutti gli account:",
       "title": "Modifica tag",
-      "hint": "Fino a {{max}} tag. Ogni tag può contenere al massimo {{maxLength}} caratteri.",
+      "hint": "Ogni tag può contenere al massimo {{maxLength}} caratteri.",
       "empty": "Nessun tag disponibile",
       "suggestionsTitle": "Filtra tag",
       "suggestionsEmpty": "Nessun tag disponibile",
-      "inputPlaceholder": "Inserisci un tag (ne restano {{remaining}})",
+      "inputPlaceholder": "Inserisci un tag",
       "inputDisabledPlaceholder": "Limite tag raggiunto",
       "add": "Aggiungi",
       "save": "Salva tag",
@@ -2238,7 +2253,15 @@
       "start": "Avvia autorizzazione OAuth",
       "continue": "Ho autorizzato, continua",
       "linkLabel": "Link di autorizzazione",
-      "generatingLink": "Generazione link di autorizzazione..."
+      "generatingLink": "Generazione link di autorizzazione...",
+      "updateClient": "Aggiorna {{client}} alla versione {{version}} o successiva e riprova.",
+      "versionUnknown": "Impossibile verificare la versione del client. Controlla il percorso di installazione e riprova.",
+      "cliProbeTimeout": "Tempo scaduto durante il controllo della versione di agy. Riprova.",
+      "cliProbeFailed": "Impossibile eseguire agy per controllare la versione. Verifica il percorso della CLI e riprova.",
+      "cliProbeInvalidVersion": "Versione di agy non riconosciuta. Controlla il risultato di agy --version.",
+      "unifiedCliOutdated": "La CLI agy installata è troppo vecchia per OAuth unificato / Team. Aggiorna alla v1.5.28+.",
+      "googleCallbackError": "Google ha restituito un errore OAuth ({{error}}). Per account Workspace / Team / Enterprise, passa alla modalità \"Unificata (agy)\" e riprova.",
+      "unifiedCliRequired": "OAuth unificato / Team richiede la CLI ufficiale agy (v1.5.28+). Installala o configurala prima."
     },
     "token": {
       "desc": "Incolla refresh_token o JSON degli account per importare in blocco.",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} riuscito",
     "actionFailed": "{{action}} non riuscito: {{error}}",
-    "refreshFailed": "Aggiornamento non riuscito"
+    "refreshFailed": "Aggiornamento non riuscito",
+    "antigravityRenewalFailed": "Richiesta non riuscita. Controlla la connessione e riprova. I dati di accesso salvati restano invariati.",
+    "antigravityUnifiedLoginUnavailable": "Accesso non disponibile. Autorizza di nuovo l’account Google originale.",
+    "antigravityResumeLogin": "Accesso non disponibile. Autorizza di nuovo l’account Google originale per riprendere l’operazione.",
+    "antigravityInsufficientScope": "Mancano le autorizzazioni richieste. Autorizza di nuovo l’account Google originale."
   },
   "wakeup": {
     "title": "Attività di risveglio",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "Copia URL di verifica",
       "tosViolationTitle": "Violazione TOS",
       "submitAppeal": "Invia ricorso",
-      "copyAppealUrl": "Copia link",
+      "copyAppealUrl": "Copia link del ricorso",
       "copyDebugInfo": "Copia informazioni di debug",
       "errorCode": "Codice errore: {{code}}",
       "trajectoryId": "ID traiettoria: {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "es. /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "Percorso node",
       "runtimeConfigNodePlaceholder": "es. /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "Dopo la modifica, fai clic su \"Ricontrolla CLI\" per salvare e applicare subito."
+      "runtimeConfigApplyHint": "Dopo la modifica, fai clic su \"Ricontrolla CLI\" per salvare e applicare subito.",
+      "quotaSkipped": "Saltato",
+      "quotaExhausted": "Saltato per quota esaurita"
     },
     "sessionManager": {
       "title": "Gestione sessioni",
@@ -5515,6 +5544,21 @@
         "progress": "Ripristino della configurazione degli account ({{attempt}}/{{total}})",
         "partialUnavailable": "Alcuni account non sono disponibili. Gli altri possono ancora gestire le richieste. Verifica gli account associati alle Key.",
         "unavailable": "La configurazione degli account va ripristinata. Verifica gli account associati alle Key e riprova."
+      },
+      "largeUpload": {
+        "title": "Coda di caricamento locale",
+        "thresholdMib": "Soglia della coda",
+        "maxParallel": "Caricamenti simultanei",
+        "waitSeconds": "Attesa massima",
+        "recoverySeconds": "Tempo di recupero",
+        "status": "Preparazione {{preparing}} · Invio {{active}}/{{limit}} · In coda {{waiting}}",
+        "budget": "Posti {{slots}} · Dati {{size}}",
+        "pressure": "I nuovi invii grandi sono sospesi in attesa di una risposta. Le richieste piccole proseguono.",
+        "counts": "Dall’avvio · Coda piena {{rejected}} · Attese scadute {{timedOut}}",
+        "hint": "Le richieste HTTP Responses native (compact incluso) si fermano alla soglia dopo la decompressione. Le intestazioni di risposta liberano il posto. Il recupero riguarda solo le richieste accodate da 20 MiB in su. Restano validi i tempi più brevi e i limiti dei tentativi. Salva separatamente per applicare subito.",
+        "readFailed": "Impossibile leggere impostazioni o stato. Riprova o ripristina i valori predefiniti.",
+        "saveFailed": "Salvataggio non riuscito. Modifiche conservate. Riprova.",
+        "invalid": "Inserisci numeri interi negli intervalli indicati."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "File L/S",
       "commands": "Comandi",
       "subagents": "Subagenti"
+    },
+    "activity": {
+      "cacheHit": "Riscontri cache",
+      "unknownTime": "Ora non registrata"
     }
   },
   "t3code": {

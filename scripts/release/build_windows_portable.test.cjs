@@ -32,6 +32,7 @@ test('builds a portable archive with the executable, resources and loader DLL', 
   });
   assert.equal(path.basename(archivePath), 'Juling_1.2.3_x64-portable.zip');
   const archive = fs.readFileSync(archivePath).toString('latin1');
+  assert.ok(archive.includes('Juling_1.2.3_x64-portable/juling-portable'));
   assert.match(archive, /Juling_1\.2\.3_x64-portable\/juling_tools\.exe/);
   assert.match(archive, /Juling_1\.2\.3_x64-portable\/resources\/sidecar\.exe/);
   assert.match(archive, /Juling_1\.2\.3_x64-portable\/README\.txt/);

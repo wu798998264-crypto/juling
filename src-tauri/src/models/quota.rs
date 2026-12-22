@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 mod antigravity_quota_summary;
 pub use antigravity_quota_summary::{QuotaSummaryGroup, QuotaSummaryWindow};
 
+#[path = "../../../crates/juling-core/src/models/antigravity_quota_reset.rs"]
+mod antigravity_quota_reset;
+
 /// 模型配额信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelQuota {

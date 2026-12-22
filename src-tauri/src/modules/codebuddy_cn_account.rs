@@ -665,21 +665,37 @@ pub fn upsert_account(payload: CodebuddyOAuthCompletePayload) -> Result<Codebudd
     Ok(account)
 }
 
-async fn refresh_account_token_once(account_id: &str) -> Result<CodebuddyAccount, String> {
+async fn refresh_account_token_once(account_id: &str, scheduled: bool) -> Result<CodebuddyAccount, String> {
     let started_at = Instant::now();
-    let mut account = load_account(account_id).ok_or_else(|| "账号不存在".to_string())?;
+    let account = load_account(account_id).ok_or_else(|| "账号不存在".to_string())?;
     logger::log_info(&format!(
         "[CodeBuddy Refresh] 开始刷新账号: id={}, email={}",
         account.id, account.email
     ));
 
     let (payload, quota_refresh_error) =
-        codebuddy_cn_oauth::refresh_payload_for_account(&account).await?;
+        codebuddy_cn_oauth::refresh_payload_for_account(&account, scheduled).await?;
+    // Do not resurrect a deleted account or overwrite a newer interactive login.
+    let _guard = CODEBUDDY_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "账号锁不可用".to_string())?;
+    let Some(mut latest) = load_account(account_id) else { return Err("账号已移除".into()); };
+    if latest.access_token != account.access_token || latest.refresh_token != account.refresh_token
+        || latest.uid != account.uid || latest.enterprise_id != account.enterprise_id {
+        return Ok(latest);
+    }
+    let account = &mut latest;
     let usage_refreshed = quota_refresh_error.is_none()
         && (payload.quota_raw.is_some() || payload.usage_raw.is_some());
     let tags = account.tags.clone();
     let created_at = account.created_at;
-    apply_payload(&mut account, payload);
+    if quota_refresh_error.is_none() {
+        apply_payload(account, payload);
+    } else {
+        // Renewal can succeed before the billing lookup fails. Keep last good usage and timestamp.
+        account.access_token = payload.access_token;
+        account.refresh_token = payload.refresh_token;
+        account.expires_at = payload.expires_at;
+        account.domain = payload.domain;
+    }
     if let Some(err) = quota_refresh_error {
         account.quota_query_last_error = Some(err);
         account.quota_query_last_error_at = Some(chrono::Utc::now().timestamp_millis());
@@ -696,7 +712,10 @@ async fn refresh_account_token_once(account_id: &str) -> Result<CodebuddyAccount
     account.last_used = refreshed_at;
 
     let updated = account.clone();
-    upsert_account_record(account)?;
+    let mut index = load_account_index();
+    save_account_file(account)?;
+    refresh_summary(&mut index, account);
+    save_account_index(&index)?;
     logger::log_info(&format!(
         "[CodeBuddy Refresh] 刷新完成: id={}, email={}, elapsed={}ms",
         updated.id,
@@ -707,7 +726,17 @@ async fn refresh_account_token_once(account_id: &str) -> Result<CodebuddyAccount
 }
 
 pub async fn refresh_account_token(account_id: &str) -> Result<CodebuddyAccount, String> {
-    refresh_account_token_once(account_id).await
+    refresh_coalesced(account_id, false).await
+}
+
+pub(super) async fn renew_scheduled(account_id: &str) -> Result<CodebuddyAccount, String> {
+    refresh_coalesced(account_id, true).await
+}
+
+async fn refresh_coalesced(account_id: &str, scheduled: bool) -> Result<CodebuddyAccount, String> {
+    static ACTIVE: std::sync::LazyLock<super::buddy_quota_lookup::Lookups<CodebuddyAccount>> =
+        std::sync::LazyLock::new(super::buddy_quota_lookup::Lookups::new);
+    ACTIVE.query(account_id, || refresh_account_token_once(account_id, scheduled)).await
 }
 
 pub async fn refresh_all_tokens() -> Result<Vec<(String, Result<CodebuddyAccount, String>)>, String>

@@ -3959,13 +3959,12 @@ http_headers = { "x-juling-instance-id" = "default" }
     /// 混合路由的可见模型清单由路由配置推导，因此不依赖用户是否开启「模型管理」。
     #[test]
     fn mixed_model_catalog_definitions_include_official_models_without_routes() {
-        let routing = crate::models::CodexInstanceModelRouting {
-            enabled: true,
-            version: 1,
+        let routing = super::CodexLocalAccessModelRouting {
+            default_route: "official".into(),
+            failure_policy: "fail".into(),
             routes: Vec::new(),
         };
-        let definitions = super::mixed_model_catalog_definitions(&routing)
-            .expect("build mixed catalog definitions");
+        let definitions = super::mixed_model_catalog_definitions(&routing);
         assert!(!definitions.is_empty(), "至少包含官方模型");
         assert!(
             definitions.iter().all(|(model_id, _)| !model_id.contains('/')),

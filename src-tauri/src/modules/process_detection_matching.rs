@@ -2928,13 +2928,7 @@ pub fn collect_codebuddy_cn_process_entries() -> Vec<(u32, Option<String>)> {
                     Ok(value) => value,
                     Err(_) => continue,
                 };
-                let lower = cmdline.to_lowercase();
-                let is_codebuddy = lower.contains("codebuddy cn.app/contents/macos/")
-                    || lower.contains("codebuddy.app/contents/macos/");
-                if !is_codebuddy {
-                    continue;
-                }
-                if lower.contains("crashpad_handler") || is_helper_command_line(&lower) {
+                if !codebuddy_cn_main_matches(cmdline, expected_launch.as_deref().expect("checked launch path")) {
                     continue;
                 }
                 let dir = extract_user_data_dir_from_command_line(cmdline);

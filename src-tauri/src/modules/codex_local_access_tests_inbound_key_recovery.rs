@@ -243,6 +243,7 @@ async fn mixed_gateway_restart_reuses_key_and_publishes_bound_port_after_reauth(
     );
     crate::modules::codex_account::save_account(&provider).unwrap();
     let routing = super::CodexInstanceModelRouting {
+        catalog: None,
         enabled: true,
         version: 1,
         routes: vec![super::CodexInstanceApiRoute {

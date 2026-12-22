@@ -87,6 +87,7 @@ fn api_service_activation_uses_committed_binding_instead_of_previous_account() {
         store.default_settings.bind_account_id = previous.map(str::to_owned);
         store.default_settings.follow_local_account = follow_local;
         store.default_settings.model_routing = Some(CodexInstanceModelRouting {
+            catalog: None,
             enabled: true, version: 2, routes: Vec::new(),
         });
         store.default_settings.extra_args = "--existing-option".into();

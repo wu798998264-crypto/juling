@@ -12,7 +12,7 @@ fn default_exe_clears_cli_and_profile_overrides_and_stale_user_data_arguments() 
         "old split".into(),
         "--remote-debugging-port=9222".into(),
     ];
-    prepare_codex_windows_default_command(&mut command, &args, None);
+    prepare_codex_windows_default_command(&mut command, &args, None, None);
     for name in ["CODEX_HOME", "CODEX_ELECTRON_USER_DATA_PATH", "CODEX_CLI_PATH"] {
         assert!(command
             .get_envs()
@@ -46,7 +46,7 @@ fn default_custom_home_reaches_exe_and_store_without_managed_window_arguments() 
         assert_eq!(selected.as_deref(), Some(home));
         let mut exe = Command::new("never-executed-chatgpt.exe");
         exe.envs(inherited.iter().cloned());
-        prepare_codex_windows_default_command(&mut exe, &args, selected.as_deref());
+        prepare_codex_windows_default_command(&mut exe, &args, selected.as_deref(), None);
         let store = request(selected.as_deref(), None, &args, &inherited);
         let store_command = store.child_command();
         for command in [&exe, &store_command] {
@@ -277,7 +277,8 @@ function Get-AppxPackageManifest {{ [xml]'{xml}' }}"#,
             );
             assert!(codex_package_launcher::matches_package_entry(
                 &codex_package_launch_request(
-                    &launch, None, None, &[], &[], dir.path().join("receipt"), "test".into(),
+                    &launch, None, None, &[], &[], None,
+                    &codex_package_launcher::PendingReceipt::new().unwrap(),
                 ),
                 family,
                 Path::new(&launch.executable).parent().unwrap().parent().unwrap(),
@@ -596,8 +597,8 @@ fn request(
         data,
         args,
         env,
-        std::env::temp_dir().join("unused-codex-test-receipt.json"),
-        "test-nonce".into(),
+        None,
+        &codex_package_launcher::PendingReceipt::new().unwrap(),
     )
 }
 
@@ -953,8 +954,8 @@ fn local_manifest_preparation_matches_real_registration() {
             managed.then_some(Path::new("diagnostic-data")),
             &[],
             &[],
-            receipt.path.clone(),
-            receipt.nonce.clone(),
+            None,
+            &receipt,
         );
         request.verify_only = true;
         let script = build_codex_package_activation_script(&request, &helper).unwrap();

@@ -1547,6 +1547,7 @@ fn detect_codebuddy_cn_exec_path() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "macos")]
     {
         let candidates = [
+            "/Applications/WorkBuddy Code CN.app/Contents/MacOS/Electron",
             "/Applications/CodeBuddy CN.app/Contents/MacOS/CodeBuddy CN",
             "/Applications/CodeBuddy CN.app/Contents/MacOS/CodeBuddy",
             "/Applications/CodeBuddy CN.app/Contents/MacOS/Electron",
@@ -2018,6 +2019,14 @@ fn resolve_codebuddy_cn_macos_exec_path(path_str: &str) -> Option<std::path::Pat
     let path = std::path::PathBuf::from(path_str);
     if let Some(app_root) = normalize_macos_app_root(&path) {
         let app_root_path = std::path::PathBuf::from(&app_root);
+        // The 5.1 update renames the app bundle but keeps the same bundle ID and data root.
+        let app_root_path = if app_root_path.file_name().is_some_and(|name| name == "CodeBuddy CN.app")
+            && !app_root_path.exists()
+        {
+            app_root_path.with_file_name("WorkBuddy Code CN.app")
+        } else {
+            app_root_path
+        };
         let macos_dir = app_root_path.join("Contents").join("MacOS");
 
         for binary_name in ["CodeBuddy CN", "CodeBuddy", "Electron"] {
@@ -2938,7 +2947,7 @@ fn resolve_antigravity_configured_path(custom: &str, legacy: bool) -> Option<std
     }
 }
 
-fn resolve_antigravity_launch_path() -> Result<std::path::PathBuf, String> {
+pub(crate) fn resolve_antigravity_launch_path() -> Result<std::path::PathBuf, String> {
     inspect_preview_desktop_path("antigravity")
         .and_then(|path| path.resolved_path)
         .ok_or_else(|| app_path_missing_error("antigravity"))
@@ -3065,6 +3074,59 @@ fn resolve_codebuddy_launch_path() -> Result<std::path::PathBuf, String> {
     }
 
     Err(app_path_missing_error("codebuddy"))
+}
+
+#[cfg(target_os = "macos")]
+fn codebuddy_cn_main_matches(command: &str, expected: &str) -> bool {
+    command.strip_prefix(expected).is_some_and(|args| {
+        (args.is_empty() || args.starts_with(char::is_whitespace))
+            && !is_helper_command_line(&args.to_ascii_lowercase())
+    })
+}
+
+#[cfg(all(target_os = "macos", test))]
+#[test]
+fn codebuddy_cn_follows_renamed_bundle_and_matches_only_its_main_process() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("CodeBuddy CN.app");
+    let new = dir
+        .path()
+        .join("WorkBuddy Code CN.app/Contents/MacOS/Electron");
+    std::fs::create_dir_all(new.parent().unwrap()).unwrap();
+    std::fs::write(&new, []).unwrap();
+    assert_eq!(
+        resolve_codebuddy_cn_macos_exec_path(&old.to_string_lossy()),
+        Some(new.clone())
+    );
+    let expected = new.to_string_lossy();
+    assert!(codebuddy_cn_main_matches(&expected, &expected));
+    assert!(codebuddy_cn_main_matches(
+        &format!("{expected} --user-data-dir=/tmp/cn"),
+        &expected
+    ));
+    assert!(!codebuddy_cn_main_matches(
+        &format!("{expected} --type=renderer"),
+        &expected
+    ));
+    assert!(!codebuddy_cn_main_matches(
+        &format!("other {expected}"),
+        &expected
+    ));
+    assert!(!codebuddy_cn_main_matches(
+        "/Applications/CodeBuddy.app/Contents/MacOS/Electron",
+        &expected
+    ));
+    assert!(!codebuddy_cn_main_matches(
+        "/Applications/WorkBuddy.app/Contents/MacOS/Electron",
+        &expected
+    ));
+    let legacy = old.join("Contents/MacOS/Electron");
+    std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
+    std::fs::write(&legacy, []).unwrap();
+    assert_eq!(
+        resolve_codebuddy_cn_macos_exec_path(&old.to_string_lossy()),
+        Some(legacy)
+    );
 }
 
 fn resolve_codebuddy_cn_launch_path() -> Result<std::path::PathBuf, String> {

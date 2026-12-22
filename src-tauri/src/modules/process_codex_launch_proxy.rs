@@ -255,6 +255,7 @@ mod codex_direct_launch_tests {
             let mut args = vec!["--proxy-server=http://127.0.0.1:7897".into()];
             CodexLaunchProxy::Direct.append_electron_args(&mut args);
             let request = codex_package_launcher::LaunchRequest {
+                desktop_cli: None,
                 family_name: "OpenAI.Codex_fixture".into(),
                 app_id: "CodexGui".into(),
                 executable: "never-launched-client.exe".into(),

@@ -233,6 +233,7 @@ function buildWindowsPortableArchive({ releaseDir, outputDir, version, executabl
     sourcePath: file.sourcePath,
     archivePath: path.join(archiveRoot, file.archivePath),
   }));
+  entries.push({ archivePath: path.join(archiveRoot, 'juling-portable'), content: Buffer.alloc(0) });
   entries.push({
     archivePath: path.join(archiveRoot, 'README.txt'),
     content: Buffer.from(

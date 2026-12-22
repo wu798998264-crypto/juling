@@ -542,6 +542,57 @@ fn apply_payload(account: &mut WorkbuddyAccount, payload: WorkbuddyOAuthComplete
 }
 
 pub fn upsert_account(payload: WorkbuddyOAuthCompletePayload) -> Result<WorkbuddyAccount, String> {
+    save_authorized_account(payload, None)
+}
+
+fn same_login_target(existing: &WorkbuddyAccount, payload: &WorkbuddyOAuthCompletePayload) -> bool {
+    let expected_uid = normalize_identity(existing.uid.as_deref());
+    let expected_email = normalize_email_identity(Some(&existing.email));
+    let uid = normalize_identity(payload.uid.as_deref());
+    let email = normalize_email_identity(Some(&payload.email));
+    normalize_identity(existing.enterprise_id.as_deref()) == normalize_identity(payload.enterprise_id.as_deref())
+        && (expected_uid.is_some() || expected_email.is_some())
+        && (expected_uid.is_none() || expected_uid == uid)
+        && (expected_email.is_none() || expected_email == email)
+}
+
+#[cfg(test)]
+mod reauthorization_tests {
+    use super::*;
+
+    #[test]
+    fn reauthorization_requires_the_original_user_and_organization() {
+        let existing: WorkbuddyAccount = serde_json::from_value(serde_json::json!({
+            "id": "user-a", "email": "a@example.test", "uid": "first",
+            "enterprise_id": "org", "access_token": "old", "created_at": 1, "last_used": 2
+        })).unwrap();
+        let mut incoming = WorkbuddyOAuthCompletePayload {
+            email: "A@example.test".into(), uid: Some("first".into()), nickname: None,
+            enterprise_id: Some("org".into()), enterprise_name: None,
+            access_token: "new".into(), refresh_token: None, token_type: None,
+            expires_at: None, domain: None, plan_type: None, dosage_notify_code: None,
+            dosage_notify_zh: None, dosage_notify_en: None, payment_type: None,
+            quota_raw: None, auth_raw: None, profile_raw: None, usage_raw: None,
+            status: None, status_reason: None,
+        };
+        assert!(same_login_target(&existing, &incoming));
+        incoming.enterprise_id = Some("other".into());
+        assert!(!same_login_target(&existing, &incoming));
+        incoming.enterprise_id = existing.enterprise_id.clone();
+        incoming.uid = Some("second".into());
+        assert!(!same_login_target(&existing, &incoming));
+        incoming.uid = None;
+        assert!(!same_login_target(&existing, &incoming));
+        incoming.uid = existing.uid.clone();
+        incoming.email = "b@example.test".into();
+        assert!(!same_login_target(&existing, &incoming));
+    }
+}
+
+pub(crate) fn save_authorized_account(
+    payload: WorkbuddyOAuthCompletePayload,
+    target_id: Option<&str>,
+) -> Result<WorkbuddyAccount, String> {
     let _lock = WORKBUDDY_ACCOUNT_INDEX_LOCK
         .lock()
         .map_err(|_| "获取 WorkBuddy 账号锁失败".to_string())?;
@@ -558,23 +609,31 @@ pub fn upsert_account(payload: WorkbuddyOAuthCompletePayload) -> Result<Workbudd
         .to_lowercase();
     let generated_id = format!("workbuddy_{:x}", md5::compute(identity_seed.as_bytes()));
 
-    let account_id = index
-        .accounts
-        .iter()
-        .filter_map(|item| load_account(&item.id))
-        .find(|account| {
-            let existing_uid = normalize_identity(account.uid.as_deref());
-            let existing_email = normalize_email_identity(Some(account.email.as_str()));
-            account_matches_payload_identity(
-                existing_uid.as_ref(),
-                existing_email.as_ref(),
-                incoming_uid.as_ref(),
-                incoming_email.as_ref(),
-            )
-        })
-        .map(|a| a.id)
-        .unwrap_or(generated_id);
-
+    let account_id = if let Some(id) = target_id {
+        let existing = index.accounts.iter().find(|item| item.id == id)
+            .and_then(|item| load_account(&item.id)).ok_or("请重新选择需要授权的账号")?;
+        if !same_login_target(&existing, &payload) {
+            return Err("授权账号或所属企业与原账号不一致，请使用原账号重新授权".into());
+        }
+        existing.id
+    } else {
+        index
+            .accounts
+            .iter()
+            .filter_map(|item| load_account(&item.id))
+            .find(|account| {
+                let existing_uid = normalize_identity(account.uid.as_deref());
+                let existing_email = normalize_email_identity(Some(account.email.as_str()));
+                account_matches_payload_identity(
+                    existing_uid.as_ref(),
+                    existing_email.as_ref(),
+                    incoming_uid.as_ref(),
+                    incoming_email.as_ref(),
+                )
+            })
+            .map(|a| a.id)
+            .unwrap_or(generated_id)
+    };
     let existing = load_account(&account_id);
     let tags = existing.as_ref().and_then(|a| a.tags.clone());
     let created_at = existing.as_ref().map(|a| a.created_at).unwrap_or(now);
@@ -616,6 +675,8 @@ pub fn upsert_account(payload: WorkbuddyOAuthCompletePayload) -> Result<Workbudd
     });
 
     apply_payload(&mut account, payload);
+    account.quota_query_last_error = None;
+    account.quota_query_last_error_at = None;
     account.id = account_id;
     account.created_at = created_at;
     account.last_used = now;
@@ -631,21 +692,44 @@ pub fn upsert_account(payload: WorkbuddyOAuthCompletePayload) -> Result<Workbudd
     Ok(account)
 }
 
-async fn refresh_account_token_once(account_id: &str) -> Result<WorkbuddyAccount, String> {
+async fn refresh_account_token_once(account_id: &str, scheduled: bool) -> Result<WorkbuddyAccount, String> {
     let started_at = Instant::now();
-    let mut account = load_account(account_id).ok_or_else(|| "账号不存在".to_string())?;
+    let account = load_account(account_id).ok_or_else(|| "账号不存在".to_string())?;
     logger::log_info(&format!(
         "[WorkBuddy Refresh] 开始刷新账号:id={}, email={}",
         account.id, account.email
     ));
 
     let (payload, quota_refresh_error) =
-        workbuddy_oauth::refresh_payload_for_account(&account).await?;
+        workbuddy_oauth::refresh_payload_for_account(&account, scheduled).await?;
+    // Do not resurrect a deleted account or overwrite a newer interactive login.
+    let _guard = WORKBUDDY_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "账号锁不可用".to_string())?;
+    let Some(mut latest) = load_account(account_id) else { return Err("账号已移除".into()); };
+    if latest.access_token != account.access_token || latest.refresh_token != account.refresh_token
+        || latest.uid != account.uid || latest.enterprise_id != account.enterprise_id {
+        return Ok(latest);
+    }
+    let account = &mut latest;
     let usage_refreshed = quota_refresh_error.is_none()
         && (payload.quota_raw.is_some() || payload.usage_raw.is_some());
     let tags = account.tags.clone();
     let created_at = account.created_at;
-    apply_payload(&mut account, payload);
+    if quota_refresh_error.is_none() {
+        apply_payload(account, payload);
+        if matches!(account.status.as_deref(), Some("expired" | "reauth_required" | "reauthorization_required")) {
+            account.status = Some("normal".into());
+            account.status_reason = None;
+        }
+    } else {
+        // Renewal can succeed before the billing lookup fails. Keep last good usage and timestamp.
+        account.access_token = payload.access_token;
+        account.refresh_token = payload.refresh_token;
+        account.expires_at = payload.expires_at;
+        account.domain = payload.domain;
+        if quota_refresh_error.as_deref() == Some(super::buddy_quota_lookup::REAUTH_REQUIRED) {
+            account.status = Some("reauth_required".into());
+        }
+    }
     if let Some(err) = quota_refresh_error {
         account.quota_query_last_error = Some(err);
         account.quota_query_last_error_at = Some(chrono::Utc::now().timestamp_millis());
@@ -662,7 +746,10 @@ async fn refresh_account_token_once(account_id: &str) -> Result<WorkbuddyAccount
     account.last_used = refreshed_at;
 
     let updated = account.clone();
-    upsert_account_record(account)?;
+    let mut index = load_account_index();
+    save_account_file(account)?;
+    refresh_summary(&mut index, account);
+    save_account_index(&index)?;
     logger::log_info(&format!(
         "[WorkBuddy Refresh] 刷新完成:id={}, email={}, elapsed={}ms",
         updated.id,
@@ -673,7 +760,17 @@ async fn refresh_account_token_once(account_id: &str) -> Result<WorkbuddyAccount
 }
 
 pub async fn refresh_account_token(account_id: &str) -> Result<WorkbuddyAccount, String> {
-    refresh_account_token_once(account_id).await
+    refresh_coalesced(account_id, false).await
+}
+
+pub(super) async fn renew_scheduled(account_id: &str) -> Result<WorkbuddyAccount, String> {
+    refresh_coalesced(account_id, true).await
+}
+
+async fn refresh_coalesced(account_id: &str, scheduled: bool) -> Result<WorkbuddyAccount, String> {
+    static ACTIVE: std::sync::LazyLock<super::buddy_quota_lookup::Lookups<WorkbuddyAccount>> =
+        std::sync::LazyLock::new(super::buddy_quota_lookup::Lookups::new);
+    ACTIVE.query(account_id, || refresh_account_token_once(account_id, scheduled)).await
 }
 
 pub async fn refresh_all_tokens() -> Result<Vec<(String, Result<WorkbuddyAccount, String>)>, String>

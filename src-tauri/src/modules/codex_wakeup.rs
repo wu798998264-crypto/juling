@@ -271,6 +271,8 @@ pub struct CodexWakeupHistoryItem {
     pub account_context_text: Option<String>,
     pub success: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub http_status: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
@@ -2425,6 +2427,14 @@ pub fn save_state(next_state: &CodexWakeupState) -> Result<CodexWakeupState, Str
     Ok(state)
 }
 
+const SKIPPED_QUOTA: &str = "skipped_quota";
+
+impl CodexWakeupHistoryItem {
+    pub(super) fn failed(&self) -> bool {
+        !self.success && self.status.as_deref() != Some(SKIPPED_QUOTA)
+    }
+}
+
 impl HistoryRow for CodexWakeupHistoryItem {
     fn id(&self) -> &str { &self.id }
     fn timestamp(&self) -> i64 { self.timestamp }
@@ -2743,6 +2753,7 @@ fn create_failure_record(
         account_email,
         account_context_text,
         success: false,
+        status: None,
         http_status: None,
         prompt,
         model: execution_config.model.clone(),
@@ -2931,8 +2942,56 @@ async fn run_api_single_account(
         );
     }
 
+    // Refresh after confirmation, immediately before each account's turn.
+    // Never infer exhaustion from a cached snapshot after a failed refresh.
+    let automatic = context.task_id.is_some() && context.trigger_type != "manual_task";
+    let may_refresh = !automatic || !codex_account::filter_account_ids_by_quota_refresh_policy(
+        std::slice::from_ref(&existing.id),
+    ).is_empty();
+    let refreshed = if may_refresh {
+        Box::pin(task_state::await_with_cancel(
+            cancel_flag,
+            Box::pin(crate::modules::codex_quota::refresh_account_quota(account_id)),
+        )).await.map(Some)
+    } else {
+        // Honour the group setting. An old snapshot cannot prove current exhaustion.
+        Ok(None)
+    };
+    if is_scope_cancelled(cancel_flag) {
+        return create_cancelled_record(
+            run_id, context, account_id, prompt_value, execution_config, None,
+        );
+    }
+    if refreshed.as_ref().is_ok_and(|q| q.as_ref().is_some_and(codex_local_access::wakeup_quota_exhausted)) {
+        return CodexWakeupHistoryItem {
+            id: uuid::Uuid::new_v4().to_string(),
+            run_id: run_id.to_string(),
+            timestamp: now_ms(),
+            trigger_type: context.trigger_type.clone(),
+            task_id: context.task_id.clone(),
+            task_name: context.task_name.clone(),
+            account_id: account_id.to_string(),
+            account_email: existing.email,
+            account_context_text: existing_context_text,
+            success: false,
+            status: Some(SKIPPED_QUOTA.into()),
+            http_status: None,
+            prompt: prompt_value,
+            model: execution_config.model.clone(),
+            model_display_name: execution_config.model_display_name.clone(),
+            model_reasoning_effort: execution_config.model_reasoning_effort.clone(),
+            reply: None,
+            error: None,
+            quota_refresh_error: None,
+            duration_ms: None,
+            cli_path: None,
+            quota_before: None,
+            quota_after: None,
+        };
+    }
+
     let started_at = std::time::Instant::now();
-    match task_state::await_with_cancel(
+    let mut record = match task_state::await_with_cancel(
         cancel_flag,
         codex_local_access::run_official_wakeup_chat(
             account_id,
@@ -2967,6 +3026,7 @@ async fn run_api_single_account(
                 account_email,
                 account_context_text,
                 success: true,
+                status: None,
                 http_status: Some(output.http_status),
                 prompt: prompt_value,
                 model: execution_config.model.clone(),
@@ -2998,7 +3058,9 @@ async fn run_api_single_account(
             record.duration_ms = Some(started_at.elapsed().as_millis() as u64);
             record
         }
-    }
+    };
+    record.quota_refresh_error = refreshed.err();
+    record
 }
 
 /// CLI 唤醒：在受管 `CODEX_HOME` 中写入所选账号后执行 `codex exec`。
@@ -3147,6 +3209,7 @@ async fn run_cli_single_account(
                 account_email,
                 account_context_text,
                 success: true,
+                status: None,
                 http_status: None,
                 prompt: prompt_value,
                 model: execution_config.model.clone(),
@@ -3287,7 +3350,7 @@ pub async fn run_batch(
         .await;
         if record.success {
             success_count += 1;
-        } else {
+        } else if record.failed() {
             failure_count += 1;
         }
         emit_progress(
@@ -3335,6 +3398,19 @@ pub async fn run_batch(
     })
 }
 
+fn batch_outcome(records: &[CodexWakeupHistoryItem]) -> (&'static str, u32, u32) {
+    let successes = records.iter().filter(|item| item.success).count() as u32;
+    let failures = records.iter().filter(|item| item.failed()).count() as u32;
+    let status = if failures > 0 || records.is_empty() {
+        "error"
+    } else if successes > 0 {
+        "success"
+    } else {
+        SKIPPED_QUOTA
+    };
+    (status, successes, failures)
+}
+
 pub fn update_task_after_run(
     claimed: &CodexWakeupTask,
     records: &[CodexWakeupHistoryItem],
@@ -3346,14 +3422,12 @@ pub fn update_task_after_run(
         return Ok(());
     };
 
-    let all_success = !records.is_empty() && records.iter().all(|item| item.success);
-    let success_count = records.iter().filter(|item| item.success).count() as u32;
-    let failure_count = records.len().saturating_sub(success_count as usize) as u32;
+    let (status, success_count, failure_count) = batch_outcome(records);
     task.last_run_at = Some(now_ts());
-    task.last_status = Some(if all_success { "success" } else { "error" }.to_string());
+    task.last_status = Some(status.into());
     task.last_message = records
         .iter()
-        .filter(|record| !record.success)
+        .filter(|record| record.failed())
         .find_map(|record| record.error.clone());
     task.last_success_count = if records.is_empty() {
         None
@@ -3377,6 +3451,10 @@ pub fn get_task(task_id: &str) -> Result<Option<CodexWakeupTask>, String> {
         .into_iter()
         .find(|item| item.id == task_id))
 }
+
+#[cfg(test)]
+#[path = "codex_wakeup_quota_tests.rs"]
+mod quota_tests;
 
 #[cfg(test)]
 mod tests {

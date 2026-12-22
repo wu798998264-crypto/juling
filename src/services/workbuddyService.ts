@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { workbuddyNeedsReauthorization } from '../utils/workbuddyAuth';
 import type { WorkbuddyAccount } from '../types/workbuddy';
 import type { CheckinResponse, CheckinStatusResponse } from '../types/codebuddy';
 
@@ -72,7 +73,11 @@ export async function exportWorkbuddyAccounts(accountIds: string[]): Promise<str
 }
 
 export async function refreshWorkbuddyToken(accountId: string): Promise<WorkbuddyAccount> {
-  return await invoke('refresh_workbuddy_token', { accountId });
+  const account = await invoke<WorkbuddyAccount>('refresh_workbuddy_token', { accountId });
+  // Refresh may return the saved balance along with an expired authorization.
+  // The store reloads the saved account on either outcome.
+  if (workbuddyNeedsReauthorization(account)) throw new Error('WORKBUDDY_REAUTH_REQUIRED');
+  return account;
 }
 
 export async function refreshAllWorkbuddyTokens(): Promise<number> {
@@ -83,8 +88,8 @@ export async function startWorkbuddyOAuthLogin(): Promise<WorkbuddyOAuthLoginSta
   return await invoke('workbuddy_oauth_login_start');
 }
 
-export async function completeWorkbuddyOAuthLogin(loginId: string): Promise<WorkbuddyAccount> {
-  return await invoke('workbuddy_oauth_login_complete', { loginId });
+export async function completeWorkbuddyOAuthLogin(loginId: string, reauthorizeAccountId?: string): Promise<WorkbuddyAccount> {
+  return await invoke('workbuddy_oauth_login_complete', { loginId, reauthorizeAccountId: reauthorizeAccountId ?? null });
 }
 
 export async function cancelWorkbuddyOAuthLogin(loginId?: string): Promise<void> {

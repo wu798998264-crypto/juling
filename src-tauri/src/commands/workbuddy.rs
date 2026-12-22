@@ -148,6 +148,7 @@ pub async fn workbuddy_oauth_login_start() -> Result<WorkbuddyOAuthStartResponse
 pub async fn workbuddy_oauth_login_complete(
     app: AppHandle,
     login_id: String,
+    reauthorize_account_id: Option<String>,
 ) -> Result<WorkbuddyAccount, String> {
     logger::log_info(&format!(
         "WorkBuddy OAuth complete 命令触发：login_id={}",
@@ -156,7 +157,7 @@ pub async fn workbuddy_oauth_login_complete(
 
     let result: Result<WorkbuddyAccount, String> = async {
         let payload = workbuddy_oauth::complete_login(&login_id).await?;
-        let mut account = workbuddy_account::upsert_account(payload)?;
+        let mut account = workbuddy_account::save_authorized_account(payload, reauthorize_account_id.as_deref())?;
         account = refresh_workbuddy_account_after_login(account).await;
         Ok(account)
     }

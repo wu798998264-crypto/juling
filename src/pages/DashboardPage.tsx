@@ -1,3 +1,5 @@
+import { useStaticCountdownNow } from '../hooks/useStaticCountdownNow';
+import { collectAntigravityResetTargetMs, collectCodexResetTargetMs } from '../utils/staticCountdownClock';
 import {
   getRecommendedCodebuddyAccount,
   getRecommendedCodebuddyCnAccount,
@@ -600,6 +602,10 @@ export function DashboardPage({
     fetchAccounts: fetchWorkbuddyAccounts,
     switchAccount: switchWorkbuddyAccount,
   } = useWorkbuddyAccountStore();
+  const quotaNowMs = useStaticCountdownNow(useMemo(() => [
+    ...collectAntigravityResetTargetMs(agAccounts),
+    ...collectCodexResetTargetMs(codexAccounts),
+  ], [agAccounts, codexAccounts]));
   const { accounts: workbuddyAiAccounts, currentAccountId: workbuddyAiCurrentId, fetchAccounts: fetchWorkbuddyAiAccounts } = useWorkbuddyAiAccountStore();
 
   const {
@@ -2245,7 +2251,7 @@ export function DashboardPage({
   const renderAgAccountContent = (account: Account | null) => {
     if (!account) return <div className="empty-slot">{t('dashboard.noAccount', '无账号')}</div>;
 
-    const presentation = buildAntigravityAccountPresentation(account, agDisplayGroups, t);
+    const presentation = buildAntigravityAccountPresentation(account, agDisplayGroups, t, quotaNowMs);
     const maskedEmail = maskAccountText(presentation.displayName);
     const displayName = /@gmail\.com$/i.test(presentation.displayName.trim())
       ? maskedEmail.slice(0, maskedEmail.lastIndexOf('@'))
@@ -2443,7 +2449,7 @@ export function DashboardPage({
       );
     }
 
-    const presentation = buildCodexAccountPresentation(account, t);
+    const presentation = buildCodexAccountPresentation(account, t, quotaNowMs);
     return renderUnifiedAccountCard({
       presentation,
       sublineText: wakeupLabel,

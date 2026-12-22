@@ -1,3 +1,4 @@
+import type { CodexRoutingCatalog } from "../../types/instance";
 import { resolveCodexAccountDisplayName } from "../../utils/codexAccountDisplayName";
 import { isCodexLaunchCancelled } from '../../utils/codexLaunchCancellation';
 import {
@@ -60,7 +61,7 @@ import {
   eligibleCodexModelRoutingAccounts,
   normalizeCodexModelRoutingRoutes,
   shortCodexRouteAccountLabel,
-  syncExperimentalModelsWithRouting,
+  projectRoutingCatalog,
   toggleRouteModelInRoutes,
 } from "./CodexModelRoutingFields";
 import { forceRefreshCodexTokens } from "../../services/codexService";
@@ -204,6 +205,7 @@ interface ModelConfigSnapshot {
   enabled: boolean;
   models: CodexExperimentalModelDefinition[];
   defaultModelId: string | null;
+  mixedCatalog?: CodexRoutingCatalog;
   routingRoutes: CodexInstanceApiRoute[];
 }
 
@@ -260,6 +262,7 @@ export function CodexLaunchPreviewModal({
   const [catalogEnabled, setCatalogEnabled] = useState(false);
   const [models, setModels] = useState<CodexExperimentalModelDefinition[]>([]);
   const [defaultModelId, setDefaultModelId] = useState<string | null>(null);
+  const [mixedCatalog, setMixedCatalog] = useState<CodexRoutingCatalog>();
   const [contextOverrideEnabled, setContextOverrideEnabled] = useState(false);
   const [contextWindowInput, setContextWindowInput] = useState("");
   const [compactLimitInput, setCompactLimitInput] = useState("");
@@ -383,17 +386,33 @@ export function CodexLaunchPreviewModal({
   const instanceConfigChanged = loadedInstanceKey !== null && loadedInstanceKey !== instanceConfigKey;
   const configReady = loadedTarget === previewTargetKey && !loading &&
     (!configLoadError || configLoadError === "CODEX_LAUNCH_PREVIEW_CONFIG_CHANGED") && loadedConfig !== null;
+  const effectiveLaunchAccount = account ?? currentAccount;
+  // 混合模型路由只在实例绑定「可直接登录的 OAuth 订阅账号」时生效。
+  // 预览/切换到一个普通账号（API Key、API 服务等）时，路由必须自动让位：
+  // 不再把实例绑定改回 OAuth 底座账号，也不能用路由校验拦住这次切换。
+  const launchSubjectIsOAuthAccount = Boolean(
+    account
+      ? isStandardCodexOAuthAccount(account)
+      : mode === "apiService"
+        ? false
+        : currentAccount && isStandardCodexOAuthAccount(currentAccount),
+  );
+  const routingEnabledForSave = mode !== "apiService" && routingEnabled && launchSubjectIsOAuthAccount;
+  // The mixed picker is a separate projection. Never rewrite the pool on route edits.
+  const picker = useMemo(() => projectRoutingCatalog(
+    { models, defaultModelId }, mixedCatalog, routingRoutes, accounts, routingEnabledForSave,
+  ), [models, defaultModelId, mixedCatalog, routingRoutes, accounts, routingEnabledForSave]);
   const resolveModelSource = useMemo(() => {
-    if (!routingEnabled && account && isCodexApiKeyAccount(account)) {
+    if (!routingEnabledForSave && account && isCodexApiKeyAccount(account)) {
       const label = shortCodexRouteAccountLabel(account, account.email);
       return () => ({ label, kind: "api" as const });
     }
     return createCodexModelSourceResolver(
-      normalizeCodexModelRoutingRoutes(routingRoutes, accounts),
+      routingEnabledForSave ? normalizeCodexModelRoutingRoutes(routingRoutes, accounts) : [],
       accounts,
       t,
     );
-  }, [account, accounts, routingEnabled, routingRoutes, t]);
+  }, [account, accounts, routingEnabledForSave, routingRoutes, t]);
   const availableChannels = useMemo(() => {
     const providerAccounts = eligibleCodexModelRoutingAccounts(accounts);
     const discoveryFor = (provider: (typeof providerAccounts)[number] | undefined) => {
@@ -407,7 +426,7 @@ export function CodexLaunchPreviewModal({
         authScheme: provider.api_auth_scheme ?? undefined,
       } : undefined;
     };
-    if (!routingEnabled) {
+    if (!routingEnabledForSave) {
       if (!account || !isCodexApiKeyAccount(account)) return [];
       const discovery = discoveryFor(account);
       return discovery ? [{
@@ -438,7 +457,7 @@ export function CodexLaunchPreviewModal({
         };
       })
       .filter((group) => group.models.length > 0 || group.discovery);
-  }, [account, accounts, routingRoutes, routingEnabled]);
+  }, [account, accounts, routingRoutes, routingEnabledForSave]);
   const {
     message: error,
     scrollKey: errorScrollKey,
@@ -563,6 +582,7 @@ export function CodexLaunchPreviewModal({
     if (!retained) {
       setRoutingEnabled(Boolean(routing?.enabled));
       setRoutingRoutes(loadedRoutes);
+      setMixedCatalog(routing?.catalog);
     }
     const startedAt = performance.now();
     void loadCodexLaunchPreviewConfig(instanceId, mode === "apiService")
@@ -583,16 +603,7 @@ export function CodexLaunchPreviewModal({
           setLoadedInstanceKey(latest.selectedInstance ? codexLaunchPreviewInstanceConfigKey(latest.selectedInstance) : null);
           setRoutingEnabled(Boolean(latestRouting?.enabled));
           setRoutingRoutes(latestRoutes);
-          if (latestRouting?.enabled && latestRoutes.length) {
-            setModels(
-              syncExperimentalModelsWithRouting(
-                config.experimental_model_catalog_models,
-                latestRoutes,
-                latest.accounts,
-                true,
-              ),
-            );
-          }
+          setMixedCatalog(latestRouting?.catalog);
         }
       })
       .catch((loadError) => {
@@ -636,18 +647,6 @@ export function CodexLaunchPreviewModal({
     () => normalizeCodexModelRoutingRoutes(routingRoutes, accounts),
     [accounts, routingRoutes],
   );
-  const effectiveLaunchAccount = account ?? currentAccount;
-  // 混合模型路由只在实例绑定「可直接登录的 OAuth 订阅账号」时生效。
-  // 预览/切换到一个普通账号（API Key、API 服务等）时，路由必须自动让位：
-  // 不再把实例绑定改回 OAuth 底座账号，也不能用路由校验拦住这次切换。
-  const launchSubjectIsOAuthAccount = Boolean(
-    account
-      ? isStandardCodexOAuthAccount(account)
-      : mode === "apiService"
-        ? false
-        : currentAccount && isStandardCodexOAuthAccount(currentAccount),
-  );
-  const routingEnabledForSave = routingEnabled && launchSubjectIsOAuthAccount;
   // 后端保存路由配置时校验的是「目标实例当前生效的绑定账号」，不是正在预览的账号，
   // 所以必须按实例当前绑定判断是否需要一并下发路由底座账号（与实例表单行为一致）。
   const instanceEffectiveBindAccountId = useMemo(
@@ -691,8 +690,9 @@ export function CodexLaunchPreviewModal({
       buildCodexModelRoutingValue(
         routingEnabledForSave,
         normalizedRoutingRoutes,
+        mixedCatalog,
       ),
-    [normalizedRoutingRoutes, routingEnabledForSave],
+    [normalizedRoutingRoutes, routingEnabledForSave, mixedCatalog],
   );
   // API activation disables mixed routing together with its native binding.
   // The preview has no routing editor in this mode and must not clear it early.
@@ -781,9 +781,7 @@ export function CodexLaunchPreviewModal({
         const routes = normalizeCodexModelRoutingRoutes(currentInstance?.modelRouting?.routes ?? [], accounts);
         setRoutingEnabled(Boolean(currentInstance?.modelRouting?.enabled));
         setRoutingRoutes(routes);
-        if (currentInstance?.modelRouting?.enabled && routes.length) {
-          setModels(syncExperimentalModelsWithRouting(latest.experimental_model_catalog_models, routes, accounts, true));
-        }
+        setMixedCatalog(currentInstance?.modelRouting?.catalog);
         setConfigLoadError(null);
         return true;
       }
@@ -863,16 +861,7 @@ export function CodexLaunchPreviewModal({
       }
       setCheckingConfig(false);
       setSaving(true);
-      let nextModels = models;
-      if (routingEnabledForSave) {
-        nextModels = syncExperimentalModelsWithRouting(
-          models,
-          normalizedRoutingRoutes,
-          accounts,
-          true,
-        );
-      }
-      const nextCatalog = resolveRoutingCatalog(nextModels, enabled, defaultModelId);
+      const nextCatalog = resolveRoutingCatalog(models, enabled, defaultModelId);
       let saved: CodexQuickConfig;
       if (routingDirty) {
         const result = await saveCodexInstanceConfiguration({
@@ -1074,8 +1063,8 @@ export function CodexLaunchPreviewModal({
     loadedConfig &&
     !loadedConfig.experimental_model_catalog_available &&
     !loadedConfig.experimental_model_catalog_enabled;
-  const defaultModel = defaultModelId
-    ? models.find((model) => model.model_id === defaultModelId)
+  const defaultModel = picker.defaultModelId
+    ? picker.models.find((model) => model.model_id === picker.defaultModelId)
     : null;
   const defaultModelLabel =
     defaultModel?.display_name ||
@@ -1311,6 +1300,7 @@ export function CodexLaunchPreviewModal({
           : undefined,
       })),
       defaultModelId,
+      mixedCatalog,
       routingRoutes: routingRoutes.map((route) => ({
         ...route,
         selectedModels: route.selectedModels?.slice(),
@@ -1326,6 +1316,7 @@ export function CodexLaunchPreviewModal({
     configBusy,
     catalogEnabled,
     defaultModelId,
+    mixedCatalog,
     models,
     routingRoutes,
     setError,
@@ -1370,6 +1361,7 @@ export function CodexLaunchPreviewModal({
         setCatalogEnabled(modelConfigSnapshot.enabled);
         setModels(modelConfigSnapshot.models);
         setDefaultModelId(modelConfigSnapshot.defaultModelId);
+        setMixedCatalog(modelConfigSnapshot.mixedCatalog);
         setRoutingRoutes(modelConfigSnapshot.routingRoutes);
       }
       setModelConfigSnapshot(null);
@@ -1434,9 +1426,7 @@ export function CodexLaunchPreviewModal({
       setLoadedInstanceKey(latest.selectedInstance ? codexLaunchPreviewInstanceConfigKey(latest.selectedInstance) : null);
       setRoutingEnabled(Boolean(routing?.enabled));
       setRoutingRoutes(routes);
-      if (routing?.enabled && routes.length) {
-        setModels(syncExperimentalModelsWithRouting(config.experimental_model_catalog_models, routes, latest.accounts, true));
-      }
+      setMixedCatalog(routing?.catalog);
       setContextConfigSnapshot({
         enabled: config.detected_model_context_window !== undefined || config.detected_auto_compact_token_limit !== undefined,
         contextWindowInput: config.detected_model_context_window?.toString() ?? "",
@@ -2111,37 +2101,14 @@ export function CodexLaunchPreviewModal({
                     running={Boolean(selectedInstance?.running)}
                     onEnabledChange={(nextEnabled) => {
                       if (configBusy) return;
-                      const catalog = resolveRoutingCatalog(
-                        syncExperimentalModelsWithRouting(models, routingRoutes, accounts, nextEnabled),
-                        catalogEnabled,
-                        defaultModelId,
-                      );
-                      setCatalogEnabled(catalog.enabled);
-                      setDefaultModelId(catalog.defaultModelId);
                       if (!nextEnabled) {
                         persistRoutingDisableRef.current = true;
                       }
                       setRoutingEnabled(nextEnabled);
-                      setModels((prevModels) =>
-                        syncExperimentalModelsWithRouting(
-                          prevModels,
-                          routingRoutes,
-                          accounts,
-                          nextEnabled,
-                        ),
-                      );
                     }}
                     onRoutesChange={(nextRoutes) => {
                       if (configBusy) return;
                       setRoutingRoutes(nextRoutes);
-                      setModels((prevModels) =>
-                        syncExperimentalModelsWithRouting(
-                          prevModels,
-                          nextRoutes,
-                          accounts,
-                          routingEnabled,
-                        ),
-                      );
                     }}
                     onAccountsRefresh={fetchAccounts}
                   />
@@ -2311,23 +2278,23 @@ export function CodexLaunchPreviewModal({
                           {defaultModelLabel}
                         </span>
                       )}
-                      {models.length > 0 && (
+                      {picker.models.length > 0 && (
                         <span>
                           {t("codex.api.modelCatalog.count", {
-                            count: models.length,
+                            count: picker.models.length,
                             defaultValue: "{{count}} 个模型",
                           })}
                         </span>
                       )}
                     </div>
-                    {!loading && models.length > 0 && (
+                    {!loading && picker.models.length > 0 && (
                       <div className="codex-launch-preview-model-chips">
-                        {models.slice(0, 6).map((model) => (
+                        {picker.models.slice(0, 6).map((model) => (
                           <span key={model.model_id} title={model.model_id}>
                             {model.display_name || model.model_id}
                           </span>
                         ))}
-                        {models.length > 6 && <span>+{models.length - 6}</span>}
+                        {picker.models.length > 6 && <span>+{picker.models.length - 6}</span>}
                       </div>
                     )}
                   </div>
@@ -2849,8 +2816,8 @@ export function CodexLaunchPreviewModal({
               />
               <CodexExperimentalModelEditor
                 instanceId={instanceId}
-                models={models}
-                defaultModelId={defaultModelId}
+                models={picker.models}
+                defaultModelId={picker.defaultModelId}
                 resetModels={loadedConfig?.experimental_model_catalog_reset_models}
                 resetDefaultModelId={
                   loadedConfig?.experimental_model_catalog_reset_default_model_id ?? null
@@ -2859,22 +2826,32 @@ export function CodexLaunchPreviewModal({
                 availableChannels={availableChannels}
                 resolveModelSource={resolveModelSource}
                 onChange={(nextModels) => {
-                  setModels(nextModels);
+                  if (routingEnabledForSave) {
+                    setMixedCatalog((cur) => ({ ...(cur ?? picker), models: nextModels }));
+                  } else {
+                    setModels(nextModels);
+                  }
                   setNotice(null);
                   setModelConfigError(null);
                 }}
                 onDefaultModelChange={(modelId) => {
-                  setDefaultModelId(modelId);
+                  if (routingEnabledForSave) {
+                    setMixedCatalog((cur) => ({ models: cur?.models ?? picker.models, defaultModelId: modelId }));
+                  } else {
+                    setDefaultModelId(modelId);
+                  }
                   setNotice(null);
                   setModelConfigError(null);
                 }}
                 onValidationChange={setModelsError}
                 onModelRemoved={(removedId) => {
+                  if (!routingEnabledForSave) return;
                   setRoutingRoutes((prevRoutes) =>
                     toggleRouteModelInRoutes(prevRoutes, removedId, accounts, "remove"),
                   );
                 }}
                 onModelAdded={(addedId, discoveredRouteId) => {
+                  if (!routingEnabledForSave) return;
                   setRoutingRoutes((prevRoutes) =>
                     toggleRouteModelInRoutes(prevRoutes, addedId, accounts, "add", discoveredRouteId),
                   );

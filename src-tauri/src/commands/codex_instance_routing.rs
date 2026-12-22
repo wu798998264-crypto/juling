@@ -74,6 +74,7 @@ mod tests {
 
     fn enabled_routing() -> CodexInstanceModelRouting {
         CodexInstanceModelRouting {
+            catalog: None,
             enabled: true,
             version: 1,
             routes: vec![CodexInstanceApiRoute {

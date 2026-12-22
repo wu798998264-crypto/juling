@@ -13,6 +13,7 @@ import { aggregateCodexServiceAccountStats, codexServiceAccountSources } from ".
 import { summarizeAccountPoolHealth } from "../components/codex/codexLocalAccessModalModel";
 import { CodexServiceMemberAuthorization } from "../components/codex/CodexServiceMemberAuthorization";
 import { CodexPoolAccountConcurrency } from "../components/codex/CodexPoolAccountConcurrency";
+import { CodexLargeUploadQueue } from "../components/codex/CodexLargeUploadQueue";
 import { CodexPoolQuotaFloor } from "../components/codex/CodexPoolQuotaFloor";
 import { CodexServiceEmptyMembers } from "../components/codex/CodexServiceEmptyMembers";
 import { CodexApiRequestLogs } from "./CodexApiRequestLogs";
@@ -2054,6 +2055,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                   />
                 </label>
               </div>
+              <CodexLargeUploadQueue active={activeTab === "accounts"} />
             </section>
           </div>
         )}

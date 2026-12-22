@@ -538,7 +538,7 @@ pub struct ScannedConversation {
 pub struct ScanResult {
     pub scan: ScanMetadata,
     pub data_dir: std::path::PathBuf,
-    pub cli_data_dir: Option<std::path::PathBuf>,
+    pub companion_data_dirs: HashMap<String, std::sync::Arc<std::path::Path>>,
     pub dynamic_enum_map: HashMap<String, String>,
     pub conversations: Vec<ScannedConversation>,
     pub index_by_id: HashMap<String, usize>,

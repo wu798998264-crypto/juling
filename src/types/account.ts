@@ -57,6 +57,7 @@ export interface QuotaSummaryGroup {
 }
 
 export interface QuotaData {
+    quota_data_stale?: boolean;
     models: ModelQuota[];
     last_updated: number;
     quota_summary_stale?: boolean;

@@ -1,3 +1,4 @@
+import { resolveEffectiveAntigravityQuota } from "../utils/antigravityQuotaReset";
 import { getCodexServiceAccountDisplay, getCodexServiceSourceId } from "../utils/chatgptPlanOverview";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import {
@@ -554,14 +555,16 @@ export function isAccountNeedsReauth(
 export function getAntigravityQuotaDisplayItems(
   account: Account,
   _displayGroups: DisplayGroup[],
+  nowMs: number = Date.now(),
 ): AgQuotaDisplayItem[] {
-  const models = account.quota?.models || [];
-  const tier = getSubscriptionTier(account.quota);
+  const effectiveQuota = resolveEffectiveAntigravityQuota(account.quota, nowMs, account.disabled);
+  const models = effectiveQuota?.models || [];
+  const tier = getSubscriptionTier(effectiveQuota);
   const isFree = tier === 'FREE';
-  const stale = account.quota?.quota_summary_stale || undefined;
+  const stale = effectiveQuota?.quota_summary_stale || undefined;
   // Model percentages can stand in for legacy records only. A modern summary
   // may omit a window or be unavailable while model data still succeeds.
-  const legacyModels = !stale && account.quota?.quota_summary_updated_at == null ? getAntigravityModelReadings(account.quota) : [];
+  const legacyModels = !stale && effectiveQuota?.quota_summary_updated_at == null ? getAntigravityModelReadings(effectiveQuota) : [];
   const result: AgQuotaDisplayItem[] = [];
   const isSharedGemini = (rawName: string) => {
     const name = rawName.toLowerCase();
@@ -655,7 +658,7 @@ export function getAntigravityQuotaDisplayItems(
 
   const claudeWeeklyResetAt = Date.parse(claudeWeekly?.reset_time ?? '');
   const claude5hBlocked = !isFree && !stale && claudeWeekly?.summary_exhausted === true
-    && (Number.isNaN(claudeWeeklyResetAt) || claudeWeeklyResetAt > Date.now());
+    && (Number.isNaN(claudeWeeklyResetAt) || claudeWeeklyResetAt > nowMs);
   if (claude5h || claude5hBlocked) {
     result.push({
       key: 'claude:5h',
@@ -704,7 +707,7 @@ export function getAntigravityQuotaDisplayItems(
   }
 
   const emittedKeys = new Set(result.map((item) => item.key.toLowerCase()));
-  for (const group of account.quota?.quota_summary_groups ?? []) {
+  for (const group of effectiveQuota?.quota_summary_groups ?? []) {
     if (isRetiredArgonSummaryGroup(group.id)) {
       continue;
     }
@@ -764,8 +767,8 @@ function getAntigravityModelReadings(quota: Account["quota"]) {
   );
 }
 
-export function getAntigravityModelQuotaDisplayItems(account: Account): AgQuotaDisplayItem[] {
-  return getAntigravityModelReadings(account.quota)
+export function getAntigravityModelQuotaDisplayItems(account: Account, nowMs = Date.now()): AgQuotaDisplayItem[] {
+  return getAntigravityModelReadings(resolveEffectiveAntigravityQuota(account.quota, nowMs, account.disabled))
     .map((model) => ({
       key: model.name,
       label: model.display_name || getAntigravityModelDisplayName(model.name),
@@ -778,11 +781,13 @@ export function buildAntigravityAccountPresentation(
   account: Account,
   displayGroups: DisplayGroup[],
   t: Translate,
+  nowMs = Date.now(),
 ): UnifiedAccountPresentation {
   const tierBadge = getAntigravityTierBadge(account.quota);
   const quotaItems = getAntigravityQuotaDisplayItems(
     account,
     displayGroups,
+    nowMs,
   ).map((item) => {
     if (item.blockedByWeekly) {
       const reason = t('common.shared.quota.weeklyLimitReached');
@@ -806,7 +811,7 @@ export function buildAntigravityAccountPresentation(
       hintText: item.stale ? t('common.shared.quota.cachedRefreshFailed') : undefined,
       resetText: [
         item.stale ? t('common.shared.quota.cachedRefreshFailed') : '',
-        item.resetTime ? formatResetTimeDisplay(item.resetTime, t) : '',
+        item.resetTime ? formatResetTimeDisplay(item.resetTime, t, nowMs) : '',
       ].filter(Boolean).join(' · '),
       resetAt: item.resetTime,
     };
@@ -922,6 +927,7 @@ function getCodexQuotaWindowTitle(
 export function buildCodexAccountPresentation(
   account: CodexAccount,
   t: Translate,
+  nowMs = Date.now(),
 ): UnifiedAccountPresentation {
   if (isCodexChatgptPlanAccount(account) && getCodexServiceSourceId(account) === account.id) {
     const source = t('chatgptPlan.title');
@@ -966,7 +972,7 @@ export function buildCodexAccountPresentation(
             quotaClass: getCodexQuotaClass(window.percentage),
             valueText: `${window.percentage}%`,
             resetText: window.resetTime
-              ? formatCodexResetTime(window.resetTime, t)
+              ? formatCodexResetTime(window.resetTime, t, nowMs)
               : "",
             resetAt: window.resetTime,
             hintText: [
@@ -1019,7 +1025,7 @@ export function buildCodexAccountPresentation(
         defaultValue: "Credits：{{value}}",
       }),
       resetText: monthlyCreditUsage.resetTime
-        ? formatCodexResetTime(monthlyCreditUsage.resetTime, t)
+        ? formatCodexResetTime(monthlyCreditUsage.resetTime, t, nowMs)
         : "",
       resetAt: monthlyCreditUsage.resetTime,
       used: monthlyCreditUsage.used,
@@ -1054,7 +1060,7 @@ export function buildCodexAccountPresentation(
             quotaClass: getCodexQuotaClass(window.percentage),
             valueText: `${window.percentage}%`,
             resetText: window.resetTime
-              ? formatCodexResetTime(window.resetTime, t)
+              ? formatCodexResetTime(window.resetTime, t, nowMs)
               : "",
             resetAt: window.resetTime,
             hintText,
@@ -1071,7 +1077,7 @@ export function buildCodexAccountPresentation(
       quotaClass: getCodexQuotaClass(codeReviewMetric.percentage),
       valueText: `${codeReviewMetric.percentage}%`,
       resetText: codeReviewMetric.resetTime
-        ? formatCodexResetTime(codeReviewMetric.resetTime, t)
+        ? formatCodexResetTime(codeReviewMetric.resetTime, t, nowMs)
         : "",
       resetAt: codeReviewMetric.resetTime,
       hintText: t("codex.quota.codeReview", "Code Review"),

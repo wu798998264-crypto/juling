@@ -122,19 +122,24 @@ function getStringFromRawJson(raw: Record<string, unknown>, key: string): string
 export function resolveUpdaterDownloadUrl(
   version: string,
   rawJson?: Record<string, unknown>,
+  windowsPortable = false,
 ): string {
+  const safeVersion = version.trim().replace(/^v(?=\d)/i, '');
+  if (!safeVersion) {
+    return 'https://github.com/wu798998264-crypto/juling/releases/latest';
+  }
+  if (windowsPortable) {
+    const tag = encodeURIComponent(safeVersion);
+    return `https://github.com/wu798998264-crypto/juling/releases/download/v${tag}/Juling_${tag}_x64-portable.zip`;
+  }
   const raw = rawJson ?? {};
   const preferredKeys = ['html_url', 'download_url', 'url', 'details_url'];
   for (const key of preferredKeys) {
     const url = getStringFromRawJson(raw, key);
-    if (url) {
+    if (url.startsWith('https://github.com/wu798998264-crypto/juling/releases/')) {
       return url;
     }
   }
 
-  const safeVersion = version.trim();
-  if (!safeVersion) {
-    return 'https://github.com/wu798998264-crypto/juling/releases/latest';
-  }
   return `${GITHUB_RELEASE_TAG_BASE_URL}${encodeURIComponent(safeVersion)}`;
 }

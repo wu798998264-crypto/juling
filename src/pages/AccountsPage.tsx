@@ -1,3 +1,10 @@
+import {
+  antigravityErrorText, antigravityFailureLinks, needsAntigravityLogin,
+  takeAntigravityResume, trustedAntigravityLink, type AntigravityReauthorization,
+} from '../utils/antigravityRecovery'
+import { formatAntigravitySwitchError } from '../utils/antigravitySwitchError'
+import { useStaticCountdownNow } from '../hooks/useStaticCountdownNow';
+import { collectAntigravityResetTargetMs } from '../utils/staticCountdownClock';
 import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { useLocalHistory, type LocalHistoryRead } from '../hooks/useLocalHistory';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState'
@@ -202,6 +209,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     updateAccountTags,
     updateAccountNotes
   } = useAccountStore()
+  const quotaNowMs = useStaticCountdownNow(useMemo(() => collectAntigravityResetTargetMs(accounts), [accounts]))
   const currentAccount = currentAccountsByTarget[antigravityRuntimeTarget] ?? null
 
   // ─── 验证状态标记 ────────────────────────────────────────────────────
@@ -236,8 +244,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         if (match) rawUrl = match[0]
       }
     }
-    if (!rawUrl) return null
-    return formatGoogleValidationUrl(rawUrl, account.email)
+    const safe = trustedAntigravityLink(rawUrl) ?? antigravityFailureLinks(account.quota_error?.message).validation
+    return safe ? formatGoogleValidationUrl(safe, account.email) : null
   }, [verificationDetailMap])
 
   const [copiedValidationUrlAccountId, setCopiedValidationUrlAccountId] = useState<string | null>(null)
@@ -390,6 +398,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const [message, setMessage] = useState<{
     text: string
     tone?: 'error'
+    login?: AntigravityReauthorization
   } | null>(null)
   const [includeExportSensitiveNotes, setIncludeExportSensitiveNotes] = useState(false)
   const includeExportSensitiveNotesRef = useRef(false)
@@ -514,7 +523,17 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     ? pendingOAuthAccount?.email ?? pendingOAuthEmailInput.trim()
     : editingAccountNoteAccount?.email ?? ''
 
-  const openPendingOAuthAccount = useCallback((account: Account) => {
+  const reauthorization = useRef<AntigravityReauthorization | null>(null)
+  const authorizing = useRef<AntigravityReauthorization | null>(null)
+  const openPendingOAuthAccount = useCallback((account: Account, resume?: () => Promise<void>) => {
+    reauthorization.current = isPendingAntigravityAccount(account) ? null : { accountId: account.id, resume }
+    setAddTargetGroupId(null)
+    setShowErrorModal(null)
+    setShowVerificationErrorModal(null)
+    setMessage(null)
+    setOauthCallbackError(null)
+    setOauthCallbackInput('')
+    setOauthUrl('')
     setPendingOAuthAccount(account)
     setOauthAccountNoteMode(false)
     setEditingAccountNoteId(null)
@@ -522,11 +541,51 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setAccountNoteError(null)
     setShowAddModal(true)
     setAddTab('oauth')
-    setOauthAccountNoteForm(buildAntigravityAccountNoteForm(account))
+    setOauthAccountNoteForm(reauthorization.current
+      ? EMPTY_ANTIGRAVITY_ACCOUNT_NOTE_FORM : buildAntigravityAccountNoteForm(account))
     setPendingOAuthEmailInput(account.email)
     setAddStatus('idle')
     setAddMessage('')
   }, [setAccountNoteError])
+
+  const isReauthorizing = Boolean(pendingOAuthAccount && !isPendingAntigravityAccount(pendingOAuthAccount))
+  const authorizeSelectedAccount = useCallback(async (start: boolean) => {
+    const request = reauthorization.current
+    if (!request || authorizing.current === request) return
+    authorizing.current = request
+    setAddStatus('loading')
+    setAddMessage(t('accounts.oauth.authorizing'))
+    try {
+      const authorize = start ? accountService.startOAuthLogin : accountService.completeOAuthLogin
+      const result = await authorize(undefined, request.accountId)
+      if (reauthorization.current !== request) return
+      if (result.id !== request.accountId) throw new Error('ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH')
+      await fetchAccounts()
+      if (!takeAntigravityResume(reauthorization, request, result.id)) return
+      setShowAddModal(false)
+      setPendingOAuthAccount(null)
+      setPendingOAuthEmailInput('')
+      setAddStatus('idle')
+      setAddMessage('')
+      setOauthUrl('')
+      setMessage({ text: t('accounts.oauth.success') })
+      // The backend refreshes quota on login. Resume only the explicit failed action, once.
+      if (request.resume) {
+        try {
+          await request.resume()
+        } catch (error) {
+          setMessage({ text: antigravityErrorText(formatAntigravitySwitchError(t, error)), tone: 'error' })
+        }
+      }
+    } catch (error) {
+      if (reauthorization.current !== request) return
+      setAddStatus('error')
+      setAddMessage(antigravityErrorText(formatAntigravitySwitchError(t, error)))
+      setOauthUrl('')
+    } finally {
+      if (authorizing.current === request) authorizing.current = null
+    }
+  }, [fetchAccounts, t])
 
   const resetAccountNoteMailPreview = useCallback(() => {
     accountNoteMailPreviewSeqRef.current += 1
@@ -748,7 +807,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   }
 
   const getQuotaDisplayItems = (account: Account) =>
-    getAntigravityQuotaDisplayItems(account, displayGroups)
+    getAntigravityQuotaDisplayItems(account, displayGroups, quotaNowMs)
 
   const getAvailableAICreditsDisplay = (account: Account): string => {
     const credits = account.quota?.credits || []
@@ -1392,6 +1451,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
       setOauthCallbackSubmitting(false)
       setOauthCallbackError(null)
+      if (reauthorization.current) return authorizeSelectedAccount(false)
       setAddStatus('loading')
       setAddMessage(t('accounts.oauth.authorizing'))
       try {
@@ -1421,7 +1481,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       if (unlistenUrl) unlistenUrl()
       if (unlistenCallback) unlistenCallback()
     }
-  }, [assignAccountsToAddTargetGroup, fetchAccounts, fetchCurrentAccount])
+  }, [assignAccountsToAddTargetGroup, fetchAccounts, fetchCurrentAccount, authorizeSelectedAccount, antigravityRuntimeTarget, t])
 
   useEffect(() => {
     if (!showAddModal || addTab !== 'oauth' || oauthUrl) return
@@ -1452,6 +1512,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   useEffect(() => {
     return () => {
+      reauthorization.current = null
       if (!showAddModalRef.current || addTabRef.current !== 'oauth') return
       accountService.cancelOAuthLogin().catch(() => { })
     }
@@ -1464,7 +1525,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       setRefreshResult((prev) => ({ ...prev, [accountId]: 'success' }))
       setTimeout(() => setRefreshResult((prev) => { const next = { ...prev }; delete next[accountId]; return next }), 2000)
     } catch (e) {
-      console.error(e)
+      setMessage({
+        text: antigravityErrorText(e), tone: 'error',
+        login: needsAntigravityLogin(e) ? { accountId } : undefined,
+      })
       setRefreshResult((prev) => ({ ...prev, [accountId]: 'error' }))
       setTimeout(() => setRefreshResult((prev) => { const next = { ...prev }; delete next[accountId]; return next }), 2000)
     } finally {
@@ -1508,17 +1572,16 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       if (!model) {
         throw new Error(t('wakeup.notice.testMissingModel'))
       }
-      const results = await Promise.allSettled(
-        selectedAccounts.map((account) =>
-          invoke('trigger_wakeup', {
-            accountId: account.id,
-            model,
-            prompt: undefined,
-            maxOutputTokens: 0,
-            cancelScopeId: undefined,
-          }),
-        ),
-      )
+      const wake = async (accountId: string) => {
+        await invoke('trigger_wakeup', {
+          accountId, model, prompt: undefined, maxOutputTokens: 0, cancelScopeId: undefined,
+        })
+      }
+      const results = await Promise.allSettled(selectedAccounts.map((account) => wake(account.id)))
+      const failedIndex = results.findIndex((result) => result.status === 'rejected')
+      const firstFailure = results[failedIndex]
+      const reason = firstFailure?.status === 'rejected' ? firstFailure.reason : undefined
+      const failedAccount = selectedAccounts[failedIndex]
       const failed = results.filter((result) => result.status === 'rejected').length
       const success = results.length - failed
       setMessage({
@@ -1526,10 +1589,17 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
           failed > 0
             ? t('messages.actionFailed', {
                 action: t('wakeup.runTest'),
-                error: `${success}/${results.length}`,
+                error: `${success}/${results.length} · ${antigravityErrorText(reason)}`,
               })
             : t('messages.actionSuccess', { action: t('wakeup.runTest') }),
         tone: failed > 0 ? 'error' : undefined,
+        login: failedAccount && needsAntigravityLogin(reason) ? {
+          accountId: failedAccount.id,
+          resume: async () => {
+            await wake(failedAccount.id)
+            setMessage({ text: t('messages.actionSuccess', { action: t('wakeup.runTest') }) })
+          },
+        } : undefined,
       })
     } catch (error) {
       setMessage({
@@ -1605,6 +1675,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   }, [])
 
   const openAddModal = useCallback((tab: 'oauth' | 'token' | 'import') => {
+    reauthorization.current = null
     setAddTargetGroupId(resolveValidAccountGroupId(grouping.activeGroupId))
     setAddTab(tab)
     setShowAddModal(true)
@@ -1652,6 +1723,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   }, [consumeExternalProviderImport])
 
   const closeAddModal = () => {
+    reauthorization.current = null
+    showAddModalRef.current = false
     if (addStatus === 'loading') {
       accountService.cancelOAuthLogin().catch(() => { })
     }
@@ -1777,6 +1850,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const handlePendingOAuthStart = async () => {
     if (!pendingOAuthAccount) return
+    if (isReauthorizing) return authorizeSelectedAccount(true)
     await runModalAction(t('modals.import.oauthAction'), async () => {
       const account = await accountService.startOAuthLogin(buildAntigravityAccountNoteUpdate(oauthAccountNoteForm))
       await fetchAccounts()
@@ -1787,6 +1861,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const handlePendingOAuthComplete = async () => {
     if (!pendingOAuthAccount) return
+    if (isReauthorizing) return authorizeSelectedAccount(false)
     await runModalAction(t('modals.import.oauthAction'), async () => {
       const account = await accountService.completeOAuthLogin(buildAntigravityAccountNoteUpdate(oauthAccountNoteForm))
       await fetchAccounts()
@@ -2541,11 +2616,11 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   }
 
   const renderErrorMessage = (raw: string) => {
-    const message = extractQuotaErrorMessage(raw)
+    const message = antigravityErrorText(extractQuotaErrorMessage(raw))
     const parts = message.split(/(https?:\/\/[^\s]+)/g)
     const linkRegex = /(https?:\/\/[^\s]+)/
     return parts.map((part, index) => {
-      if (linkRegex.test(part)) {
+      if (linkRegex.test(part) && trustedAntigravityLink(part)) {
         return (
           <a key={`link-${index}`} href={part} target="_blank" rel="noreferrer">
             {part}
@@ -2617,7 +2692,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const renderCustomQuotaSection = (account: Account, isList: boolean = false) => (
     <AntigravityQuotaSection
       items={getQuotaDisplayItems(account)}
-      modelItems={isList ? getAntigravityModelQuotaDisplayItems(account) : undefined}
+      nowMs={quotaNowMs}
+      modelItems={isList ? getAntigravityModelQuotaDisplayItems(account, quotaNowMs) : undefined}
       isList={isList}
       isNeedsReauth={isAccountNeedsReauth(account, verificationStatusMap)}
       t={t}
@@ -3747,6 +3823,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     paginatedIds,
     pagination,
     pendingOAuthAccount,
+    isReauthorizing,
     pendingOAuthEmailError,
     pendingOAuthEmailInput,
     privacyModeEnabled,
@@ -3846,6 +3923,10 @@ export function AccountsPage(props: AccountsPageProps) {
       initialClient={controller.antigravityRuntimeTarget}
       primaryLabel={() => controller.t('antigravityLaunch.switchAndLaunch')}
       onClose={closeLaunchDialog}
+      onReauthorize={(resume) => {
+        closeLaunchDialog()
+        controller.openPendingOAuthAccount(launchAccount, resume)
+      }}
       onLaunch={(client, options) => confirmLaunchSwitch(client, true, options)}
       onSwitchOnly={(client) => confirmLaunchSwitch(client, false)}
       onPrepareCopy={() => confirmLaunchSwitch('cli', false)} />}

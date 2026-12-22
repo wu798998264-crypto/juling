@@ -14,6 +14,7 @@
 pub mod aggregator;
 pub mod audit;
 pub mod models;
+mod orca_roots;
 pub mod pricing;
 pub mod protobuf;
 pub mod quota_calibration;
@@ -33,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::modules::account;
 
 use self::aggregator::{aggregate_dashboard, query_conversation_list};
-use self::audit::{merge_cli_scan_into_primary, resolve_companion_cli_data_dir};
+use self::audit::{merge_cli_scans_into_primary, resolve_companion_cli_data_dir};
 use self::rehydrate::{get_rehydrate_status, set_rehydrate_enabled};
 use self::scanner::{
     build_conversation_detail, get_default_antigravity_data_dir, AntigravityScanner,
@@ -66,33 +67,44 @@ struct ScannerState {
     storage_dir: PathBuf,
     custom_data_dir: Option<String>,
     scanner: AntigravityScanner,
-    cli_scanner: Option<AntigravityScanner>,
-}
-
-fn create_cli_scanner(
-    custom_data_dir: Option<&str>,
-    storage_dir: &Path,
-) -> Option<AntigravityScanner> {
-    let primary_dir = match custom_data_dir {
-        Some(c) => PathBuf::from(c),
-        None => get_default_antigravity_data_dir(),
-    };
-    let cli_dir = resolve_companion_cli_data_dir(&primary_dir)?;
-    Some(AntigravityScanner::new(
-        Some(cli_dir),
-        storage_dir.join("cli_cache"),
-        true,
-    ))
+    companions: std::collections::HashMap<PathBuf, AntigravityScanner>,
 }
 
 fn scan_with_cli_companion(state: &mut ScannerState, rebuild: bool) -> ScanResult {
     let mut primary = state.scanner.scan(rebuild);
-    if state.cli_scanner.is_none() {
-        state.cli_scanner = create_cli_scanner(state.custom_data_dir.as_deref(), &state.storage_dir);
+    if state.custom_data_dir.is_some() {
+        state.companions.clear();
+        return primary;
     }
-    if let Some(ref mut cli_sc) = state.cli_scanner {
-        let cli_res = cli_sc.scan(rebuild);
-        merge_cli_scan_into_primary(&mut primary, cli_res);
+    let (roots, warnings) = orca_roots::discover_orca_data_dirs();
+    let cli = resolve_companion_cli_data_dir(&primary.data_dir);
+    let mut active = std::collections::HashSet::new();
+    let primary_root = primary.data_dir.canonicalize().ok();
+    let mut incomplete = !warnings.is_empty();
+    primary.scan.warnings.extend(warnings);
+    // Stable order breaks ties in favour of the standard CLI directory.
+    let available = cli.into_iter().chain(roots).filter_map(|root| {
+        let root = match root.canonicalize() {
+            Ok(dir) => dir,
+            Err(err) => {
+                incomplete = true;
+                primary.scan.warnings.push(format!("Usage directory: {err}"));
+                return None;
+            }
+        };
+        if Some(&root) == primary_root.as_ref() || !active.insert(root.clone()) {
+            return None;
+        }
+        Some(root)
+    }).collect::<Vec<_>>();
+    let scans = available.into_iter().map(|root| {
+        state.companions.entry(root.clone()).or_insert_with(|| {
+            AntigravityScanner::new(Some(root), state.storage_dir.join("cli_cache"), true)
+        }).scan(rebuild)
+    });
+    merge_cli_scans_into_primary(&mut primary, scans);
+    if !incomplete {
+        state.companions.retain(|root, _| active.contains(root));
     }
     primary
 }
@@ -240,12 +252,11 @@ fn run_coordinated_scan(
     let state = coord_guard.get_or_insert_with(|| {
         let persisted = read_persisted_settings(&storage_dir);
         let custom = sanitize_custom_dir(persisted.custom_data_dir.as_deref());
-        let cli_scanner = create_cli_scanner(custom.as_deref(), &storage_dir);
         ScannerState {
             storage_dir: storage_dir.clone(),
             custom_data_dir: custom.clone(),
             scanner: AntigravityScanner::new(custom.map(PathBuf::from), storage_dir.clone(), true),
-            cli_scanner,
+            companions: Default::default(),
         }
     });
 
@@ -256,7 +267,7 @@ fn run_coordinated_scan(
         state.custom_data_dir = custom.clone();
         state.scanner =
             AntigravityScanner::new(custom.map(PathBuf::from), storage_dir.clone(), true);
-        state.cli_scanner = create_cli_scanner(state.custom_data_dir.as_deref(), &storage_dir);
+        state.companions.clear();
     }
 
     let scan = Arc::new(scan_with_cli_companion(state, rebuild));
@@ -358,12 +369,11 @@ pub fn set_custom_data_dir(
         storage_dir.clone(),
         true,
     );
-    let cli_scanner = create_cli_scanner(next_custom.as_deref(), &storage_dir);
     let mut next_state = ScannerState {
         storage_dir: storage_dir.clone(),
         custom_data_dir: next_custom.clone(),
         scanner,
-        cli_scanner,
+        companions: Default::default(),
     };
     let scan = Arc::new(scan_with_cli_companion(&mut next_state, false));
     *coord_guard = Some(next_state);

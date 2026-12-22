@@ -1039,14 +1039,15 @@ async fn fetch_refreshed_profile(
 
 async fn refresh_payload_for_account_inner(
     account: &crate::models::workbuddy::WorkbuddyAccount,
-    require_user_resource: bool,
+    renew: bool,
 ) -> Result<(WorkbuddyOAuthCompletePayload, Option<String>), String> {
     let mut new_access_token = account.access_token.clone();
     let mut new_refresh_token = account.refresh_token.clone();
     let mut new_expires_at = account.expires_at;
     let mut new_domain = account.domain.clone();
 
-    if let Some(refresh_tk) = account.refresh_token.as_deref() {
+    let mut renewal_failure = None;
+    if let Some(refresh_tk) = account.refresh_token.as_deref().filter(|v| renew && !v.trim().is_empty()) {
         match refresh_token(&account.access_token, refresh_tk, account.domain.as_deref()).await {
             Ok(token_data) => {
                 new_access_token = token_data
@@ -1072,6 +1073,7 @@ async fn refresh_payload_for_account_inner(
                     .or_else(|| account.domain.clone());
             }
             Err(e) => {
+                renewal_failure = Some(e.clone());
                 logger::log_warn(&format!(
                     "[WorkBuddy] Token 刷新失败，将使用现有 token 查询配额:{}",
                     e
@@ -1140,12 +1142,9 @@ async fn refresh_payload_for_account_inner(
                 "[WorkBuddy][IDE Token] 刷新 user_resource 失败:{}",
                 err
             ));
-            quota_refresh_error = Some(err.clone());
-            if require_user_resource {
-                return Err(
-                    "使用 IDE token 刷新 user_resource 失败，无法获取资源包配额".to_string()
-                );
-            }
+            quota_refresh_error = Some(super::buddy_quota_lookup::classify_quota_refresh_error(
+                renewal_failure.as_deref(), &err,
+            ).to_owned());
             None
         }
     };
@@ -1235,8 +1234,21 @@ async fn refresh_payload_for_account_inner(
 
 pub async fn refresh_payload_for_account(
     account: &crate::models::workbuddy::WorkbuddyAccount,
+    scheduled: bool,
 ) -> Result<(WorkbuddyOAuthCompletePayload, Option<String>), String> {
-    refresh_payload_for_account_inner(account, false).await
+    // Re-check the stored expiry after joining an in-flight task. An interactive
+    // balance request must not rotate a valid login just because a timer would.
+    let renew = if scheduled {
+        super::provider_token_keeper::buddy_renewal_due(account.expires_at)
+    } else {
+        super::buddy_quota_lookup::near_expiry(account.expires_at, chrono::Utc::now().timestamp_millis())
+    };
+    let result = refresh_payload_for_account_inner(account, renew).await?;
+    if !renew && account.refresh_token.as_deref().is_some_and(|v| !v.trim().is_empty())
+        && result.1.as_deref().is_some_and(super::buddy_quota_lookup::quota_unauthorized) {
+        return refresh_payload_for_account_inner(account, true).await;
+    }
+    Ok(result)
 }
 
 pub async fn build_payload_from_token(

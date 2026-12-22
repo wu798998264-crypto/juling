@@ -37,7 +37,11 @@
     "cliAuth": "agy は自身の認証設定に従います。API キーや Google Cloud の認証情報を設定している場合は、そちらが優先されます。",
     "cliMissing": "agy が見つかりません。公式の Antigravity CLI をインストールして再試行してください。",
     "terminalFailed": "ターミナルを準備できませんでした。{{error}}",
-    "switchedTerminalFailed": "アカウントは切り替わりましたが、ターミナルを開けませんでした。{{error}}"
+    "switchedTerminalFailed": "アカウントは切り替わりましたが、ターミナルを開けませんでした。{{error}}",
+    "standaloneAcpReauthorize": "この Google アカウントを再認証して、ACP に必要な権限を付与してください。",
+    "standaloneAcpAccountChanged": "現在のアカウントが変わりました。同期するアカウントを選び直してください。",
+    "standaloneAcpRelativeHome": "GEMINI_HOME に絶対パスを設定してください。",
+    "t3CodeNotFound": "T3 Code が見つかりません。アプリのパスを確認してください。"
   },
   "pelican": {
     "caseKinds": {
@@ -615,7 +619,13 @@
         "accountSaveFailed": "アカウントを保存できませんでした",
         "checkInApp": "アプリで結果を確認してください",
         "manualCallbackLabel": "手動でコールバックURLを入力",
-        "manualCallbackPlaceholder": "完全なコールバックURLを貼り付けてください。例: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "完全なコールバックURLを貼り付けてください。例: http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "元のアカウントで再認証してください。",
+        "copyAuthLink": "認証リンクをコピー",
+        "copyAuthFailed": "リンクをコピーできません。もう一度お試しください。",
+        "sessionTimeout": "認証がタイムアウトしました。ブラウザを開き直してください。",
+        "denied": "Google のアクセス許可が得られませんでした。もう一度ログインしてください。",
+        "copyError": "エラーをコピー"
       },
       "refreshAll": "すべて更新",
       "refreshSuccess": "更新しました",
@@ -678,7 +688,10 @@
         "weeklyLimitReached": "週間上限に到達",
         "cachedRefreshFailed": "更新に失敗したため、最後に成功したデータを表示しています",
         "lastSuccessfulQuery": "最終成功: {{time}}",
-        "cachedNeedsReauth": "⚠️ 続行するにはウェブ検証が必要です（以下は前回の成功データです）"
+        "cachedNeedsReauth": "⚠️ 続行するにはウェブ検証が必要です（以下は前回の成功データです）",
+        "authExpired": "ログイン期限切れ",
+        "authExpiredHint": "再認証して続行してください。",
+        "cachedData": "前回取得できたデータ"
       },
       "subtitle": "GitHub Copilot アカウントを管理します",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "このアカウント種別では、このコマンドでクォータを即時更新できません。--refresh を外して保存済みクォータを確認してください。",
       "quotaRefreshFailed": "クォータの更新に失敗しました。--refresh を外して保存済みクォータを確認してください。"
     },
-    "previewTruncated": "プレビューには内容の一部だけが表示されます。コピーやダウンロードには JSON 全体が含まれます。"
+    "previewTruncated": "プレビューには内容の一部だけが表示されます。コピーやダウンロードには JSON 全体が含まれます。",
+    "operationFailedTitle": "操作に失敗しました",
+    "secondUnit": "秒"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "新しいタグ名",
       "renamingGlobal": "すべてのアカウントでタグ名を変更：",
       "title": "タグを編集",
-      "hint": "タグは最大{{max}}件まで。1件あたり最大{{maxLength}}文字です。",
+      "hint": "1件あたり最大{{maxLength}}文字です。",
       "empty": "利用可能なタグはありません",
       "suggestionsTitle": "タグで絞り込み",
       "suggestionsEmpty": "利用可能なタグはありません",
-      "inputPlaceholder": "タグを入力（残り{{remaining}}件）",
+      "inputPlaceholder": "タグを入力",
       "inputDisabledPlaceholder": "タグ上限に達しました",
       "add": "追加",
       "save": "タグを保存",
@@ -2238,7 +2253,15 @@
       "start": "OAuth 認証を開始",
       "continue": "認証済み、続行",
       "linkLabel": "認証リンク",
-      "generatingLink": "認証リンクを生成中..."
+      "generatingLink": "認証リンクを生成中...",
+      "updateClient": "{{client}} を {{version}} 以降に更新してから再試行してください。",
+      "versionUnknown": "クライアントのバージョンを確認できません。インストール先を確認して再試行してください。",
+      "cliProbeTimeout": "agy のバージョン確認がタイムアウトしました。再試行してください。",
+      "cliProbeFailed": "バージョン確認のために agy を実行できません。CLI のパスを確認して再試行してください。",
+      "cliProbeInvalidVersion": "agy のバージョンを判別できません。agy --version の出力を確認してください。",
+      "unifiedCliOutdated": "インストール済みの agy CLI が古いため、v1.5.28+ に更新してください。",
+      "googleCallbackError": "Google から OAuth エラーが返されました（{{error}}）。Team / Enterprise アカウントの場合は「統合認証 (agy)」モードに切り替えて再試行してください。",
+      "unifiedCliRequired": "統合認証 / Team OAuth には公式 agy CLI（v1.5.28+）が必要です。先にインストールまたは設定してください。"
     },
     "token": {
       "desc": "refresh_token またはアカウント JSON を貼り付けて一括インポートできます。",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}中...",
     "actionSuccess": "{{action}}成功",
     "actionFailed": "{{action}}失敗: {{error}}",
-    "refreshFailed": "更新に失敗しました"
+    "refreshFailed": "更新に失敗しました",
+    "antigravityRenewalFailed": "リクエストに失敗しました。接続を確認して再試行してください。保存済みのログイン情報は保持されます。",
+    "antigravityUnifiedLoginUnavailable": "ログイン情報を利用できません。元の Google アカウントで再認証してください。",
+    "antigravityResumeLogin": "ログイン情報を利用できません。元の Google アカウントで再認証すると、操作を再開します。",
+    "antigravityInsufficientScope": "必要な権限がありません。元の Google アカウントで再認証してください。"
   },
   "wakeup": {
     "title": "ウェイクアップタスク",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "認証URLをコピー",
       "tosViolationTitle": "TOS 違反",
       "submitAppeal": "異議申し立て",
-      "copyAppealUrl": "リンクをコピー",
+      "copyAppealUrl": "異議申し立てリンクをコピー",
       "copyDebugInfo": "デバッグ情報をコピー",
       "errorCode": "エラーコード: {{code}}",
       "trajectoryId": "トラジェクトリID: {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "例: /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "node パス",
       "runtimeConfigNodePlaceholder": "例: /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "変更後に「CLI を再チェック」をクリックすると保存され、すぐ反映されます。"
+      "runtimeConfigApplyHint": "変更後に「CLI を再チェック」をクリックすると保存され、すぐ反映されます。",
+      "quotaSkipped": "スキップ",
+      "quotaExhausted": "利用枠を使い切ったためスキップしました"
     },
     "sessionManager": {
       "title": "セッション管理",
@@ -5515,6 +5544,21 @@
         "progress": "アカウント設定を自動復旧中（{{attempt}}/{{total}}）",
         "partialUnavailable": "一部のアカウントは利用できません。他のアカウントは引き続き利用できます。アカウントと Key の紐付けを確認してください。",
         "unavailable": "アカウント設定の復旧が必要です。アカウントと Key の紐付けを確認して再試行してください。"
+      },
+      "largeUpload": {
+        "title": "ローカルのアップロードキュー",
+        "thresholdMib": "キューのしきい値",
+        "maxParallel": "同時アップロード数",
+        "waitSeconds": "最大待ち時間",
+        "recoverySeconds": "復旧時間",
+        "status": "準備中 {{preparing}} · 送信中 {{active}}/{{limit}} · 待機中 {{waiting}}",
+        "budget": "待機枠 {{slots}} · データ量 {{size}}",
+        "pressure": "出力待ちのため新しい大容量リクエストを一時停止しています。小さいリクエストは送信できます。",
+        "counts": "起動後のキュー満杯による拒否 {{rejected}} 件、タイムアウト {{timedOut}} 件",
+        "hint": "ネイティブ HTTP Responses（compact を含む）は展開後にしきい値に達すると読み取りを一時停止し、応答ヘッダーの受信時に送信枠を解放します。復旧時間はキューに入った 20 MiB 以上のリクエストにのみ適用され、短い期限と再試行制限が優先されます。個別に保存するとすぐに反映されます。",
+        "readFailed": "キュー設定または状態を取得できません。再試行するか既定値に戻してください。",
+        "saveFailed": "保存できません。変更は保持されています。再試行してください。",
+        "invalid": "表示範囲内の整数を入力してください。"
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "ファイル読/書",
       "commands": "コマンド実行",
       "subagents": "サブエージェント"
+    },
+    "activity": {
+      "cacheHit": "キャッシュヒット率",
+      "unknownTime": "時刻の記録なし"
     }
   },
   "t3code": {

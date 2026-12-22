@@ -791,29 +791,57 @@ pub fn upsert_account(
     name: Option<String>,
     token: TokenData,
 ) -> Result<Account, String> {
+    upsert_account_for_oauth(email, name, token, None)
+}
+
+/// Reauthorization is bound to a specific existing record. Validate the returned
+/// identity under the same lock as the write. Never fall back to adding an account.
+pub(crate) fn upsert_account_for_oauth(
+    email: String,
+    name: Option<String>,
+    token: TokenData,
+    target_id: Option<&str>,
+) -> Result<Account, String> {
     let email = email.trim().to_string();
     let _lock = lock_account_index()?;
     let mut index = load_account_index_locked()?;
-    let existing_account_id = index
-        .accounts
-        .iter()
-        .filter_map(|summary| load_account_for_update(&summary.id).ok())
-        .find(|account| account.pending_oauth && account.email.trim().eq_ignore_ascii_case(&email))
-        .map(|account| account.id)
-        .or(find_matching_account_id(&index, &email, &token)?)
-        .or_else(|| {
-            index
-                .accounts
-                .iter()
-                .find(|s| s.email.trim().eq_ignore_ascii_case(&email))
-                .map(|s| s.id.clone())
-        });
+    let existing_account_id = if let Some(id) = target_id {
+        let mismatch = || "ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH".to_string();
+        let summary = index.accounts.iter().find(|item| item.id == id).ok_or_else(mismatch)?;
+        let existing = load_account_for_update(id)?;
+        if email.is_empty()
+            || existing.id != id
+            || !summary.email.trim().eq_ignore_ascii_case(&email)
+            || !existing.email.trim().eq_ignore_ascii_case(&email)
+            || non_empty(existing.token.session_id.as_deref())
+                .is_some_and(|subject| non_empty(token.session_id.as_deref()) != Some(subject))
+        {
+            return Err(mismatch());
+        }
+        Some(existing.id)
+    } else {
+        index
+            .accounts
+            .iter()
+            .filter_map(|summary| load_account_for_update(&summary.id).ok())
+            .find(|account| account.pending_oauth && account.email.trim().eq_ignore_ascii_case(&email))
+            .map(|account| account.id)
+            .or(find_matching_account_id(&index, &email, &token)?)
+            .or_else(|| {
+                index
+                    .accounts
+                    .iter()
+                    .find(|s| s.email.trim().eq_ignore_ascii_case(&email))
+                    .map(|s| s.id.clone())
+            })
+    };
 
     // Existing IDs are referenced by instances, wakeup tasks and groups. Reimport
     // updates credentials in place; deterministic IDs apply only to new accounts.
     let mut account = if let Some(account_id) = existing_account_id {
         let mut account = match load_account_if_present(&account_id, DetailRead::ForUpdate)? {
             Some(account) => account,
+            None if target_id.is_some() => return Err("ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH".into()),
             None => {
                 let mut account = Account::new(account_id.clone(), email.clone(), token.clone());
                 if let Some(item) = index.accounts.iter().find(|item| item.id == account_id) {
@@ -3428,6 +3456,42 @@ mod note_tests {
         assert_eq!(fs::read_to_string(detail).unwrap(), "invalid json");
         std::env::remove_var("JULING_TOOLS_TEST_DATA_DIR");
         let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn reauthorize_only_the_selected_identity_and_keep_local_notes() {
+        let _lock = crate::modules::test_support::env_lock()
+            .lock().unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        let previous_dir = std::env::var_os("JULING_TOOLS_TEST_DATA_DIR");
+        std::env::set_var("JULING_TOOLS_TEST_DATA_DIR", dir.path());
+        let token = |subject: &str, value: &str| TokenData::new(
+            value.into(), "synthetic".into(), 3600, None, None, Some(subject.into()),
+        );
+        let mut saved = upsert_account("target@example.test".into(), None, token("one", "old")).unwrap();
+        saved.notes = Some("my note".into());
+        save_account(&saved).unwrap();
+        for (id, email, subject) in [
+            (saved.id.as_str(), "other@example.test", "one"),
+            (saved.id.as_str(), "target@example.test", "two"),
+            ("removed", "target@example.test", "one"),
+        ] {
+            let error = upsert_account_for_oauth(email.into(), None, token(subject, "wrong"), Some(id)).unwrap_err();
+            assert_eq!(error, "ANTIGRAVITY_OAUTH_ACCOUNT_MISMATCH");
+            assert_eq!(load_account(&saved.id).unwrap().token.access_token, "old");
+            assert_eq!(load_account_index().unwrap().accounts.len(), 1);
+        }
+        let updated = upsert_account_for_oauth(
+            "Target@example.test".into(), None, token("one", "new"), Some(&saved.id),
+        ).unwrap();
+        assert_eq!(updated.id, saved.id);
+        assert_eq!(updated.notes.as_deref(), Some("my note"));
+        assert_eq!(updated.token.access_token, "new");
+        if let Some(previous) = previous_dir {
+            std::env::set_var("JULING_TOOLS_TEST_DATA_DIR", previous);
+        } else {
+            std::env::remove_var("JULING_TOOLS_TEST_DATA_DIR");
+        }
     }
 
     #[test]

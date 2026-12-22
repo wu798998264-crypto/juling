@@ -37,7 +37,11 @@
     "cliAuth": "agy 按自身认证设置启动。若已配置 API Key 或 Google Cloud 凭据，会优先使用该认证方式。",
     "cliMissing": "未找到 agy，请安装官方 Antigravity CLI 后重试。",
     "terminalFailed": "无法准备终端。{{error}}",
-    "switchedTerminalFailed": "账号已切换，但终端未打开。{{error}}"
+    "switchedTerminalFailed": "账号已切换，但终端未打开。{{error}}",
+    "standaloneAcpReauthorize": "此账号缺少 ACP 所需权限，请重新授权 Google 账号。",
+    "standaloneAcpAccountChanged": "当前账号已变更，请重新选择要同步的账号。",
+    "standaloneAcpRelativeHome": "请将 GEMINI_HOME 设置为绝对路径。",
+    "t3CodeNotFound": "未找到 T3 Code，请检查应用路径。"
   },
   "pelican": {
     "caseKinds": {
@@ -638,7 +642,13 @@
         "accountSaveFailed": "未能保存账号",
         "checkInApp": "请返回应用查看结果",
         "manualCallbackLabel": "手动输入回调地址",
-        "manualCallbackPlaceholder": "粘贴完整回调地址，例如：http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "粘贴完整回调地址，例如：http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "请使用原账号重新授权。",
+        "copyAuthLink": "复制授权链接",
+        "copyAuthFailed": "复制授权链接失败，请重试。",
+        "sessionTimeout": "授权已超时，请重新打开浏览器授权。",
+        "denied": "Google 未授予访问权限，请重新授权。",
+        "copyError": "复制错误信息"
       },
       "refreshAll": "刷新全部",
       "refreshSuccess": "刷新成功",
@@ -701,7 +711,10 @@
         "weeklyLimitReached": "周额度已用尽",
         "cachedRefreshFailed": "刷新失败，以下为上次成功数据",
         "cachedNeedsReauth": "⚠️ 账号需完成网页验证以继续使用（以下为上次成功数据）",
-        "lastSuccessfulQuery": "上次成功：{{time}}"
+        "lastSuccessfulQuery": "上次成功：{{time}}",
+        "authExpired": "登录已失效",
+        "authExpiredHint": "请重新授权后继续使用。",
+        "cachedData": "上次成功数据"
       },
       "subtitle": "实时监控所有账号的配额状态。",
       "time": {
@@ -801,7 +814,9 @@
       "failed": "操作未完成，已保留最近状态，请重试。",
       "loginAttempt": "尚未确认账号的登录",
       "removed": "已移除的本地账号"
-    }
+    },
+    "operationFailedTitle": "操作失败",
+    "secondUnit": "秒"
   },
   "floatingCard": {
     "selectPlatform": "切换平台",
@@ -2372,11 +2387,11 @@
       "renamePlaceholder": "新标签名",
       "renamingGlobal": "在所有账号中重命名标签：",
       "title": "账户标签",
-      "hint": "最多 {{max}} 个标签，单个标签长度不超过 {{maxLength}} 个字符。",
+      "hint": "单个标签长度不超过 {{maxLength}} 个字符。",
       "empty": "暂无标签",
       "suggestionsTitle": "已有标签",
       "suggestionsEmpty": "暂无可选标签",
-      "inputPlaceholder": "输入标签（还能添加 {{remaining}} 个）",
+      "inputPlaceholder": "输入标签",
       "inputDisabledPlaceholder": "已达到标签上限",
       "add": "添加",
       "save": "保存标签",
@@ -2514,7 +2529,15 @@
       "start": "开始 OAuth 授权",
       "continue": "我已授权，继续",
       "linkLabel": "授权链接",
-      "generatingLink": "正在生成授权链接..."
+      "generatingLink": "正在生成授权链接...",
+      "updateClient": "请将 {{client}} 升级至 {{version}} 或更高版本，再重试。",
+      "versionUnknown": "无法确认客户端版本，请检查安装路径后重试。",
+      "cliProbeTimeout": "检测 agy 版本超时，请重试。",
+      "cliProbeFailed": "无法运行 agy 检测版本，请检查 CLI 路径后重试。",
+      "cliProbeInvalidVersion": "无法识别 agy 版本，请检查 agy --version 的输出。",
+      "unifiedCliOutdated": "当前 agy CLI 版本过旧，不支持统一授权登录，请升级至 v1.5.28+。",
+      "googleCallbackError": "Google 授权失败（{{error}}），请检查所选授权方式后重试。",
+      "unifiedCliRequired": "统一授权登录需要安装官方 agy CLI（v1.5.28+），请先安装或配置路径。"
     },
     "token": {
       "desc": "粘贴 refresh_token 或账号 JSON，支持批量导入。",
@@ -2715,7 +2738,11 @@
     "actionRunning": "{{action}}中...",
     "actionSuccess": "{{action}}成功",
     "actionFailed": "{{action}}失败: {{error}}",
-    "refreshFailed": "刷新失败"
+    "refreshFailed": "刷新失败",
+    "antigravityRenewalFailed": "暂时无法完成请求。请检查网络后重试，已保存的登录信息仍会保留。",
+    "antigravityUnifiedLoginUnavailable": "当前登录信息不可用，请用原 Google 账号重新授权。",
+    "antigravityResumeLogin": "登录信息不可用。请用原 Google 账号重新授权，完成后会继续刚才的操作。",
+    "antigravityInsufficientScope": "当前授权缺少所需权限，请用原 Google 账号重新授权。"
   },
   "wakeup": {
     "title": "唤醒任务",
@@ -2772,11 +2799,11 @@
       "temporaryTitle": "临时错误",
       "genericTitle": "执行错误",
       "validationUrlLabel": "验证地址（可复制访问）",
-      "completeVerification": "立即验证",
-      "copyValidationUrl": "复制验证地址",
+      "completeVerification": "前往验证",
+      "copyValidationUrl": "复制验证链接",
       "tosViolationTitle": "TOS 违规",
-      "submitAppeal": "立即提交保证书",
-      "copyAppealUrl": "复制链接",
+      "submitAppeal": "前往申诉",
+      "copyAppealUrl": "复制申诉链接",
       "copyDebugInfo": "复制调试信息",
       "errorCode": "错误码：{{code}}",
       "trajectoryId": "轨迹ID：{{id}}",
@@ -4983,7 +5010,9 @@
         "xhigh": "超高",
         "max": "最大",
         "ultra": "极致"
-      }
+      },
+      "quotaSkipped": "已跳过",
+      "quotaExhausted": "额度已用尽，已跳过"
     },
     "sessionManager": {
       "title": "会话管理",
@@ -5761,6 +5790,21 @@
         "progress": "正在自动恢复账号配置（{{attempt}}/{{total}}）",
         "partialUnavailable": "部分账号暂不可用，其他账号可继续使用。请检查账号与 Key 绑定。",
         "unavailable": "账号配置需要恢复。请检查账号与 Key 绑定后重试。"
+      },
+      "largeUpload": {
+        "title": "本机大请求队列",
+        "thresholdMib": "排队门槛",
+        "maxParallel": "并发上传上限",
+        "waitSeconds": "最长排队时间",
+        "recoverySeconds": "故障恢复时长",
+        "status": "准备中 {{preparing}} · 上传中 {{active}}/{{limit}} · 排队 {{waiting}}",
+        "budget": "排队名额 {{slots}} · 数据量 {{size}}",
+        "pressure": "已有大请求正在等待输出，暂缓读取新的大请求。小请求仍可发送。",
+        "counts": "本次启动以来，队满拒绝 {{rejected}} 次，排队超时 {{timedOut}} 次。",
+        "hint": "原生 HTTP Responses 请求（含 compact）解压后达到门槛时暂停读取并排队，收到响应头即释放上传名额。故障恢复时长仅适用于进入队列且达到 20 MiB 的请求，仍受更短时限和重试次数限制。单独保存后立即生效。",
+        "readFailed": "无法读取队列设置或状态，请重试或恢复默认值。",
+        "saveFailed": "保存失败，已保留修改，请重试。",
+        "invalid": "请在标注范围内输入整数。"
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "文件读 / 写",
       "commands": "命令执行",
       "subagents": "子代理调用"
+    },
+    "activity": {
+      "cacheHit": "缓存命中率",
+      "unknownTime": "未记录时间"
     }
   },
   "t3code": {

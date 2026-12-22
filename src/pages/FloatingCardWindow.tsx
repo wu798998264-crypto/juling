@@ -1,3 +1,5 @@
+import { useStaticCountdownNow } from '../hooks/useStaticCountdownNow';
+import { collectAntigravityResetTargetMs, collectCodexResetTargetMs } from '../utils/staticCountdownClock';
 import { readMissingLaunchPathApp } from '../utils/appLaunchPath';
 import { getMissingAntigravityPathTarget } from '../utils/antigravityRuntimeTarget';
 import { useCodexRelayBalanceDisabled } from '../hooks/useCodexRelayBalanceDisabled';
@@ -1122,14 +1124,18 @@ export function FloatingCardWindow() {
     return accounts.findIndex((account) => account.id === viewedAccount.id);
   }, [accounts, viewedAccount]);
 
+  const quotaNowMs = useStaticCountdownNow(useMemo(() => [
+    ...collectAntigravityResetTargetMs(agAccounts),
+    ...collectCodexResetTargetMs(codexAccounts),
+  ], [agAccounts, codexAccounts]));
   const presentation = useMemo<UnifiedAccountPresentation | null>(() => {
     if (!viewedAccount) return null;
     switch (selectedPlatform) {
       case 'antigravity':
       case 'antigravity_ide':
-        return buildAntigravityAccountPresentation(viewedAccount as typeof agAccounts[number], displayGroups, t);
+        return buildAntigravityAccountPresentation(viewedAccount as typeof agAccounts[number], displayGroups, t, quotaNowMs);
       case 'codex':
-        return buildCodexAccountPresentation(viewedAccount as typeof codexAccounts[number], t);
+        return buildCodexAccountPresentation(viewedAccount as typeof codexAccounts[number], t, quotaNowMs);
       case 'codex_api_service':
         return null;
       case 'claude_manager':
@@ -1170,6 +1176,7 @@ export function FloatingCardWindow() {
         return null;
     }
   }, [
+    quotaNowMs,
     agAccounts,
     claudeAccounts,
     codebuddyAccounts,

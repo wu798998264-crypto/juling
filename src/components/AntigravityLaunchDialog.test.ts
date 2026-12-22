@@ -23,6 +23,11 @@ function findControls<Props extends { children?: ReactNode } = ControlProps>(nod
 
 function loadLaunchDialog(invoke = async (_command: string, _args: Record<string, unknown>) => {}) {
   const noop = () => {};
+  const error = {
+    message: null as string | null,
+    clear() { this.message = null; },
+    report(message: string) { this.message = message; },
+  };
   return loadHookModule(new URL('./AntigravityLaunchDialog.tsx', import.meta.url), {
     '@tauri-apps/api/core': { invoke },
     'react-dom': { createPortal: (node: ReactNode) => node },
@@ -37,7 +42,7 @@ function loadLaunchDialog(invoke = async (_command: string, _args: Record<string
     '../services/accountService': { getAntigravityCliLaunchCommand: noop },
     '../utils/windowsOperationDialog': { presentWindowsOperationError: noop },
     './CliLaunchFields': { CliLaunchFields: 'cli-fields' },
-    './ModalErrorMessage': { ModalErrorMessage: () => null, useModalErrorState: () => ({ clear: noop }) },
+    './ModalErrorMessage': { ModalErrorMessage: () => null, useModalErrorState: () => error },
     './PlatformLaunchPathField': { PlatformLaunchPathField: 'path-field' },
     '../utils/platformMeta': { renderPlatformIcon: () => null },
   }, { document: { body: {} } });
@@ -113,4 +118,51 @@ test('shared CLI remains the default and an unbound instance cannot silently fal
   actionButton(fixture.flush(), 'instances.launchDialog.runInTerminal')?.onClick?.();
   await settlePromises();
   assert.deepEqual(calls, ['shared', 'close']);
+});
+
+test('an explicit login denial offers authorization and waits for that action to resume', async (t) => {
+  const fixture = loadLaunchDialog();
+  t.after(fixture.unmount);
+  const calls: string[] = [];
+  const retries: Array<() => Promise<void>> = [];
+  const dialog = fixture.render(() => fixture.exports.AntigravityLaunchDialog({
+    initialClient: 'cli',
+    accountId: 'other',
+    onLaunch: async (client: string) => {
+      calls.push(client);
+      if (calls.length === 1) throw new Error('invalid_grant');
+    },
+    onReauthorize: (resume: () => Promise<void>) => retries.push(resume),
+    onClose: () => calls.push('close'),
+  }));
+  assert.equal(actionButton(dialog, 'common.reauthorize'), undefined);
+  actionButton(dialog, 'instances.launchDialog.runInTerminal')?.onClick?.();
+  await settlePromises();
+  const authorize = actionButton(fixture.flush(), 'common.reauthorize');
+  assert.ok(authorize?.onClick);
+  assert.equal(retries.length, 0);
+  authorize.onClick();
+  assert.equal(retries.length, 1);
+  assert.deepEqual(calls, ['cli']);
+  await retries[0]();
+  assert.deepEqual(calls, ['cli', 'cli']);
+});
+
+test('launch failures with an uncertain outcome never offer an automatic retry after login', async (t) => {
+  for (const reason of ['gateway timeout', 'SWITCH_STATE_SAVE_FAILED: invalid_grant']) {
+    const fixture = loadLaunchDialog();
+    t.after(fixture.unmount);
+    let launches = 0;
+    const dialog = fixture.render(() => fixture.exports.AntigravityLaunchDialog({
+      initialClient: 'cli',
+      accountId: 'other',
+      onLaunch: async () => { launches++; throw new Error(reason); },
+      onReauthorize: () => assert.fail('unexpected authorization'),
+      onClose: () => assert.fail('unexpected close'),
+    }));
+    actionButton(dialog, 'instances.launchDialog.runInTerminal')?.onClick?.();
+    await settlePromises();
+    assert.equal(launches, 1);
+    assert.equal(actionButton(fixture.flush(), 'common.reauthorize'), undefined);
+  }
 });

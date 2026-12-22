@@ -37,7 +37,11 @@
     "cliAuth": "agy dùng thiết lập xác thực riêng. Khóa API hoặc thông tin xác thực Google Cloud sẽ được ưu tiên nếu đã cấu hình.",
     "cliMissing": "Không tìm thấy agy. Hãy cài Antigravity CLI chính thức và thử lại.",
     "terminalFailed": "Không chuẩn bị được cửa sổ dòng lệnh. {{error}}",
-    "switchedTerminalFailed": "Đã đổi tài khoản nhưng không mở được cửa sổ dòng lệnh. {{error}}"
+    "switchedTerminalFailed": "Đã đổi tài khoản nhưng không mở được cửa sổ dòng lệnh. {{error}}",
+    "standaloneAcpReauthorize": "Hãy cấp quyền lại cho tài khoản Google này với các quyền ACP cần.",
+    "standaloneAcpAccountChanged": "Tài khoản đang hoạt động đã thay đổi. Hãy chọn lại tài khoản cần đồng bộ.",
+    "standaloneAcpRelativeHome": "Hãy đặt GEMINI_HOME thành đường dẫn tuyệt đối.",
+    "t3CodeNotFound": "Không tìm thấy T3 Code. Hãy kiểm tra đường dẫn ứng dụng."
   },
   "pelican": {
     "caseKinds": {
@@ -610,7 +614,13 @@
         "accountSaveFailed": "Không thể lưu tài khoản",
         "checkInApp": "Kiểm tra kết quả trong ứng dụng",
         "manualCallbackLabel": "Nhập URL callback thủ công",
-        "manualCallbackPlaceholder": "Dán đầy đủ URL callback, ví dụ: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Dán đầy đủ URL callback, ví dụ: http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Hãy cấp quyền lại cho tài khoản ban đầu.",
+        "copyAuthLink": "Sao chép liên kết đăng nhập",
+        "copyAuthFailed": "Không thể sao chép liên kết. Vui lòng thử lại.",
+        "sessionTimeout": "Đã hết thời gian đăng nhập. Hãy mở lại trình duyệt.",
+        "denied": "Google chưa cấp quyền truy cập. Hãy thử đăng nhập lại.",
+        "copyError": "Sao chép lỗi"
       },
       "refreshAll": "Làm mới tất cả",
       "refreshSuccess": "Đã làm mới",
@@ -673,7 +683,10 @@
         "weeklyLimitReached": "Đã đạt giới hạn tuần",
         "cachedRefreshFailed": "Làm mới thất bại; đang hiển thị dữ liệu thành công gần nhất",
         "lastSuccessfulQuery": "Lần thành công gần nhất: {{time}}",
-        "cachedNeedsReauth": "⚠️ Cần xác minh web để tiếp tục (dữ liệu lưu trong bộ nhớ đệm bên dưới)"
+        "cachedNeedsReauth": "⚠️ Cần xác minh web để tiếp tục (dữ liệu lưu trong bộ nhớ đệm bên dưới)",
+        "authExpired": "Phiên đăng nhập hết hạn",
+        "authExpiredHint": "Hãy cấp quyền lại để tiếp tục.",
+        "cachedData": "Dữ liệu tải thành công gần nhất"
       },
       "subtitle": "Quản lý các tài khoản GitHub Copilot",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "Loại tài khoản này không thể làm mới hạn mức trực tiếp bằng lệnh này. Xem hạn mức đã lưu khi bỏ --refresh.",
       "quotaRefreshFailed": "Lần làm mới hạn mức gần nhất thất bại. Xem hạn mức đã lưu khi bỏ --refresh."
     },
-    "previewTruncated": "Bản xem trước chỉ hiển thị một phần nội dung. Khi sao chép hoặc tải xuống, toàn bộ JSON sẽ được bao gồm."
+    "previewTruncated": "Bản xem trước chỉ hiển thị một phần nội dung. Khi sao chép hoặc tải xuống, toàn bộ JSON sẽ được bao gồm.",
+    "operationFailedTitle": "Thao tác thất bại",
+    "secondUnit": "giây"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "Tên thẻ mới",
       "renamingGlobal": "Đổi tên thẻ trên mọi tài khoản:",
       "title": "Chỉnh sửa thẻ",
-      "hint": "Tối đa {{max}} thẻ. Mỗi thẻ có thể dài tối đa {{maxLength}} ký tự.",
+      "hint": "Mỗi thẻ có thể dài tối đa {{maxLength}} ký tự.",
       "empty": "Không có thẻ nào",
       "suggestionsTitle": "Lọc thẻ",
       "suggestionsEmpty": "Không có thẻ nào",
-      "inputPlaceholder": "Nhập thẻ (còn {{remaining}})",
+      "inputPlaceholder": "Nhập thẻ",
       "inputDisabledPlaceholder": "Đã đạt giới hạn thẻ",
       "add": "Thêm",
       "save": "Lưu thẻ",
@@ -2238,7 +2253,15 @@
       "start": "Bắt đầu xác thực OAuth",
       "continue": "Tôi đã xác thực, tiếp tục",
       "linkLabel": "Liên kết xác thực",
-      "generatingLink": "Đang tạo liên kết xác thực..."
+      "generatingLink": "Đang tạo liên kết xác thực...",
+      "updateClient": "Cập nhật {{client}} lên phiên bản {{version}} trở lên rồi thử lại.",
+      "versionUnknown": "Không thể xác minh phiên bản ứng dụng. Hãy kiểm tra đường dẫn cài đặt rồi thử lại.",
+      "cliProbeTimeout": "Hết thời gian kiểm tra phiên bản agy. Hãy thử lại.",
+      "cliProbeFailed": "Không thể chạy agy để kiểm tra phiên bản. Hãy kiểm tra đường dẫn CLI rồi thử lại.",
+      "cliProbeInvalidVersion": "Không nhận dạng được phiên bản agy. Hãy kiểm tra kết quả của agy --version.",
+      "unifiedCliOutdated": "Phiên bản agy CLI hiện tại quá cũ cho OAuth Hợp nhất / Team. Vui lòng nâng cấp lên v1.5.28+.",
+      "googleCallbackError": "Google trả về lỗi OAuth ({{error}}). Với tài khoản Workspace / Team / Enterprise, hãy chuyển sang chế độ \"Hợp nhất (agy)\" và thử lại.",
+      "unifiedCliRequired": "OAuth Hợp nhất / Team cần agy CLI chính thức (v1.5.28+). Vui lòng cài đặt hoặc cấu hình trước."
     },
     "token": {
       "desc": "Dán refresh_token hoặc JSON tài khoản để nhập hàng loạt.",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} thành công",
     "actionFailed": "{{action}} thất bại: {{error}}",
-    "refreshFailed": "Làm mới thất bại"
+    "refreshFailed": "Làm mới thất bại",
+    "antigravityRenewalFailed": "Yêu cầu thất bại. Hãy kiểm tra kết nối và thử lại. Thông tin đăng nhập đã lưu vẫn được giữ nguyên.",
+    "antigravityUnifiedLoginUnavailable": "Không thể đăng nhập. Hãy cấp lại quyền bằng tài khoản Google ban đầu.",
+    "antigravityResumeLogin": "Không thể đăng nhập. Hãy cấp lại quyền bằng tài khoản Google ban đầu để tiếp tục thao tác.",
+    "antigravityInsufficientScope": "Thiếu quyền cần thiết. Hãy cấp lại quyền bằng tài khoản Google ban đầu."
   },
   "wakeup": {
     "title": "Nhiệm vụ đánh thức",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "Sao chép URL xác minh",
       "tosViolationTitle": "Vi phạm TOS",
       "submitAppeal": "Gửi kháng cáo",
-      "copyAppealUrl": "Sao chép liên kết",
+      "copyAppealUrl": "Sao chép liên kết kháng cáo",
       "copyDebugInfo": "Sao chép thông tin gỡ lỗi",
       "errorCode": "Mã lỗi: {{code}}",
       "trajectoryId": "ID quỹ đạo: {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "ví dụ: /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "Đường dẫn node",
       "runtimeConfigNodePlaceholder": "ví dụ: /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "Sau khi chỉnh sửa, bấm \"Kiểm tra lại CLI\" để lưu và áp dụng ngay."
+      "runtimeConfigApplyHint": "Sau khi chỉnh sửa, bấm \"Kiểm tra lại CLI\" để lưu và áp dụng ngay.",
+      "quotaSkipped": "Đã bỏ qua",
+      "quotaExhausted": "Đã bỏ qua vì hết hạn mức"
     },
     "sessionManager": {
       "title": "Quản lý phiên",
@@ -5515,6 +5544,21 @@
         "progress": "Đang khôi phục cấu hình tài khoản ({{attempt}}/{{total}})",
         "partialUnavailable": "Một số tài khoản không khả dụng. Các tài khoản khác vẫn có thể xử lý yêu cầu. Kiểm tra liên kết tài khoản với Key.",
         "unavailable": "Cần khôi phục cấu hình tài khoản. Kiểm tra liên kết tài khoản với Key rồi thử lại."
+      },
+      "largeUpload": {
+        "title": "Hàng đợi tải lên cục bộ",
+        "thresholdMib": "Ngưỡng xếp hàng",
+        "maxParallel": "Số lượt tải đồng thời",
+        "waitSeconds": "Thời gian chờ tối đa",
+        "recoverySeconds": "Thời gian khôi phục",
+        "status": "Chuẩn bị {{preparing}} · Đang tải {{active}}/{{limit}} · Đang chờ {{waiting}}",
+        "budget": "Vị trí {{slots}} · Dữ liệu {{size}}",
+        "pressure": "Tạm dừng tải lên yêu cầu lớn mới trong khi chờ kết quả. Yêu cầu nhỏ vẫn được gửi.",
+        "counts": "Từ lúc khởi động · Hàng đợi đầy {{rejected}} · Hết giờ {{timedOut}}",
+        "hint": "Yêu cầu HTTP Responses gốc (gồm compact) tạm dừng khi kích thước sau giải nén đạt ngưỡng. Vị trí được giải phóng khi nhận tiêu đề phản hồi. Thời gian khôi phục chỉ áp dụng cho yêu cầu đã xếp hàng từ 20 MiB, vẫn tuân theo thời hạn ngắn hơn và giới hạn thử lại. Lưu riêng để áp dụng ngay.",
+        "readFailed": "Không đọc được cài đặt hoặc trạng thái. Hãy thử lại hoặc khôi phục mặc định.",
+        "saveFailed": "Lưu thất bại. Thay đổi vẫn được giữ. Hãy thử lại.",
+        "invalid": "Nhập số nguyên trong phạm vi đã ghi."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "Tệp Đọc/Ghi",
       "commands": "Lệnh chạy",
       "subagents": "Tác tử phụ"
+    },
+    "activity": {
+      "cacheHit": "Tỷ lệ trúng bộ nhớ đệm",
+      "unknownTime": "Không ghi nhận thời gian"
     }
   },
   "t3code": {

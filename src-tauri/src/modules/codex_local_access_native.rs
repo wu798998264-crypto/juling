@@ -207,6 +207,7 @@ struct NativeHostBridge {
     gates: Mutex<HashMap<String, Arc<Semaphore>>>,
     account_waiters: AtomicU64,
     cooldowns: Mutex<HashMap<NativeCooldownKey, NativeCooldown>>,
+    audio_hints: Mutex<NativeAudioHints>,
     cooling_disabled: AtomicBool,
     clients: Mutex<NativeHttpClientCache>,
     tls_roots: Arc<TokioMutex<Option<(Instant, Arc<rustls::RootCertStore>)>>>,
@@ -1188,6 +1189,21 @@ impl native_contract::Host for NativeHostBridge {
         })
     }
 
+    fn route_audio_candidate<'a>(
+        &'a self, caller: &'a native_contract::Caller, request: native_contract::RouteRequest,
+    ) -> futures_util::future::BoxFuture<'a, Result<(native_contract::Route, Option<native_contract::RouteCommit<'a>>), native_contract::ServiceError>> {
+        Box::pin(async move {
+            let (route, commit) = native_select_candidate(self, caller, request, false).await?;
+            Ok((route, Some(commit)))
+        })
+    }
+
+    fn note_astra_audio_rejection(&self, caller: &native_contract::Caller, route: &native_contract::Route) {
+        if let Ok(mut hints) = self.audio_hints.lock() {
+            hints.note(&caller.id, &route.account_id, Instant::now());
+        }
+    }
+
     fn capability_fallback_decision<'a>(
         &'a self,
         caller: &'a native_contract::Caller,
@@ -1364,6 +1380,13 @@ impl native_contract::Host for NativeHostBridge {
                 )
             })?;
             let body = native_prepare_provider_vision_body(&collection, key, &account, body);
+            // A dedicated image source must be usable by this key as well.
+            let mut collection = collection;
+            if !collection.image_generation_account_ids.is_empty() {
+                let key = native_caller_key(&collection, caller)?;
+                collection.image_generation_account_ids =
+                    native_scoped_image_account_ids(&collection, key, self.profile_dir.is_some());
+            }
             Ok(native_prepare_image_body(
                 &collection,
                 &account,

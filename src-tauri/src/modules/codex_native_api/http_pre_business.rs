@@ -30,7 +30,7 @@ pub(super) async fn recover(
                 retry_after_ms_hint = super::super::overload::diagnostics::event_hint_ms(event),
                 "[NativeAPI][recovery] request_id={} category=overload fence_active={} pre_execution={} switch_allowed={} rebuild_available={}",
                 tracker.diagnostic_request_id(), fence.active(), super::super::bootstrap::pre_execution(event),
-                super::super::retry::can_switch_account(prepared), prepared.rebuild_plan.is_some());
+                fence.active() && super::super::retry::can_switch_account(prepared), prepared.rebuild_plan.is_some());
         }
     }
     let Some((status, _)) = fence.observe(

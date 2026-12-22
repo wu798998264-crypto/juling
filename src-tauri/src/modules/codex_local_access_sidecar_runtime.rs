@@ -2025,10 +2025,7 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
     Ok(definitions)
 }
 
-/// 写入 profile 的 Codex 模型目录。
-///
-/// `definitions` 为 `Some` 时按给定清单（受管模型目录 / 混合路由临时目录）生成，
-/// 为 `None` 时使用官方模型清单。该写入只作用于当前 profile，不代表用户开启了模型管理。
+#[cfg(test)]
 fn write_local_access_profile_model_catalog_with_definitions(
     profile_dir: &Path,
     supports_websockets: bool,
@@ -2075,8 +2072,12 @@ fn write_local_access_profile_client_models(
     // Apply profile overrides after templates and pool models have been merged;
     // startup and passive reconciliation must use the same final values.
     let content = codex_account::decorate_managed_model_catalog_for_profile(profile_dir, &content)?;
+    publish_profile_model_catalog(profile_dir, &content)
+}
+
+fn publish_profile_model_catalog(profile_dir: &Path, content: &str) -> Result<(), String> {
     let catalog_file = CODEX_MANAGED_MODEL_CATALOG_FILE;
-    let catalog_changed = write_string_atomic_if_changed(&profile_dir.join(catalog_file), &content)
+    let catalog_changed = write_string_atomic_if_changed(&profile_dir.join(catalog_file), content)
         .map_err(|e| format!("写入 Codex API 服务模型目录失败: {}", e))?;
     if let Err(err) =
         crate::modules::codex_managed_model_catalog_version::write_managed_catalog_meta(
@@ -2214,6 +2215,8 @@ fn write_local_access_profile_transport_config(
         }
         if selected_local {
             changed |= apply_local_access_client_retry_policy(provider);
+            let supported = profile_supports_remote_compaction(collection, api_key, None);
+            changed |= reconcile_profile_remote_compaction(provider, supported);
         }
     }
     // WebRTC sideband ignores model provider.base_url by default but reuses its
@@ -2650,6 +2653,10 @@ fn local_access_profile_takeover_needs_sync(
     config_provider_name != Some(CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_NAME)
         || config_supports_websockets != Some(expected)
         || !profile_model_catalog_websocket_preference_matches(profile_dir, catalog_file, expected)
+        || config_provider.is_some_and(|provider| {
+            let supported = profile_supports_remote_compaction(collection, &collection.api_key, None);
+            profile_remote_compaction_needs_sync(provider, supported)
+        })
         || (profile_api_key_uses_oauth_realtime(collection, &collection.api_key)
             && config_doc.as_ref().is_some_and(|doc| {
                 doc.get("experimental_realtime_webrtc_call_base_url")

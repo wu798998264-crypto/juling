@@ -1425,7 +1425,7 @@ mod tests {
                 warnings: Vec::new(),
             },
             data_dir: PathBuf::from("/tmp"),
-            cli_data_dir: None,
+            companion_data_dirs: Default::default(),
             dynamic_enum_map: HashMap::new(),
             conversations: vec![conv],
             index_by_id,

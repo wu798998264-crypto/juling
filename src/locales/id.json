@@ -37,7 +37,11 @@
     "cliAuth": "agy mengikuti pengaturan autentikasinya. Kunci API atau kredensial Google Cloud yang dikonfigurasi diprioritaskan.",
     "cliMissing": "agy tidak ditemukan. Instal Antigravity CLI resmi lalu coba lagi.",
     "terminalFailed": "Terminal tidak dapat disiapkan. {{error}}",
-    "switchedTerminalFailed": "Akun sudah diganti, tetapi terminal tidak dapat dibuka. {{error}}"
+    "switchedTerminalFailed": "Akun sudah diganti, tetapi terminal tidak dapat dibuka. {{error}}",
+    "standaloneAcpReauthorize": "Otorisasi ulang akun Google ini dengan izin yang dibutuhkan ACP.",
+    "standaloneAcpAccountChanged": "Akun aktif berubah. Pilih lagi akun yang ingin disinkronkan.",
+    "standaloneAcpRelativeHome": "Atur GEMINI_HOME ke jalur absolut.",
+    "t3CodeNotFound": "T3 Code tidak ditemukan. Periksa lokasi aplikasi."
   },
   "pelican": {
     "caseKinds": {
@@ -622,7 +626,13 @@
         "accountSaveFailed": "Gagal menyimpan akun",
         "checkInApp": "Periksa hasilnya di aplikasi",
         "manualCallbackLabel": "URL callback manual",
-        "manualCallbackPlaceholder": "Tempel URL callback lengkap, contoh: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Tempel URL callback lengkap, contoh: http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Otorisasi ulang akun semula.",
+        "copyAuthLink": "Salin tautan masuk",
+        "copyAuthFailed": "Gagal menyalin tautan. Coba lagi.",
+        "sessionTimeout": "Waktu masuk habis. Buka kembali peramban untuk memulai lagi.",
+        "denied": "Google tidak memberikan akses. Coba masuk lagi.",
+        "copyError": "Salin pesan kesalahan"
       },
       "refreshAll": "Segarkan Semua",
       "refreshSuccess": "Berhasil diperbarui",
@@ -685,7 +695,10 @@
         "weeklyLimitReached": "Batas mingguan tercapai",
         "cachedRefreshFailed": "Pembaruan gagal; menampilkan data terakhir yang berhasil",
         "lastSuccessfulQuery": "Keberhasilan terakhir: {{time}}",
-        "cachedNeedsReauth": "⚠️ Verifikasi web diperlukan untuk melanjutkan (data cache di bawah)"
+        "cachedNeedsReauth": "⚠️ Verifikasi web diperlukan untuk melanjutkan (data cache di bawah)",
+        "authExpired": "Sesi masuk kedaluwarsa",
+        "authExpiredHint": "Lakukan otorisasi ulang untuk melanjutkan.",
+        "cachedData": "Data terakhir yang berhasil dimuat"
       },
       "subtitle": "Pantau status kuota seluruh akun secara real-time.",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "Jenis akun ini tidak mendukung penyegaran kuota langsung lewat perintah ini. Lihat kuota terakhir yang disimpan tanpa --refresh.",
       "quotaRefreshFailed": "Penyegaran kuota terakhir gagal. Lihat kuota terakhir yang disimpan tanpa --refresh."
     },
-    "previewTruncated": "Pratinjau hanya menampilkan sebagian konten. Penyalinan atau pengunduhan mencakup seluruh JSON."
+    "previewTruncated": "Pratinjau hanya menampilkan sebagian konten. Penyalinan atau pengunduhan mencakup seluruh JSON.",
+    "operationFailedTitle": "Operasi gagal",
+    "secondUnit": "dtk"
   },
   "floatingCard": {
     "selectPlatform": "Ganti platform",
@@ -2179,11 +2194,11 @@
       "renamePlaceholder": "Nama tag baru",
       "renamingGlobal": "Mengganti nama tag di semua akun:",
       "title": "Tag Akun",
-      "hint": "Maksimal {{max}} tag. Setiap tag maksimal {{maxLength}} karakter.",
+      "hint": "Setiap tag maksimal {{maxLength}} karakter.",
       "empty": "Tidak ada tag",
       "suggestionsTitle": "Tag yang ada",
       "suggestionsEmpty": "Tidak ada tag tersedia",
-      "inputPlaceholder": "Masukkan tag (sisa {{remaining}})",
+      "inputPlaceholder": "Masukkan tag",
       "inputDisabledPlaceholder": "Batas tag tercapai",
       "add": "Tambah",
       "save": "Simpan Tag",
@@ -2321,7 +2336,15 @@
       "start": "Mulai otorisasi OAuth",
       "continue": "Saya sudah mengotorisasi, lanjutkan",
       "linkLabel": "Tautan otorisasi",
-      "generatingLink": "Membuat tautan otorisasi..."
+      "generatingLink": "Membuat tautan otorisasi...",
+      "updateClient": "Perbarui {{client}} ke versi {{version}} atau yang lebih baru, lalu coba lagi.",
+      "versionUnknown": "Versi klien tidak dapat diverifikasi. Periksa lokasi instalasi lalu coba lagi.",
+      "cliProbeTimeout": "Waktu pemeriksaan versi agy habis. Coba lagi.",
+      "cliProbeFailed": "Tidak dapat menjalankan agy untuk memeriksa versinya. Periksa jalur CLI dan coba lagi.",
+      "cliProbeInvalidVersion": "Versi agy tidak dikenali. Periksa keluaran agy --version.",
+      "unifiedCliOutdated": "Versi agy CLI yang terpasang terlalu lama untuk OAuth Terpadu / Team. Harap tingkatkan ke v1.5.28+.",
+      "googleCallbackError": "Google mengembalikan kesalahan OAuth ({{error}}). Untuk akun Workspace / Team / Enterprise, beralihlah ke mode \"Terpadu (agy)\" dan coba lagi.",
+      "unifiedCliRequired": "OAuth Terpadu / Team memerlukan CLI resmi agy (v1.5.28+). Instal atau atur jalurnya terlebih dahulu."
     },
     "token": {
       "desc": "Tempel refresh_token atau JSON akun untuk diimpor secara massal.",
@@ -2528,7 +2551,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} berhasil",
     "actionFailed": "{{action}} gagal: {{error}}",
-    "refreshFailed": "Gagal menyegarkan"
+    "refreshFailed": "Gagal menyegarkan",
+    "antigravityRenewalFailed": "Permintaan gagal. Periksa koneksi lalu coba lagi. Data masuk tersimpan tidak berubah.",
+    "antigravityUnifiedLoginUnavailable": "Tidak dapat masuk. Beri izin lagi dengan akun Google semula.",
+    "antigravityResumeLogin": "Tidak dapat masuk. Beri izin lagi dengan akun Google semula untuk melanjutkan tindakan ini.",
+    "antigravityInsufficientScope": "Izin yang diperlukan belum lengkap. Beri izin lagi dengan akun Google semula."
   },
   "wakeup": {
     "title": "Tugas Bangun",
@@ -2589,7 +2616,7 @@
       "copyValidationUrl": "Salin URL validasi",
       "tosViolationTitle": "Pelanggaran TOS",
       "submitAppeal": "Ajukan Banding",
-      "copyAppealUrl": "Salin Tautan",
+      "copyAppealUrl": "Salin tautan banding",
       "copyDebugInfo": "Salin info debug",
       "errorCode": "Kode kesalahan: {{code}}",
       "trajectoryId": "ID Trajectory: {{id}}",
@@ -4223,7 +4250,9 @@
         "xhigh": "Sangat Tinggi",
         "max": "Maks",
         "ultra": "Tertinggi"
-      }
+      },
+      "quotaSkipped": "Dilewati",
+      "quotaExhausted": "Dilewati karena kuota habis"
     },
     "sessionManager": {
       "title": "Manajer Sesi",
@@ -5562,6 +5591,21 @@
         "progress": "Memulihkan konfigurasi akun ({{attempt}}/{{total}})",
         "partialUnavailable": "Beberapa akun tidak tersedia. Akun lain masih dapat melayani permintaan. Periksa akun yang terhubung ke Key.",
         "unavailable": "Konfigurasi akun perlu dipulihkan. Periksa akun yang terhubung ke Key, lalu coba lagi."
+      },
+      "largeUpload": {
+        "title": "Antrean unggahan lokal",
+        "thresholdMib": "Ambang antrean",
+        "maxParallel": "Unggahan bersamaan",
+        "waitSeconds": "Waktu tunggu maks.",
+        "recoverySeconds": "Waktu pemulihan",
+        "status": "Persiapan {{preparing}} · Mengunggah {{active}}/{{limit}} · Mengantre {{waiting}}",
+        "budget": "Slot {{slots}} · Data {{size}}",
+        "pressure": "Unggahan besar baru dijeda saat menunggu keluaran. Permintaan kecil tetap berjalan.",
+        "counts": "Sejak dimulai · Antrean penuh {{rejected}} · Waktu habis {{timedOut}}",
+        "hint": "Permintaan HTTP Responses asli (termasuk compact) dijeda saat ukuran setelah dekompresi mencapai ambang. Header respons membebaskan slot. Pemulihan hanya berlaku untuk permintaan yang masuk antrean mulai 20 MiB. Tenggat lebih singkat dan batas percobaan tetap berlaku. Simpan terpisah agar langsung berlaku.",
+        "readFailed": "Pengaturan atau status tidak dapat dibaca. Coba lagi atau pulihkan bawaan.",
+        "saveFailed": "Gagal menyimpan. Perubahan tetap ada. Coba lagi.",
+        "invalid": "Masukkan bilangan bulat dalam rentang yang tertera."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "File B/T",
       "commands": "Perintah",
       "subagents": "Subagen"
+    },
+    "activity": {
+      "cacheHit": "Rasio cache",
+      "unknownTime": "Waktu tidak tercatat"
     }
   },
   "t3code": {

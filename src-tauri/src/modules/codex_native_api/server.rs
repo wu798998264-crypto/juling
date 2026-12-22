@@ -77,6 +77,7 @@ impl Default for Options {
 }
 
 pub(super) struct AppState {
+    pub(super) large_uploads: Arc<super::large_upload::Queue>,
     pub reasoning_proofs: super::reasoning_policy::ProofCache,
     pub host: Arc<dyn Host>,
     pub identity: Arc<IdentityStore>,
@@ -170,6 +171,8 @@ pub(super) fn request_peer(request: &axum::http::Extensions) -> Option<SocketAdd
 }
 
 pub struct Handle {
+    #[cfg(test)]
+    large_uploads: Arc<super::large_upload::Queue>,
     pub addr: SocketAddr,
     host: Arc<dyn Host>,
     identity: Arc<IdentityStore>,
@@ -180,6 +183,26 @@ pub struct Handle {
 }
 
 impl Handle {
+    #[cfg(test)]
+    pub(super) fn upload_queue(&self) -> Arc<super::large_upload::Queue> {
+        self.large_uploads.clone()
+    }
+
+    #[cfg(test)]
+    pub(super) fn upload_counters(&self) -> (usize, usize, u64) {
+        self.large_uploads.counters()
+    }
+
+    #[cfg(test)]
+    pub(super) fn upload_waiting_bytes(&self) -> u64 {
+        self.large_uploads.waiting_bytes()
+    }
+
+    #[cfg(test)]
+    pub(super) fn upload_pre_output_bytes(&self) -> u64 {
+        self.large_uploads.pre_output_bytes()
+    }
+
     pub fn identity_store(&self) -> Arc<IdentityStore> {
         Arc::clone(&self.identity)
     }
@@ -314,6 +337,7 @@ pub async fn start(
     identity.set_shared_continuation_references(options.shared_continuation_references);
     let identity = Arc::new(identity);
     let state = Arc::new(AppState {
+        large_uploads: crate::modules::codex_native_api::large_upload::for_listener().await,
         reasoning_proofs: Default::default(),
         anthropic_search: Default::default(),
         host: host.clone(),
@@ -323,6 +347,8 @@ pub async fn start(
         stop: StopSignal(receiver.clone()),
         activity: activity.clone(),
     });
+    #[cfg(test)]
+    let large_uploads = state.large_uploads.clone();
     let mut router = Router::new()
         .route("/v1/models", get(models))
         .route("/models", get(models))
@@ -454,6 +480,8 @@ pub async fn start(
         .await
     });
     Ok(Handle {
+        #[cfg(test)]
+        large_uploads,
         addr,
         host,
         identity,
@@ -881,6 +909,7 @@ mod shutdown_handoff_tests {
                 let temp = tempfile::tempdir().unwrap();
                 let (_stop, receiver) = watch::channel(false);
                 let state = AppState {
+                    large_uploads: crate::modules::codex_native_api::large_upload::for_listener().await,
                     reasoning_proofs: Default::default(),
                     host: Arc::new(UnusedHost),
                     identity: Arc::new(IdentityStore::open(temp.path().join("identity.sqlite")).unwrap()),
@@ -954,6 +983,7 @@ mod shutdown_handoff_tests {
         let activity = Arc::new(Activity::default());
         activity.tasks.store(1, Ordering::SeqCst);
         let mut handle = Handle {
+            large_uploads: crate::modules::codex_native_api::large_upload::for_listener().await,
             addr: "127.0.0.1:0".parse().unwrap(),
             host: Arc::new(UnusedHost),
             identity: Arc::new(IdentityStore::open(temp.path().join("identity.sqlite")).unwrap()),
@@ -978,6 +1008,7 @@ mod shutdown_handoff_tests {
             let temp = tempfile::tempdir().unwrap();
             let (_, stopped) = watch::channel(false);
             let state = AppState {
+                large_uploads: crate::modules::codex_native_api::large_upload::for_listener().await,
                 reasoning_proofs: Default::default(),
                 anthropic_search: Default::default(),
                 host: Arc::new(UnusedHost),
@@ -1015,6 +1046,7 @@ mod shutdown_handoff_tests {
             let (stop, stopped) = watch::channel(false);
             let activity = Arc::new(Activity::default());
             let state = Arc::new(AppState {
+                large_uploads: crate::modules::codex_native_api::large_upload::for_listener().await,
                 reasoning_proofs: Default::default(),
                 anthropic_search: Default::default(),
                 host: Arc::new(UnusedHost),
@@ -1050,6 +1082,7 @@ mod shutdown_handoff_tests {
             }
             assert!(waiter.await.unwrap().is_err());
             let mut handle = Handle {
+                large_uploads: crate::modules::codex_native_api::large_upload::for_listener().await,
                 addr: "127.0.0.1:0".parse().unwrap(),
                 host: Arc::new(UnusedHost),
                 identity,

@@ -76,6 +76,7 @@ pub(super) fn ingress(mut body: Value) -> Result<Value, ServiceError> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Repair {
+    ReasoningEffortMax,
     Reasoning(super::encrypted_reasoning::Repair),
     Remove(String),
     RemoveAll(Vec<String>),
@@ -86,6 +87,14 @@ enum Repair {
 impl Repair {
     fn apply(&self, body: &mut Value) -> bool {
         match self {
+            Self::ReasoningEffortMax => body
+                .pointer_mut("/reasoning/effort")
+                .filter(|effort| effort.as_str() == Some("ultra"))
+                .map(|effort| {
+                    *effort = Value::String("max".into());
+                    true
+                })
+                .unwrap_or(false),
             Self::Reasoning(repair) => repair.apply(body),
             Self::Remove(pointer) => {
                 let Some((parent, key)) = pointer.rsplit_once('/') else {
@@ -320,6 +329,68 @@ fn repair(body: &Value, error: &Value) -> Option<Repair> {
     }
 }
 
+// Match only the complete HTTP validation envelope actually observed. In
+// particular, an embedded error next to output/usage or an execution marker
+// (even one nested in the error itself) cannot authorize another send.
+fn validation_rejection(event: &Value, param: &str, message: &str) -> bool {
+    let error = &event["error"];
+    event.as_object().is_some_and(|o| o.len() == 1)
+        && error.as_object().is_some_and(|o| o.len() == 4)
+        && error["type"] == "invalid_request_error"
+        && error["code"] == "invalid_value"
+        && error["param"] == param
+        && error["message"] == message
+}
+
+pub(super) fn native_astra(route: &Route) -> bool {
+    route.chatgpt
+        && !route.chatgpt_plan
+        && route.wire_api == super::contract::WireApi::Responses
+        && route.model == "gpt-6.3-astra"
+        && !super::grok_errors::applies(route)
+}
+
+// Codex's UI preset is not a general instruction to rewrite every request.
+// Keep the first send intact. Allow exactly the observed list of valid efforts.
+fn reasoning_effort_max_repair(body: &Value, error: &Value) -> Option<Repair> {
+    (body["model"] == "gpt-6.3-astra"
+        && body["reasoning"]["effort"] == "ultra"
+        && validation_rejection(error, "reasoning.effort",
+            "Invalid value: 'ultra'. Supported values are: 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', and 'max'."))
+        .then_some(Repair::ReasoningEffortMax)
+}
+
+/// This signal is only for a checked capability replacement. It never
+/// authorizes deleting audio, retrying a transient failure, or cooling a key.
+pub(super) fn audio_rejection(
+    prepared: &super::mapping::Prepared,
+    status: u16,
+    event: &Value,
+) -> bool {
+    status == 400
+        && validation_rejection(event, "input", "Audio input is not supported by this model.")
+        && native_astra(&prepared.route)
+        && prepared.capability_fallback_enabled
+        && !prepared.compact
+        && prepared.raw_chat.is_none()
+        && prepared.image_route_request.is_none()
+        && !prepared.transport_pinned
+        && super::retry::can_switch_account(prepared)
+        && prepared.request.target_account_id.is_none()
+        && prepared.request.auxiliary.is_none()
+        && prepared.request.required_capabilities.iter().any(|id| id == "audio_input")
+        && prepared.body["input"].as_array().is_some_and(|items| items.iter().any(|item| {
+            item["role"] == "user" && item["content"].as_array().is_some_and(|parts| {
+                parts.iter().any(|part| {
+                    part["type"] == "input_audio" && part["audio_url"].as_str()
+                        .is_some_and(|url| url.starts_with("data:audio/")
+                            && url.split_once(";base64,").is_some_and(|(_, data)| !data.is_empty()))
+                })
+            })
+        }))
+}
+
+
 #[derive(Default)]
 pub(super) struct Budget {
     attempts: u8,
@@ -329,6 +400,9 @@ pub(super) struct Budget {
 }
 impl Budget {
     pub fn reason(&self) -> &'static str {
+        if matches!(self.repairs.last(), Some((_, _, Repair::ReasoningEffortMax))) {
+            return "reasoning_effort_ultra_fallback_to_max";
+        }
         if self.last_reasoning { "encrypted_reasoning_repaired" } else { "unsupported_field_repaired" }
     }
     pub fn commit_reasoning(&self, prepared: &mut super::mapping::Prepared) {
@@ -368,7 +442,9 @@ impl Budget {
             if self.attempts > 0 { return false; }
             chat_hint_repair(body, event)
         } else {
-            reasoning.map(Repair::Reasoning).or_else(|| repair(body, event))
+            reasoning.map(Repair::Reasoning)
+                .or_else(|| native_astra(route).then(|| reasoning_effort_max_repair(body, event)).flatten())
+                .or_else(|| repair(body, event))
         };
         let Some(repair) = repair else {
             return false;
@@ -388,3 +464,73 @@ impl Budget {
 #[cfg(test)]
 #[path = "request_compat_tests.rs"]
 mod tests;
+
+
+#[cfg(test)]
+mod astra_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn retries_ultra_as_max_only_after_explicit_supported_values_error() {
+        let body = json!({"model":"gpt-6.3-astra","reasoning":{"effort":"ultra"}});
+        let error = json!({
+            "error": {
+                "type": "invalid_request_error",
+                "code": "invalid_value",
+                "param": "reasoning.effort",
+                "message": "Invalid value: 'ultra'. Supported values are: 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', and 'max'."
+            }
+        });
+        let repair = reasoning_effort_max_repair(&body, &error)
+            .expect("explicit ultra rejection should be repairable");
+        assert_eq!(repair, Repair::ReasoningEffortMax);
+
+        let mut retry = body.clone();
+        assert!(repair.apply(&mut retry));
+        assert_eq!(retry.pointer("/reasoning/effort"), Some(&json!("max")));
+        assert!(!repair.apply(&mut retry));
+        for (path, value) in [
+            ("/error/message", "Both 'ultra' and 'max' are unsupported."),
+            ("/error/type", "permission_error"),
+            ("/error/code", "unsupported_value"),
+            ("/error/param", "input"),
+        ] {
+            let mut other = error.clone();
+            *other.pointer_mut(path).unwrap() = json!(value);
+            assert!(reasoning_effort_max_repair(&body, &other).is_none());
+        }
+        let mut started = error.clone();
+        started["error"]["execution_started"] = json!(true);
+        assert!(reasoning_effort_max_repair(&body, &started).is_none());
+        let mut other = body.clone();
+        other["model"] = json!("different-model");
+        assert!(reasoning_effort_max_repair(&other, &error).is_none());
+    }
+
+    #[test]
+    fn does_not_change_ultra_for_unrelated_errors() {
+        let body = json!({"model":"gpt-6.3-astra","reasoning":{"effort":"ultra"}});
+        let error = json!({
+            "error": {
+                "code": "invalid_value",
+                "param": "reasoning.effort",
+                "message": "The account is temporarily unavailable"
+            }
+        });
+        assert!(reasoning_effort_max_repair(&body, &error).is_none());
+    }
+
+    #[test]
+    fn does_not_change_other_reasoning_levels() {
+        let body = json!({"model":"gpt-6.3-astra","reasoning":{"effort":"max"}});
+        let error = json!({
+            "error": {
+                "code": "invalid_value",
+                "param": "reasoning.effort",
+                "message": "Invalid value: 'max'. Supported values are: 'none', 'minimal'."
+            }
+        });
+        assert!(reasoning_effort_max_repair(&body, &error).is_none());
+    }
+}

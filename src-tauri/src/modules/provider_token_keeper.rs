@@ -158,6 +158,8 @@ fn allow_platform_scan(platform: &'static str) -> bool {
 fn mark_platform_scan(platform: &'static str, refreshed_any: bool) {
     let next_delay = if refreshed_any {
         TOKEN_KEEPER_ACTIVE_SCAN_SECONDS
+    } else if matches!(platform, "workbuddy" | "codebuddy_cn") {
+        TOKEN_KEEPER_IDLE_SCAN_SECONDS.min(5 * 60)
     } else {
         TOKEN_KEEPER_IDLE_SCAN_SECONDS
     };
@@ -212,6 +214,10 @@ fn expires_at_seconds_due(expires_at: Option<i64>) -> bool {
     expires_at
         .map(|value| value <= now_ts() + TOKEN_REFRESH_LEAD_SECONDS)
         .unwrap_or(true)
+}
+
+pub(super) fn buddy_renewal_due(expires_at: Option<i64>) -> bool {
+    super::buddy_quota_lookup::due_within(expires_at, now_ts_ms(), TOKEN_REFRESH_LEAD_MILLISECONDS)
 }
 
 fn expires_at_milliseconds_due(expires_at: Option<i64>) -> bool {
@@ -662,7 +668,9 @@ async fn refresh_due_codebuddy_cn_accounts() -> bool {
         if reached_platform_refresh_limit(attempted_refreshes) {
             break;
         }
-        if !expires_at_seconds_due(account.expires_at) {
+        if !buddy_renewal_due(account.expires_at)
+            || account.refresh_token.as_deref().is_none_or(|v| v.trim().is_empty())
+        {
             continue;
         }
 
@@ -672,7 +680,7 @@ async fn refresh_due_codebuddy_cn_accounts() -> bool {
         }
 
         attempted_refreshes += 1;
-        match codebuddy_cn_account::refresh_account_token(&account.id).await {
+        match codebuddy_cn_account::renew_scheduled(&account.id).await {
             Ok(updated) => {
                 clear_attempt_backoff(&key);
                 refreshed_any = true;
@@ -714,7 +722,10 @@ async fn refresh_due_workbuddy_accounts() -> bool {
         if reached_platform_refresh_limit(attempted_refreshes) {
             break;
         }
-        if !expires_at_seconds_due(account.expires_at) {
+        if !buddy_renewal_due(account.expires_at)
+            || account.refresh_token.as_deref().is_none_or(|v| v.trim().is_empty())
+            || matches!(account.status.as_deref(), Some("expired" | "reauth_required" | "reauthorization_required"))
+        {
             continue;
         }
 
@@ -724,7 +735,7 @@ async fn refresh_due_workbuddy_accounts() -> bool {
         }
 
         attempted_refreshes += 1;
-        match workbuddy_account::refresh_account_token(&account.id).await {
+        match workbuddy_account::renew_scheduled(&account.id).await {
             Ok(updated) => {
                 clear_attempt_backoff(&key);
                 refreshed_any = true;

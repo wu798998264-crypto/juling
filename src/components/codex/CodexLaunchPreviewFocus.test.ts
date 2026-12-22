@@ -59,7 +59,7 @@ function harness(mode: string, options: { actions?: any[]; instances?: any[]; lo
       CodexModelRoutingFields: 'routing', buildCodexModelRoutingValue: () => ({ enabled: false, routes: [] }),
       createCodexModelSourceResolver: () => () => null, normalizeCodexModelRoutingRoutes: () => [],
       shortCodexRouteAccountLabel: (_account: unknown, fallback: string) => fallback,
-      eligibleCodexModelRoutingAccounts: () => [], syncExperimentalModelsWithRouting: (_routes: any, models: any[]) => models,
+      eligibleCodexModelRoutingAccounts: () => [], projectRoutingCatalog: (base: unknown) => base,
     },
     './useLaunchPreviewChildReturnFocus': { useLaunchPreviewChildReturnFocus: () => remember },
     './useCodexImageModelConfig': { useCodexImageModelConfig: () => ({ model: options.imageLoaded === false ? null : options.imageModel ?? 'gpt-image-2.5', control: null, loaded: options.imageLoaded !== false }) },

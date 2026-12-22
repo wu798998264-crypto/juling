@@ -1,3 +1,4 @@
+import './CodebuddySuiteAccountsSharedView.css';
 import { AccountGuide } from '../account-guide/AccountGuide';
 import { LaunchPathSettingsButton } from '../LaunchPathSettingsButton';
 import { useAccountsOverviewFilterState } from '../../hooks/useAccountsOverviewFilterState';
@@ -596,9 +597,9 @@ export function CodebuddySuiteAccountsSharedView<
         t as (key: string, defaultValue?: string) => string,
       );
       const hasQuotaData = quotaSummary != null || platformConfig.hasQuotaData(account, groups);
-      const refreshFailed = !!account.quota_query_last_error?.trim();
       const reauthorizationReason =
         platformConfig.getReauthorizationReason?.(account) || null;
+      const refreshFailed = !reauthorizationReason && !!account.quota_query_last_error?.trim();
       const shouldShowQuota = hasQuotaData;
       const statusText = refreshFailed
         ? t(
@@ -609,7 +610,9 @@ export function CodebuddySuiteAccountsSharedView<
             `${platformConfig.quotaPrefix}.quotaQuery.empty`,
             "暂无可用配额数据",
           );
-      const cachedWarningText = t(
+      const cachedWarningText = reauthorizationReason
+        ? t("common.shared.quota.cachedData", "上次成功查询的数据")
+        : t(
         "common.shared.quota.cachedRefreshFailed",
         "刷新失败，以下为上次成功数据",
       );
@@ -663,7 +666,7 @@ export function CodebuddySuiteAccountsSharedView<
                 {platformConfig.renderQuotaAction?.(account)}
               </div>
             )}
-            {refreshFailed && hasQuotaData && (
+            {(refreshFailed || reauthorizationReason) && hasQuotaData && (
               <div className={`quota-cache-warning ${variant === "table" ? "table" : ""}`} role="status">
                 <CircleAlert size={14} />
                 <div className="quota-cache-warning-content">

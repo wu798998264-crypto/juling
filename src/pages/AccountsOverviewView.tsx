@@ -1,3 +1,5 @@
+import { CopyAntigravityError } from '../components/antigravity/CopyAntigravityError';
+import { antigravityErrorText, antigravityFailureLinks, needsAntigravityLogin, trustedAntigravityLink } from '../utils/antigravityRecovery';
 import { AccountGuide } from '../components/account-guide/AccountGuide';
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
@@ -143,7 +145,9 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     openSwitchHistoryModal,
     paginatedIds,
     pagination,
+    openPendingOAuthAccount,
     pendingOAuthAccount,
+    isReauthorizing,
     pendingOAuthEmailError,
     pendingOAuthEmailInput,
     privacyModeEnabled,
@@ -494,7 +498,12 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           <div
             className={`action-message${message.tone ? ` ${message.tone}` : ''}`}
           >
-            <span className="action-message-text">{message.text}</span>
+            <span className="action-message-text">{message.tone === 'error' ? antigravityErrorText(message.text) : message.text}</span>
+            {message.tone === 'error' && <CopyAntigravityError message={message.text} />}
+            {message.login && <button className="btn btn-sm btn-primary" type="button" onClick={() => {
+              const target = accounts.find((item) => item.id === message.login?.accountId)
+              if (target) openPendingOAuthAccount(target, message.login?.resume)
+            }}>{t('common.reauthorize', '重新授权')}</button>}
             <button
               className="action-message-close"
               onClick={() => setMessage(null)}
@@ -574,14 +583,14 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <h2>{t('modals.addAccount.title')}</h2>
+              <h2>{isReauthorizing ? t('common.reauthorize', '重新授权') : t('modals.addAccount.title')}</h2>
               <button className="modal-close" onClick={closeAddModal} aria-label={t('common.close', '关闭')}>
                 <X size={20} />
               </button>
             </div>
             <div className="modal-body">
-              <MfaQuickCodeSelect />
-              {addTargetGroup && (
+              {!isReauthorizing && <MfaQuickCodeSelect />}
+              {!isReauthorizing && addTargetGroup && (
                 <div className="accounts-add-target-group-hint">
                   <FolderPlus size={14} />
                   <span>
@@ -592,7 +601,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                   </span>
                 </div>
               )}
-              <div className="add-tabs">
+              {!isReauthorizing && <div className="add-tabs">
                 <button
                   className={`add-tab ${addTab === 'oauth' ? 'active' : ''}`}
                   onClick={() => {
@@ -620,7 +629,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                 >
                   <Database size={14} /> {t('accounts.tabs.import')}
                 </button>
-              </div>
+              </div>}
 
               {addTab === 'oauth' && (
                 <div className="add-panel">
@@ -647,7 +656,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                       </div>
                       {pendingOAuthEmailError ? <span className="codex-account-note-field-error">{pendingOAuthEmailError}</span> : null}
                     </div>
-                    <button
+                    {!isReauthorizing && <button
                       type="button"
                       className={`codex-account-note-chip ${hasAntigravityAccountNoteFormDetails(oauthAccountNoteForm) ? 'has-note' : 'empty-note'}`}
                       onClick={openOAuthAccountNoteModal}
@@ -655,7 +664,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                     >
                       <FileText size={12} />
                       <span>{hasAntigravityAccountNoteFormDetails(oauthAccountNoteForm) ? t('accounts.accountNote.short', '账号备注') : t('accounts.accountNote.addShort', '加备注')}</span>
-                    </button>
+                    </button>}
                     {!pendingOAuthAccount ? (
                       <button type="button" className="btn btn-secondary btn-full" onClick={() => void handleSavePendingOAuthAccount()} disabled={savingPendingOAuthAccount || !pendingOAuthEmailInput.trim()}>
                         {savingPendingOAuthAccount ? <RefreshCw size={16} className="loading-spinner" /> : <FileText size={16} />}
@@ -800,7 +809,10 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
               )}
 
               {addMessage && (
-                <div className={`add-feedback ${addStatus}`}>{addMessage}</div>
+                <div className={`add-feedback ${addStatus}`}>
+                  {addStatus === 'error' ? antigravityErrorText(addMessage) : addMessage}
+                  {addStatus === 'error' && <CopyAntigravityError message={addMessage} />}
+                </div>
               )}
             </div>
           </div>
@@ -1506,6 +1518,12 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
 
                 </div>
                 <div className="modal-footer">
+                  <CopyAntigravityError message={errorInfo?.message} />
+                  {needsAntigravityLogin(errorInfo?.message ?? account.disabled_reason) && (
+                    <button type="button" className="btn btn-primary" onClick={() => openPendingOAuthAccount(account)}>
+                      {t('common.reauthorize', '重新授权')}
+                    </button>
+                  )}
                   <button
                     className="btn btn-secondary"
                     onClick={() => setShowErrorModal(null)}
@@ -1531,7 +1549,8 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
             : t('wakeup.errorUi.verificationRequiredTitle', '需要验证')
 
           const validationUrl = resolveValidationUrl(account)
-          const lastMessage = vDetail?.lastMessage || account.quota_error?.message
+          const lastMessage = antigravityErrorText(vDetail?.lastMessage || account.quota_error?.message || account.disabled_reason)
+          const appealUrl = trustedAntigravityLink(vDetail?.appealUrl) ?? antigravityFailureLinks(lastMessage).appeal
           const lastErrorCode = vDetail?.lastErrorCode || account.quota_error?.code
 
           const openLink = async (url: string) => {
@@ -1603,18 +1622,18 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                       </button>
                     </>
                   )}
-                  {isTos && vDetail?.appealUrl && (
+                  {isTos && appealUrl && (
                     <>
                       <button
                         className="btn btn-primary"
-                        onClick={() => openLink(vDetail.appealUrl!)}
+                        onClick={() => openLink(appealUrl)}
                       >
                         <ExternalLink size={14} />
                         {t('wakeup.errorUi.submitAppeal', '立即提交保证书')}
                       </button>
                       <button
                         className="btn btn-secondary"
-                        onClick={() => handleCopyValidationUrl(account.id, vDetail.appealUrl!)}
+                        onClick={() => handleCopyValidationUrl(account.id, appealUrl)}
                       >
                         {copiedValidationUrlAccountId === account.id ? <Check size={14} /> : <Copy size={14} />}
                         {copiedValidationUrlAccountId === account.id
@@ -1622,6 +1641,12 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                           : t('wakeup.errorUi.copyAppealUrl', '复制链接')}
                       </button>
                     </>
+                  )}
+                  <CopyAntigravityError message={lastMessage} />
+                  {!isTos && needsAntigravityLogin(lastMessage) && (
+                    <button type="button" className="btn btn-primary" onClick={() => openPendingOAuthAccount(account)}>
+                      {t('common.reauthorize', '重新授权')}
+                    </button>
                   )}
                   <button
                     className="btn btn-secondary"

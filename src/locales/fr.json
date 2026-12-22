@@ -37,7 +37,11 @@
     "cliAuth": "agy suit ses paramètres d’authentification. Une clé API ou des identifiants Google Cloud configurés sont prioritaires.",
     "cliMissing": "agy est introuvable. Installez la version officielle d’Antigravity CLI, puis réessayez.",
     "terminalFailed": "Impossible de préparer le terminal. {{error}}",
-    "switchedTerminalFailed": "Le compte a été changé, mais le terminal ne s’est pas ouvert. {{error}}"
+    "switchedTerminalFailed": "Le compte a été changé, mais le terminal ne s’est pas ouvert. {{error}}",
+    "standaloneAcpReauthorize": "Autorisez à nouveau ce compte Google avec les droits requis par ACP.",
+    "standaloneAcpAccountChanged": "Le compte actif a changé. Sélectionnez à nouveau le compte à synchroniser.",
+    "standaloneAcpRelativeHome": "Définissez un chemin absolu pour GEMINI_HOME.",
+    "t3CodeNotFound": "T3 Code est introuvable. Vérifiez le chemin de l’application."
   },
   "pelican": {
     "caseKinds": {
@@ -615,7 +619,13 @@
         "accountSaveFailed": "Impossible d’enregistrer le compte",
         "checkInApp": "Vérifiez le résultat dans l’application",
         "manualCallbackLabel": "Saisir l'URL de callback manuellement",
-        "manualCallbackPlaceholder": "Collez l'URL de callback complète, par ex. http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Collez l'URL de callback complète, par ex. http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Autorisez à nouveau le compte d’origine.",
+        "copyAuthLink": "Copier le lien de connexion",
+        "copyAuthFailed": "Impossible de copier le lien. Réessayez.",
+        "sessionTimeout": "Le délai de connexion a expiré. Rouvrez le navigateur pour recommencer.",
+        "denied": "Google n’a pas accordé l’accès. Réessayez de vous connecter.",
+        "copyError": "Copier l’erreur"
       },
       "refreshAll": "Tout rafraîchir",
       "refreshSuccess": "Actualisé",
@@ -678,7 +688,10 @@
         "weeklyLimitReached": "Limite hebdomadaire atteinte",
         "cachedRefreshFailed": "Échec de l’actualisation ; affichage des dernières données réussies",
         "lastSuccessfulQuery": "Dernière réussite : {{time}}",
-        "cachedNeedsReauth": "⚠️ Vérification Web requise pour continuer (données en cache ci-dessous)"
+        "cachedNeedsReauth": "⚠️ Vérification Web requise pour continuer (données en cache ci-dessous)",
+        "authExpired": "Session expirée",
+        "authExpiredHint": "Renouvelez l’autorisation pour continuer.",
+        "cachedData": "Dernières données récupérées"
       },
       "subtitle": "Gérez vos comptes GitHub Copilot",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "Cette commande ne peut pas actualiser le quota de ce type de compte en direct. Consultez le dernier quota enregistré sans --refresh.",
       "quotaRefreshFailed": "La dernière actualisation du quota a échoué. Consultez le dernier quota enregistré sans --refresh."
     },
-    "previewTruncated": "L’aperçu affiche seulement une partie du contenu. La copie ou le téléchargement inclut le JSON complet."
+    "previewTruncated": "L’aperçu affiche seulement une partie du contenu. La copie ou le téléchargement inclut le JSON complet.",
+    "operationFailedTitle": "Échec de l’opération",
+    "secondUnit": "s"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "Nouveau nom du tag",
       "renamingGlobal": "Renommage du tag dans tous les comptes :",
       "title": "Modifier les tags",
-      "hint": "Jusqu'à {{max}} tags. Chaque tag peut contenir au maximum {{maxLength}} caractères.",
+      "hint": "Chaque tag peut contenir au maximum {{maxLength}} caractères.",
       "empty": "Aucun tag disponible",
       "suggestionsTitle": "Filtrer les tags",
       "suggestionsEmpty": "Aucun tag disponible",
-      "inputPlaceholder": "Saisir un tag ({{remaining}} restants)",
+      "inputPlaceholder": "Saisir un tag",
       "inputDisabledPlaceholder": "Limite de tags atteinte",
       "add": "Ajouter",
       "save": "Enregistrer les tags",
@@ -2238,7 +2253,15 @@
       "start": "Démarrer l'autorisation OAuth",
       "continue": "J'ai autorisé, continuer",
       "linkLabel": "Lien d'autorisation",
-      "generatingLink": "Génération du lien d'autorisation..."
+      "generatingLink": "Génération du lien d'autorisation...",
+      "updateClient": "Mettez {{client}} à jour vers la version {{version}} ou ultérieure, puis réessayez.",
+      "versionUnknown": "Impossible de vérifier la version du client. Vérifiez le chemin d’installation et réessayez.",
+      "cliProbeTimeout": "La vérification de la version d’agy a expiré. Réessayez.",
+      "cliProbeFailed": "Impossible de lancer agy pour vérifier sa version. Vérifiez le chemin de la CLI et réessayez.",
+      "cliProbeInvalidVersion": "Version d’agy non reconnue. Vérifiez la sortie de agy --version.",
+      "unifiedCliOutdated": "La CLI agy installée est trop ancienne pour OAuth unifié / Team. Veuillez passer à v1.5.28+.",
+      "googleCallbackError": "Google a renvoyé une erreur OAuth ({{error}}). Pour les comptes Workspace / Team / Enterprise, passez en mode « Unifiée (agy) » et réessayez.",
+      "unifiedCliRequired": "OAuth unifié / Team nécessite la CLI officielle agy (v1.5.28+). Veuillez d’abord l’installer ou la configurer."
     },
     "token": {
       "desc": "Collez refresh_token ou un JSON de comptes pour importer en lot.",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} réussi",
     "actionFailed": "{{action}} a échoué : {{error}}",
-    "refreshFailed": "Échec de l’actualisation"
+    "refreshFailed": "Échec de l’actualisation",
+    "antigravityRenewalFailed": "Échec de la requête. Vérifiez la connexion et réessayez. Les données de connexion sont conservées.",
+    "antigravityUnifiedLoginUnavailable": "Connexion impossible. Autorisez à nouveau le compte Google initial.",
+    "antigravityResumeLogin": "Connexion impossible. Autorisez à nouveau le compte Google initial pour reprendre cette opération.",
+    "antigravityInsufficientScope": "Des autorisations sont manquantes. Autorisez à nouveau le compte Google initial."
   },
   "wakeup": {
     "title": "Tâches de réveil",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "Copier l'URL de vérification",
       "tosViolationTitle": "Violation des CGU",
       "submitAppeal": "Soumettre un appel",
-      "copyAppealUrl": "Copier le lien",
+      "copyAppealUrl": "Copier le lien d’appel",
       "copyDebugInfo": "Copier les infos de débogage",
       "errorCode": "Code d'erreur : {{code}}",
       "trajectoryId": "ID de trajectoire : {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "ex. : /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "Chemin de node",
       "runtimeConfigNodePlaceholder": "ex. : /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "Après modification, cliquez sur « Vérifier à nouveau CLI » pour enregistrer et appliquer immédiatement."
+      "runtimeConfigApplyHint": "Après modification, cliquez sur « Vérifier à nouveau CLI » pour enregistrer et appliquer immédiatement.",
+      "quotaSkipped": "Ignoré",
+      "quotaExhausted": "Compte ignoré car le quota est épuisé"
     },
     "sessionManager": {
       "title": "Gestion des sessions",
@@ -5515,6 +5544,21 @@
         "progress": "Restauration de la configuration des comptes ({{attempt}}/{{total}})",
         "partialUnavailable": "Certains comptes sont indisponibles. Les autres peuvent encore traiter les requêtes. Vérifiez les comptes associés aux Key.",
         "unavailable": "La configuration des comptes doit être rétablie. Vérifiez les comptes associés aux Key, puis réessayez."
+      },
+      "largeUpload": {
+        "title": "File d’envoi locale",
+        "thresholdMib": "Seuil de mise en file",
+        "maxParallel": "Envois simultanés",
+        "waitSeconds": "Attente maximale",
+        "recoverySeconds": "Délai de reprise",
+        "status": "Préparation {{preparing}} · Envois {{active}}/{{limit}} · En attente {{waiting}}",
+        "budget": "Places {{slots}} · Données {{size}}",
+        "pressure": "Les gros envois sont suspendus en attendant une sortie. Les petites requêtes passent toujours.",
+        "counts": "Depuis le démarrage · File pleine {{rejected}} · Délais dépassés {{timedOut}}",
+        "hint": "Les requêtes HTTP Responses natives (compact inclus) sont mises en attente au seuil décompressé. Les en-têtes de réponse libèrent la place. Le délai de reprise ne concerne que les requêtes mises en file d’au moins 20 MiB. Les délais plus courts et limites de tentatives restent applicables. Enregistrez séparément pour appliquer immédiatement.",
+        "readFailed": "Lecture des réglages ou de l’état impossible. Réessayez ou réinitialisez.",
+        "saveFailed": "Échec de l’enregistrement. Modifications conservées. Réessayez.",
+        "invalid": "Saisissez des entiers dans les plages indiquées."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "Fichiers L/É",
       "commands": "Commandes",
       "subagents": "Sous-agents"
+    },
+    "activity": {
+      "cacheHit": "Taux de cache",
+      "unknownTime": "Heure non enregistrée"
     }
   },
   "t3code": {

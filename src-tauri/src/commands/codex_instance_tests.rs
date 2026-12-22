@@ -683,6 +683,7 @@ esac
                 extra_args: String::new(),
                 bind_account_id: Some(bind_account_id.to_string()),
                 model_routing: Some(CodexInstanceModelRouting {
+                    catalog: None,
                     enabled: true,
                     version: 1,
                     routes: vec![route.clone()],

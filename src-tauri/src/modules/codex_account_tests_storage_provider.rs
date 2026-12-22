@@ -232,6 +232,7 @@
         );
         save_account(&api_account).expect("save API account");
         let routing = crate::models::CodexInstanceModelRouting {
+            catalog: None,
             enabled: true,
             version: 1,
             routes: vec![crate::models::CodexInstanceApiRoute {

@@ -37,7 +37,11 @@
     "cliAuth": "agy 依自身的驗證設定啟動。若已設定 API Key 或 Google Cloud 憑證，會優先使用該驗證方式。",
     "cliMissing": "找不到 agy，請安裝官方 Antigravity CLI 後再試。",
     "terminalFailed": "無法準備終端機。{{error}}",
-    "switchedTerminalFailed": "帳號已切換，但終端機未開啟。{{error}}"
+    "switchedTerminalFailed": "帳號已切換，但終端機未開啟。{{error}}",
+    "standaloneAcpReauthorize": "此帳號缺少 ACP 所需權限，請重新授權 Google 帳號。",
+    "standaloneAcpAccountChanged": "目前帳號已變更，請重新選擇要同步的帳號。",
+    "standaloneAcpRelativeHome": "請將 GEMINI_HOME 設為絕對路徑。",
+    "t3CodeNotFound": "找不到 T3 Code，請檢查應用程式路徑。"
   },
   "pelican": {
     "caseKinds": {
@@ -615,7 +619,13 @@
         "accountSaveFailed": "無法儲存帳號",
         "checkInApp": "請回到應用程式查看結果",
         "manualCallbackLabel": "手動輸入回呼網址",
-        "manualCallbackPlaceholder": "貼上完整回呼網址，例如：http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "貼上完整回呼網址，例如：http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "請使用原帳號重新授權。",
+        "copyAuthLink": "複製授權連結",
+        "copyAuthFailed": "無法複製授權連結，請重試。",
+        "sessionTimeout": "授權逾時，請重新開啟瀏覽器授權。",
+        "denied": "Google 未授予存取權，請重新授權。",
+        "copyError": "複製錯誤訊息"
       },
       "refreshAll": "全部刷新",
       "refreshSuccess": "重新整理成功",
@@ -678,7 +688,10 @@
         "weeklyLimitReached": "週額度已用盡",
         "cachedRefreshFailed": "刷新失敗，以下為上次成功資料",
         "lastSuccessfulQuery": "上次成功：{{time}}",
-        "cachedNeedsReauth": "⚠️ 帳號需完成網頁驗證以繼續使用（以下為上次成功數據）"
+        "cachedNeedsReauth": "⚠️ 帳號需完成網頁驗證以繼續使用（以下為上次成功數據）",
+        "authExpired": "登入已失效",
+        "authExpiredHint": "請重新授權後繼續使用。",
+        "cachedData": "上次成功的資料"
       },
       "subtitle": "管理您的 GitHub Copilot 帳號",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "此帳號類型無法透過這個命令即時重新整理配額。移除 --refresh 即可查詢上次儲存的配額。",
       "quotaRefreshFailed": "最近一次配額重新整理失敗。移除 --refresh 即可查詢上次儲存的配額。"
     },
-    "previewTruncated": "預覽僅顯示部分內容。複製或下載時會包含完整的 JSON。"
+    "previewTruncated": "預覽僅顯示部分內容。複製或下載時會包含完整的 JSON。",
+    "operationFailedTitle": "操作失敗",
+    "secondUnit": "秒"
   },
   "nav": {
     "overview": "Antigravity IDE",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "新標籤名稱",
       "renamingGlobal": "在所有帳號中重新命名標籤：",
       "title": "編輯標籤",
-      "hint": "最多 {{max}} 個標籤，每個標籤長度不可超過 {{maxLength}} 個字元。",
+      "hint": "每個標籤長度不可超過 {{maxLength}} 個字元。",
       "empty": "目前沒有可用標籤",
       "suggestionsTitle": "標籤篩選",
       "suggestionsEmpty": "目前沒有可用標籤",
-      "inputPlaceholder": "輸入標籤（還可新增 {{remaining}} 個）",
+      "inputPlaceholder": "輸入標籤",
       "inputDisabledPlaceholder": "已達標籤上限",
       "add": "新增",
       "save": "儲存標籤",
@@ -2238,7 +2253,15 @@
       "start": "開始 OAuth 授權",
       "continue": "我已授權，繼續",
       "linkLabel": "授權連結",
-      "generatingLink": "正在生成授權連結..."
+      "generatingLink": "正在生成授權連結...",
+      "updateClient": "請將 {{client}} 升級至 {{version}} 或更新版本後再試。",
+      "versionUnknown": "無法確認用戶端版本，請檢查安裝路徑後再試。",
+      "cliProbeTimeout": "偵測 agy 版本逾時，請重試。",
+      "cliProbeFailed": "無法執行 agy 偵測版本，請檢查 CLI 路徑後重試。",
+      "cliProbeInvalidVersion": "無法辨識 agy 版本，請檢查 agy --version 的輸出。",
+      "unifiedCliOutdated": "目前 agy CLI 版本過舊，不支援統一授權 登入，請升級至 v1.5.28+。",
+      "googleCallbackError": "Google 授權失敗（{{error}}），請確認授權方式後重試。",
+      "unifiedCliRequired": "統一授權 登入需要安裝官方 agy CLI（v1.5.28+），請先安裝或設定路徑。"
     },
     "token": {
       "desc": "貼上 refresh_token 或帳號 JSON，支援批量匯入。",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}中...",
     "actionSuccess": "{{action}}成功",
     "actionFailed": "{{action}}失敗: {{error}}",
-    "refreshFailed": "重新整理失敗"
+    "refreshFailed": "重新整理失敗",
+    "antigravityRenewalFailed": "暫時無法完成要求。請檢查網路後重試，已儲存的登入資訊仍會保留。",
+    "antigravityUnifiedLoginUnavailable": "目前的登入資訊無法使用，請用原 Google 帳戶重新授權。",
+    "antigravityResumeLogin": "登入資訊無法使用。請用原 Google 帳戶重新授權，完成後會繼續剛才的操作。",
+    "antigravityInsufficientScope": "目前的授權缺少必要權限，請用原 Google 帳戶重新授權。"
   },
   "wakeup": {
     "title": "喚醒任務",
@@ -2538,11 +2565,11 @@
       "temporaryTitle": "暫時性錯誤",
       "genericTitle": "執行錯誤",
       "validationUrlLabel": "驗證網址（可複製）",
-      "completeVerification": "完成驗證",
-      "copyValidationUrl": "複製驗證網址",
+      "completeVerification": "前往驗證",
+      "copyValidationUrl": "複製驗證連結",
       "tosViolationTitle": "TOS 違規",
-      "submitAppeal": "立即提交保證書",
-      "copyAppealUrl": "複製連結",
+      "submitAppeal": "前往申訴",
+      "copyAppealUrl": "複製申訴連結",
       "copyDebugInfo": "複製除錯資訊",
       "errorCode": "錯誤碼：{{code}}",
       "trajectoryId": "軌跡ID：{{id}}",
@@ -4176,7 +4203,9 @@
       "runtimeConfigCodexCliPlaceholder": "例如：/opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "node 路徑",
       "runtimeConfigNodePlaceholder": "例如：/opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "修改後點擊「重新檢測 CLI」會儲存並立即生效。"
+      "runtimeConfigApplyHint": "修改後點擊「重新檢測 CLI」會儲存並立即生效。",
+      "quotaSkipped": "已略過",
+      "quotaExhausted": "額度已用盡，已略過"
     },
     "sessionManager": {
       "title": "會話管理",
@@ -5515,6 +5544,21 @@
         "progress": "正在自動恢復帳號設定（{{attempt}}/{{total}}）",
         "partialUnavailable": "部分帳號暫時無法使用，其他帳號仍可處理請求。請檢查帳號與 Key 綁定。",
         "unavailable": "帳號設定需要恢復。請檢查帳號與 Key 綁定後重試。"
+      },
+      "largeUpload": {
+        "title": "本機大型請求佇列",
+        "thresholdMib": "排隊門檻",
+        "maxParallel": "同時上傳上限",
+        "waitSeconds": "最長等候時間",
+        "recoverySeconds": "故障復原時間",
+        "status": "準備中 {{preparing}} · 上傳中 {{active}}/{{limit}} · 等候中 {{waiting}}",
+        "budget": "佇列名額 {{slots}} · 資料量 {{size}}",
+        "pressure": "大型請求正在等候輸出，暫緩讀取新的大型請求。小型請求仍可傳送。",
+        "counts": "本次啟動以來，佇列已滿拒絕 {{rejected}} 次，排隊逾時 {{timedOut}} 次。",
+        "hint": "原生 HTTP Responses 請求（含 compact）解壓縮後達到門檻即暫停讀取並排隊，收到回應標頭即釋出上傳名額。故障復原時間僅適用於進入佇列且達到 20 MiB 的請求，仍受較短時限與重試次數限制。單獨儲存後立即生效。",
+        "readFailed": "無法讀取佇列設定或狀態，請重試或還原預設值。",
+        "saveFailed": "儲存失敗，已保留變更，請重試。",
+        "invalid": "請輸入標示範圍內的整數。"
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "檔案讀 / 寫",
       "commands": "命令執行",
       "subagents": "子代理呼叫"
+    },
+    "activity": {
+      "cacheHit": "快取命中率",
+      "unknownTime": "未記錄時間"
     }
   },
   "t3code": {

@@ -179,7 +179,7 @@ test("native sample uses the loaded source and preserves its response shape", as
     assert.equal(result.sourceTurnId, target.latestTurnId);
     assert.equal(result.predictionThreadId, undefined);
     assert.equal(result.predictionTurnId, undefined);
-    assert.equal(result.promptVersion, "juling-native-predictions-v2");
+    assert.equal(result.promptVersion, "juling-native-predictions-v3");
     assert.deepEqual(fake.calls.map(call => call.method), ["thread/resume"]);
     assert.equal(fake.calls[0].params.threadId, target.threadId);
     assert.equal(fake.calls[0].params.excludeTurns, true);

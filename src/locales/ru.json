@@ -37,7 +37,11 @@
     "cliAuth": "agy использует собственные настройки входа. Настроенный ключ API или данные Google Cloud имеют приоритет.",
     "cliMissing": "agy не найден. Установите официальный Antigravity CLI и повторите попытку.",
     "terminalFailed": "Не удалось подготовить терминал. {{error}}",
-    "switchedTerminalFailed": "Аккаунт сменён, но открыть терминал не удалось. {{error}}"
+    "switchedTerminalFailed": "Аккаунт сменён, но открыть терминал не удалось. {{error}}",
+    "standaloneAcpReauthorize": "Авторизуйте этот аккаунт Google заново с нужными ACP разрешениями.",
+    "standaloneAcpAccountChanged": "Активный аккаунт изменился. Снова выберите аккаунт для синхронизации.",
+    "standaloneAcpRelativeHome": "Укажите абсолютный путь в GEMINI_HOME.",
+    "t3CodeNotFound": "T3 Code не найден. Проверьте путь к приложению."
   },
   "pelican": {
     "caseKinds": {
@@ -615,7 +619,13 @@
         "accountSaveFailed": "Не удалось сохранить аккаунт",
         "checkInApp": "Проверьте результат в приложении",
         "manualCallbackLabel": "Ввести URL callback вручную",
-        "manualCallbackPlaceholder": "Вставьте полный URL callback, например: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "Вставьте полный URL callback, например: http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "Повторно авторизуйте исходный аккаунт.",
+        "copyAuthLink": "Скопировать ссылку для входа",
+        "copyAuthFailed": "Не удалось скопировать ссылку. Повторите попытку.",
+        "sessionTimeout": "Время входа истекло. Снова откройте браузер.",
+        "denied": "Google не предоставил доступ. Повторите вход.",
+        "copyError": "Копировать ошибку"
       },
       "refreshAll": "Обновить все",
       "refreshSuccess": "Обновлено",
@@ -678,7 +688,10 @@
         "weeklyLimitReached": "Недельный лимит исчерпан",
         "cachedRefreshFailed": "Не удалось обновить; показаны последние успешно полученные данные",
         "lastSuccessfulQuery": "Последний успех: {{time}}",
-        "cachedNeedsReauth": "⚠️ Требуется веб-проверка для продолжения (ниже кэшированные данные)"
+        "cachedNeedsReauth": "⚠️ Требуется веб-проверка для продолжения (ниже кэшированные данные)",
+        "authExpired": "Сеанс входа истёк",
+        "authExpiredHint": "Повторите авторизацию, чтобы продолжить.",
+        "cachedData": "Последние полученные данные"
       },
       "subtitle": "Управляйте аккаунтами GitHub Copilot",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "Эта команда не обновляет квоту для аккаунтов этого типа в реальном времени. Запросите сохранённую квоту без --refresh.",
       "quotaRefreshFailed": "Не удалось обновить квоту. Запросите последнюю сохранённую квоту без --refresh."
     },
-    "previewTruncated": "В предпросмотре показана только часть содержимого. При копировании или скачивании включается весь JSON."
+    "previewTruncated": "В предпросмотре показана только часть содержимого. При копировании или скачивании включается весь JSON.",
+    "operationFailedTitle": "Ошибка операции",
+    "secondUnit": "с"
   },
   "nav": {
     "overview": "Antigravity IDE​",
@@ -2132,11 +2147,11 @@
       "renamePlaceholder": "Новое имя тега",
       "renamingGlobal": "Переименование тега во всех аккаунтах:",
       "title": "Редактировать теги",
-      "hint": "До {{max}} тегов. Каждый тег может содержать не более {{maxLength}} символов.",
+      "hint": "Каждый тег может содержать не более {{maxLength}} символов.",
       "empty": "Нет доступных тегов",
       "suggestionsTitle": "Фильтр по тегам",
       "suggestionsEmpty": "Нет доступных тегов",
-      "inputPlaceholder": "Введите тег (осталось {{remaining}})",
+      "inputPlaceholder": "Введите тег",
       "inputDisabledPlaceholder": "Достигнут лимит тегов",
       "add": "Добавить",
       "save": "Сохранить теги",
@@ -2238,7 +2253,15 @@
       "start": "Начать OAuth авторизацию",
       "continue": "Авторизовано, продолжить",
       "linkLabel": "Ссылка авторизации",
-      "generatingLink": "Создание ссылки авторизации..."
+      "generatingLink": "Создание ссылки авторизации...",
+      "updateClient": "Обновите {{client}} до версии {{version}} или новее и повторите попытку.",
+      "versionUnknown": "Не удалось определить версию клиента. Проверьте путь установки и повторите попытку.",
+      "cliProbeTimeout": "Время проверки версии agy истекло. Повторите попытку.",
+      "cliProbeFailed": "Не удалось запустить agy для проверки версии. Проверьте путь к CLI и повторите попытку.",
+      "cliProbeInvalidVersion": "Не удалось распознать версию agy. Проверьте вывод команды agy --version.",
+      "unifiedCliOutdated": "Установленный agy CLI устарел для единого / Team OAuth. Обновитесь до v1.5.28+.",
+      "googleCallbackError": "Google вернул ошибку OAuth ({{error}}). Для аккаунтов Workspace / Team / Enterprise переключитесь в режим «Единая (agy)» и повторите попытку.",
+      "unifiedCliRequired": "Для единого / Team OAuth требуется официальный agy CLI (v1.5.28+). Сначала установите или укажите путь."
     },
     "token": {
       "desc": "Вставьте refresh_token или JSON аккаунтов для массового импорта.",
@@ -2481,7 +2504,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} успешно",
     "actionFailed": "{{action}} не удалось: {{error}}",
-    "refreshFailed": "Не удалось обновить"
+    "refreshFailed": "Не удалось обновить",
+    "antigravityRenewalFailed": "Запрос не выполнен. Проверьте подключение и повторите попытку. Данные входа сохранены.",
+    "antigravityUnifiedLoginUnavailable": "Вход недоступен. Повторно авторизуйте исходный аккаунт Google.",
+    "antigravityResumeLogin": "Вход недоступен. Повторно авторизуйте исходный аккаунт Google, чтобы продолжить действие.",
+    "antigravityInsufficientScope": "Не хватает разрешений. Повторно авторизуйте исходный аккаунт Google."
   },
   "wakeup": {
     "title": "Задачи пробуждения",
@@ -2542,7 +2569,7 @@
       "copyValidationUrl": "Скопировать URL проверки",
       "tosViolationTitle": "Нарушение TOS",
       "submitAppeal": "Подать апелляцию",
-      "copyAppealUrl": "Копировать ссылку",
+      "copyAppealUrl": "Копировать ссылку на апелляцию",
       "copyDebugInfo": "Скопировать отладочную информацию",
       "errorCode": "Код ошибки: {{code}}",
       "trajectoryId": "ID траектории: {{id}}",
@@ -4044,7 +4071,9 @@
       "runtimeConfigCodexCliPlaceholder": "например: /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "Путь к node",
       "runtimeConfigNodePlaceholder": "например: /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "После изменения нажмите «Проверить CLI снова», чтобы сразу сохранить и применить."
+      "runtimeConfigApplyHint": "После изменения нажмите «Проверить CLI снова», чтобы сразу сохранить и применить.",
+      "quotaSkipped": "Пропущено",
+      "quotaExhausted": "Пропущено из-за исчерпания лимита"
     },
     "sessionManager": {
       "title": "Управление сессиями",
@@ -5515,6 +5544,21 @@
         "progress": "Восстановление настроек аккаунтов ({{attempt}}/{{total}})",
         "partialUnavailable": "Некоторые аккаунты недоступны. Остальные могут продолжать обработку запросов. Проверьте привязку аккаунтов к Key.",
         "unavailable": "Нужно восстановить настройки аккаунтов. Проверьте привязку аккаунтов к Key и повторите попытку."
+      },
+      "largeUpload": {
+        "title": "Локальная очередь отправки",
+        "thresholdMib": "Порог очереди",
+        "maxParallel": "Параллельные отправки",
+        "waitSeconds": "Время ожидания",
+        "recoverySeconds": "Время восстановления",
+        "status": "Подготовка {{preparing}} · Отправка {{active}}/{{limit}} · В очереди {{waiting}}",
+        "budget": "Места {{slots}} · Данные {{size}}",
+        "pressure": "До получения ответа новые крупные запросы приостановлены. Небольшие запросы проходят.",
+        "counts": "С запуска · Очередь заполнена {{rejected}} · Истекло время ожидания {{timedOut}}",
+        "hint": "Чтение нативных HTTP-запросов Responses (включая compact) останавливается на пороге после распаковки. Заголовки ответа освобождают место. Время восстановления действует только для попавших в очередь запросов от 20 MiB. Более короткие сроки и лимиты повторов сохраняются. Сохраните отдельно для немедленного применения.",
+        "readFailed": "Не удалось прочитать настройки или состояние. Повторите попытку или сбросьте настройки.",
+        "saveFailed": "Ошибка сохранения. Правки остались в форме. Повторите попытку.",
+        "invalid": "Введите целые числа в указанных диапазонах."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "Файлы Ч/З",
       "commands": "Команды",
       "subagents": "Субагенты"
+    },
+    "activity": {
+      "cacheHit": "Попадания в кэш",
+      "unknownTime": "Время не зафиксировано"
     }
   },
   "t3code": {

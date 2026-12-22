@@ -1502,6 +1502,7 @@
         }
         if normalized.starts_with("gemini-3.8-flash") { return "gemini-3.8-flash".into(); }
         if normalized.starts_with("gemini-4-hydrogen") { return "gemini-4-hydrogen".into(); }
+        if normalized.starts_with("gemini-4-helium") || normalized.starts_with("gemini-helium") { return "gemini-4-helium".into(); }
         if normalized.starts_with("claude-sonnet-5-5") { return "claude-sonnet-5-5".into(); }
         if normalized.starts_with("claude-opus-5-5") { return "claude-opus-5-5".into(); }
         if normalized.is_empty() {
@@ -1787,6 +1788,8 @@
         let Some(quota) = quota else {
             return Vec::new();
         };
+        let effective = quota.effective_now();
+        let quota = &effective;
         let mut rows = build_antigravity_window_rows(lang, quota, metric);
         rows.extend(build_antigravity_group_quota_rows(lang, quota));
         if rows.is_empty() {

@@ -2015,6 +2015,13 @@ async fn refresh_account_quota_with_runtime_snapshot(
 }
 
 pub async fn refresh_account_quota(account_id: &str) -> Result<CodexQuota, String> {
+    // Keep the scheduler integration test on the same isolated loopback server as inference.
+    #[cfg(test)]
+    if let Ok(origin) = crate::modules::codex_local_access::TEST_DIRECT_CODEX_ORIGIN.try_with(|value| *value) {
+        assert!(origin.ip().is_loopback());
+        let account = codex_account::load_account(account_id).ok_or("missing quota fixture")?;
+        return fetch_quota_at(&account, &format!("http://{origin}/usage"), false).await.map(|result| result.quota);
+    }
     crate::modules::codex_quota_refresh_scheduler::refresh_account(account_id, None).await
 }
 

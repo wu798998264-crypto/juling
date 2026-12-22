@@ -37,7 +37,11 @@
     "cliAuth": "يستخدم agy إعدادات المصادقة الخاصة به. إذا ضُبط مفتاح API أو بيانات اعتماد Google Cloud، فستكون لها الأولوية.",
     "cliMissing": "لم يُعثر على agy. ثبّت Antigravity CLI الرسمي وحاول مرة أخرى.",
     "terminalFailed": "تعذّر تجهيز الطرفية. {{error}}",
-    "switchedTerminalFailed": "تم تبديل الحساب، لكن تعذّر فتح الطرفية. {{error}}"
+    "switchedTerminalFailed": "تم تبديل الحساب، لكن تعذّر فتح الطرفية. {{error}}",
+    "standaloneAcpReauthorize": "أعد تفويض حساب Google هذا لمنح أذونات ACP المطلوبة.",
+    "standaloneAcpAccountChanged": "تغير الحساب النشط. اختر الحساب المراد مزامنته مجددًا.",
+    "standaloneAcpRelativeHome": "اضبط GEMINI_HOME على مسار مطلق.",
+    "t3CodeNotFound": "تعذر العثور على T3 Code. تحقق من مسار التطبيق."
   },
   "pelican": {
     "caseKinds": {
@@ -610,7 +614,13 @@
         "accountSaveFailed": "تعذر حفظ الحساب",
         "checkInApp": "تحقق من النتيجة في التطبيق",
         "manualCallbackLabel": "إدخال رابط رد النداء يدويًا",
-        "manualCallbackPlaceholder": "الصق رابط رد النداء الكامل، مثل: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "الصق رابط رد النداء الكامل، مثل: http://localhost:1455/auth/callback?code=...&state=...",
+        "reauthorizationAccountMismatch": "فوّض الحساب الأصلي مرة أخرى.",
+        "copyAuthLink": "نسخ رابط الدخول",
+        "copyAuthFailed": "تعذّر نسخ رابط الدخول. أعد المحاولة.",
+        "sessionTimeout": "انتهت مهلة تسجيل الدخول. أعد فتح المتصفح للبدء من جديد.",
+        "denied": "لم يمنح Google إذن الوصول. حاول تسجيل الدخول مجددًا.",
+        "copyError": "نسخ رسالة الخطأ"
       },
       "refreshAll": "تحديث الكل",
       "refreshSuccess": "تم التحديث",
@@ -673,7 +683,10 @@
         "weeklyLimitReached": "تم بلوغ الحد الأسبوعي",
         "cachedRefreshFailed": "فشل التحديث؛ يتم عرض آخر بيانات ناجحة",
         "lastSuccessfulQuery": "آخر نجاح: {{time}}",
-        "cachedNeedsReauth": "⚠️ يلزم التحقق من الويب للمتابعة (البيانات المخزنة مؤقتًا أدناه)"
+        "cachedNeedsReauth": "⚠️ يلزم التحقق من الويب للمتابعة (البيانات المخزنة مؤقتًا أدناه)",
+        "authExpired": "انتهت صلاحية تسجيل الدخول",
+        "authExpiredHint": "أعِد التفويض للمتابعة.",
+        "cachedData": "آخر بيانات ناجحة"
       },
       "subtitle": "مراقبة حالة الحصة لجميع الحسابات في الوقت الفعلي.",
       "time": {
@@ -801,7 +814,9 @@
       "quotaUnsupported": "لا يدعم هذا النوع من الحسابات تحديث الحصة مباشرةً بهذا الأمر. اعرض الحصة المحفوظة دون --refresh.",
       "quotaRefreshFailed": "فشل تحديث الحصة الأخير. اعرض الحصة المحفوظة دون --refresh."
     },
-    "previewTruncated": "يُعرض جزء من المعاينة. يتضمن النسخ أو التنزيل ملف JSON كاملاً."
+    "previewTruncated": "يُعرض جزء من المعاينة. يتضمن النسخ أو التنزيل ملف JSON كاملاً.",
+    "operationFailedTitle": "تعذّرت العملية",
+    "secondUnit": "ث"
   },
   "floatingCard": {
     "selectPlatform": "تبديل المنصة",
@@ -2179,11 +2194,11 @@
       "renamePlaceholder": "اسم الوسم الجديد",
       "renamingGlobal": "إعادة تسمية الوسم في جميع الحسابات:",
       "title": "علامات الحساب",
-      "hint": "حتى {{max}} علامات. يمكن أن يتكون كل وسم من {{maxLength}} حرفًا كحد أقصى.",
+      "hint": "يمكن أن يتكون كل وسم من {{maxLength}} حرفًا كحد أقصى.",
       "empty": "لا توجد علامات",
       "suggestionsTitle": "العلامات الموجودة",
       "suggestionsEmpty": "لا توجد علامات متاحة",
-      "inputPlaceholder": "أدخل وسمًا (متبقٍ {{remaining}})",
+      "inputPlaceholder": "أدخل وسمًا",
       "inputDisabledPlaceholder": "تم الوصول إلى حد العلامات",
       "add": "إضافة",
       "save": "حفظ الأوسمة",
@@ -2285,7 +2300,15 @@
       "start": "بدء تفويض OAuth",
       "continue": "تم التفويض، متابعة",
       "linkLabel": "رابط التفويض",
-      "generatingLink": "جارِ إنشاء رابط التفويض..."
+      "generatingLink": "جارِ إنشاء رابط التفويض...",
+      "updateClient": "حدّث {{client}} إلى الإصدار {{version}} أو أحدث ثم أعد المحاولة.",
+      "versionUnknown": "تعذّر التحقق من إصدار التطبيق. تحقّق من مسار التثبيت وأعد المحاولة.",
+      "cliProbeTimeout": "انتهت مهلة التحقق من إصدار agy. حاول مرة أخرى.",
+      "cliProbeFailed": "تعذّر تشغيل agy للتحقق من الإصدار. تحقّق من مسار CLI وحاول مجددًا.",
+      "cliProbeInvalidVersion": "تعذّر التعرّف على إصدار agy. تحقّق من مخرجات الأمر agy --version.",
+      "unifiedCliOutdated": "إصدار agy CLI المثبت قديم جدًا لتسجيل الدخول الموحد / Team. يُرجى الترقية إلى v1.5.28+.",
+      "googleCallbackError": "أعاد Google خطأ OAuth ({{error}}). لحسابات Workspace / Team / Enterprise، بدّل إلى وضع \"موحّد (agy)\" وأعد المحاولة.",
+      "unifiedCliRequired": "يتطلب تسجيل الدخول الموحد / Team تثبيت أداة agy CLI الرسمية (v1.5.28+). يُرجى التثبيت أو ضبط المسار أولًا."
     },
     "token": {
       "desc": "الصق refresh_token أو JSON للحسابات للاستيراد الجماعي.",
@@ -2528,7 +2551,11 @@
     "actionRunning": "{{action}}...​",
     "actionSuccess": "{{action}} تم بنجاح",
     "actionFailed": "{{action}} فشل: {{error}}",
-    "refreshFailed": "فشل التحديث"
+    "refreshFailed": "فشل التحديث",
+    "antigravityRenewalFailed": "تعذّر إكمال الطلب. تحقق من اتصالك وأعد المحاولة. لم تتغير بيانات الدخول المحفوظة.",
+    "antigravityUnifiedLoginUnavailable": "تعذّر تسجيل الدخول. أعد التفويض باستخدام حساب Google الأصلي.",
+    "antigravityResumeLogin": "تعذّر تسجيل الدخول. أعد التفويض باستخدام حساب Google الأصلي لاستئناف العملية.",
+    "antigravityInsufficientScope": "بعض الأذونات المطلوبة مفقودة. أعد التفويض باستخدام حساب Google الأصلي."
   },
   "wakeup": {
     "title": "مهام الاستيقاظ",
@@ -2589,7 +2616,7 @@
       "copyValidationUrl": "نسخ رابط التحقق",
       "tosViolationTitle": "انتهاك شروط الخدمة",
       "submitAppeal": "تقديم استئناف",
-      "copyAppealUrl": "نسخ الرابط",
+      "copyAppealUrl": "نسخ رابط الاستئناف",
       "copyDebugInfo": "نسخ معلومات التصحيح",
       "errorCode": "رمز الخطأ: {{code}}",
       "trajectoryId": "معرّف المسار: {{id}}",
@@ -4091,7 +4118,9 @@
       "runtimeConfigCodexCliPlaceholder": "مثال: /opt/homebrew/bin/codex",
       "runtimeConfigNodeLabel": "مسار node",
       "runtimeConfigNodePlaceholder": "مثال: /opt/homebrew/bin/node",
-      "runtimeConfigApplyHint": "بعد التعديل، انقر \"إعادة فحص CLI\" للحفظ والتطبيق فورًا."
+      "runtimeConfigApplyHint": "بعد التعديل، انقر \"إعادة فحص CLI\" للحفظ والتطبيق فورًا.",
+      "quotaSkipped": "تم التخطي",
+      "quotaExhausted": "تم التخطي لاستنفاد الحصة"
     },
     "sessionManager": {
       "title": "إدارة الجلسات",
@@ -5562,6 +5591,21 @@
         "progress": "جارٍ استعادة إعدادات الحساب ({{attempt}}/{{total}})",
         "partialUnavailable": "بعض الحسابات غير متاحة. يمكن للحسابات الأخرى متابعة معالجة الطلبات. تحقق من ربط الحسابات بمفاتيح API.",
         "unavailable": "يلزم استعادة إعدادات الحسابات. تحقق من ربط الحسابات بمفاتيح API ثم أعد المحاولة."
+      },
+      "largeUpload": {
+        "title": "قائمة الرفع المحلية",
+        "thresholdMib": "حد الدخول إلى القائمة",
+        "maxParallel": "عمليات الرفع المتزامنة",
+        "waitSeconds": "أقصى وقت انتظار",
+        "recoverySeconds": "مهلة الاسترداد",
+        "status": "قيد التحضير {{preparing}} · قيد الرفع {{active}}/{{limit}} · قيد الانتظار {{waiting}}",
+        "budget": "الأماكن {{slots}} · البيانات {{size}}",
+        "pressure": "تتوقف عمليات الرفع الكبيرة الجديدة مؤقتًا بانتظار المخرجات. تستمر الطلبات الصغيرة.",
+        "counts": "منذ التشغيل · القائمة ممتلئة {{rejected}} · انتهت المهلة {{timedOut}}",
+        "hint": "تتوقف قراءة طلبات HTTP Responses الأصلية (بما فيها compact) عند بلوغ الحد بعد فك الضغط. يتحرر مكان الرفع عند وصول ترويسات الاستجابة. تسري مهلة الاسترداد فقط على الطلبات التي دخلت القائمة وبلغ حجمها 20 MiB على الأقل، مع مراعاة المهل الأقصر وحدود المحاولات. احفظ بشكل منفصل للتطبيق فورًا.",
+        "readFailed": "تعذرت قراءة الإعدادات أو الحالة. أعد المحاولة أو استعد الإعدادات الافتراضية.",
+        "saveFailed": "تعذر الحفظ. تم الاحتفاظ بالتعديلات. أعد المحاولة.",
+        "invalid": "أدخل أعدادًا صحيحة ضمن النطاقات المحددة."
       }
     },
     "apiKey": {
@@ -9890,6 +9934,10 @@
       "fileOps": "ملفات ق/ك",
       "commands": "الأوامر",
       "subagents": "الوكلاء الفرعيون"
+    },
+    "activity": {
+      "cacheHit": "نسبة إصابة الذاكرة المؤقتة",
+      "unknownTime": "لم يُسجّل الوقت"
     }
   },
   "t3code": {

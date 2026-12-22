@@ -9,7 +9,14 @@ include!("process_workbuddy_launch_path.rs");
 include!("process_codex_path_recovery.rs");
 include!("process_codex_windows_launch.rs");
 include!("process_codex_windows_default_launch.rs");
+
+#[cfg(all(test, target_os = "windows"))]
+#[path = "process_codex_standalone_tests.rs"]
+mod codex_standalone_tests;
 include!("process_codex_launch_confirmation.rs");
+#[cfg(any(test, target_os = "windows"))]
+#[path = "process_codex_desktop_cli.rs"]
+mod codex_desktop_cli;
 #[cfg(any(test, target_os = "windows"))]
 #[path = "process_codex_package_launcher.rs"]
 pub(crate) mod codex_package_launcher;

@@ -36,6 +36,8 @@ interface UpdateNotificationProps {
   actionState?: UpdateActionState;
   actionVersion?: string | null;
   actionProgress?: number;
+  requiresInstall?: boolean;
+  manualDownloadOnly?: boolean;
   actionRetryStatus?: string;
   actionError?: string;
   actionErrorDetails?: string;
@@ -54,6 +56,8 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
   actionState = 'hidden',
   actionVersion = null,
   actionProgress = 0,
+  requiresInstall = true,
+  manualDownloadOnly = false,
   actionRetryStatus = '',
   actionError = '',
   actionErrorDetails = '',
@@ -64,7 +68,6 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
 
-  useEscClose(visible, onClose);
 
   const [showErrorDetails, setShowErrorDetails] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
@@ -174,12 +177,16 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
   const versionMatched = updateInfo ? actionVersion === updateInfo.latest_version : false;
   const isDownloading = Boolean(updateInfo) && actionState === 'downloading' && versionMatched;
   const isInstalling = actionState === 'installing';
+  useEscClose(visible && !isInstalling && !isRestarting, onClose);
   const isDownloaded = Boolean(updateInfo) && actionState === 'ready' && versionMatched;
+  const isInstalledWaitingRestart = isDownloaded && requiresInstall === false;
   const clampedProgress = Math.max(0, Math.min(100, Math.round(actionProgress)));
   const mergedRetryStatus = actionRetryStatus;
   const showActionError =
     Boolean(actionError) && !checking && !isDownloading && !isInstalling;
-  const isError = showActionError && !isDownloaded;
+  const showReadyBanner = isDownloaded && !showActionError;
+  const isError = showActionError && !isInstalledWaitingRestart;
+  const showRestartAction = isDownloaded && !isError;
   const canSkipByState = actionState === 'available' || isDownloaded;
   const showSkipAction = Boolean(onSkipUpdate)
     && canSkipByState
@@ -300,7 +307,7 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
             </div>
           )}
 
-          {isDownloaded && (
+          {showReadyBanner && (
             <div className="update-status update-status-success">
               <Check size={16} />
               <span>
@@ -356,7 +363,7 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
           >
             {isDownloading
               ? t('update_notification.later', 'Later')
-              : isDownloaded
+              : showRestartAction
                 ? t('update_notification.later', 'Later')
                 : t('common.cancel')}
           </button>
@@ -371,10 +378,12 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
           )}
           {isError ? (
             <>
-              <button className="btn btn-secondary" onClick={handleRetryDownload}>
-                <RefreshCw size={16} />
-                {t('update_notification.retryDownload', 'Retry Download')}
-              </button>
+              {!manualDownloadOnly && (
+                <button className="btn btn-secondary" onClick={handleRetryDownload}>
+                  <RefreshCw size={16} />
+                  {t('update_notification.retryDownload', 'Retry Download')}
+                </button>
+              )}
               <button className="btn btn-primary" onClick={handleFallbackDownload}>
                 <Download size={16} />
                 {t('update_notification.action')}
@@ -390,28 +399,29 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
               <RefreshCw size={16} className="spin" />
               {t('update_notification.restarting', 'Restarting...')}
             </button>
-          ) : isDownloaded ? (
+          ) : showRestartAction ? (
             <button className="btn btn-primary" onClick={handleRestartNow}>
               <RefreshCw size={16} />
               {t('update_notification.restartNow', 'Restart')}
             </button>
-          ) : (
+          ) : isDownloading ? (
+            <button className="btn btn-primary" disabled>
+              <RefreshCw size={16} className="spin" />
+              {t('update_notification.downloading', 'Downloading...')}
+            </button>
+          ) : manualDownloadOnly && !checking ? (
+            <button className="btn btn-primary" onClick={handleFallbackDownload}>
+              <Download size={16} />
+              {t('update_notification.action')}
+            </button>
+          ) : manualDownloadOnly ? null : (
             <button
               className="btn btn-primary"
               onClick={handleTriggerUpdate}
-              disabled={isDownloading || !onPrimaryAction}
+              disabled={!onPrimaryAction}
             >
-              {isDownloading ? (
-                <>
-                  <RefreshCw size={16} className="spin" />
-                  {t('update_notification.downloading', 'Downloading...')}
-                </>
-              ) : (
-                <>
-                  <Download size={16} />
-                  {t('update_notification.updateNow', 'Update Now')}
-                </>
-              )}
+              <Download size={16} />
+              {t('update_notification.updateNow', 'Update Now')}
             </button>
           )}
         </div>

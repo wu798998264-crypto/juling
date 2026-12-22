@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { isWorkbuddyAuthError, workbuddyNeedsReauthorization } from '../utils/workbuddyAuth';
 import { ChevronRight, Crosshair, Sparkles } from 'lucide-react';
 import { PlatformOverviewTabsHeader, PlatformOverviewTab } from '../components/platform/PlatformOverviewTabsHeader';
 import { WorkbuddyInstancesContent } from './WorkbuddyInstancesPage';
@@ -89,6 +90,7 @@ const workbuddyPlatformConfig: CodebuddySuiteAccountsPlatformConfig<WorkbuddyAcc
 export function WorkbuddyAccountsPage() {
   const [activeTab, setActiveTab] = useState<PlatformOverviewTab>('overview');
   const [creditAccountId, setCreditAccountId] = useState<string | null>(null);
+  const [reauthId, setReauthId] = useState<string | null>(null);
   const [probeOpen, setProbeOpen] = useState(false);
   const [probeAccountId, setProbeAccountId] = useState<string | null>(null);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
@@ -103,6 +105,7 @@ export function WorkbuddyAccountsPage() {
 
   const page = useProviderAccountsPage<WorkbuddyAccount>({
     platformKey: 'WorkBuddy',
+    isAuthExpiredError: isWorkbuddyAuthError,
     oauthLogPrefix: 'WorkbuddyOAuth',
     flowNoticeCollapsedKey: WORKBUDDY_FLOW_NOTICE_COLLAPSED_KEY,
     exportFilePrefix: 'workbuddy_accounts',
@@ -122,7 +125,7 @@ export function WorkbuddyAccountsPage() {
     },
     oauthService: {
       startLogin: workbuddyService.startWorkbuddyOAuthLogin,
-      completeLogin: workbuddyService.completeWorkbuddyOAuthLogin,
+      completeLogin: (loginId) => workbuddyService.completeWorkbuddyOAuthLogin(loginId, reauthId ?? undefined),
       cancelLogin: workbuddyService.cancelWorkbuddyOAuthLogin,
     },
     dataService: {
@@ -134,6 +137,11 @@ export function WorkbuddyAccountsPage() {
     },
     getDisplayEmail: (account) => getWorkbuddyAccountDisplayEmail(account),
   });
+
+  useEffect(() => {
+    if (!page.showAddModal) setReauthId(null);
+  }, [page.showAddModal]);
+  const reauthTarget = store.accounts.find((account) => account.id === reauthId);
 
   const accountsForInstances = useMemo(
     () =>
@@ -150,6 +158,13 @@ export function WorkbuddyAccountsPage() {
 
   const platformConfig = useMemo<CodebuddySuiteAccountsPlatformConfig<WorkbuddyAccount>>(() => ({
     ...workbuddyPlatformConfig,
+    reauthorizingAccount: reauthTarget,
+    getReauthorizationReason: (account) => workbuddyNeedsReauthorization(account)
+      ? page.t('common.shared.quota.authExpired', '登录已失效') : null,
+    onReauthorize: (account) => {
+      setReauthId(account.id);
+      page.openAddModal('oauth');
+    },
     renderQuotaSummary: (account) => {
       if (account.enterprise_id) return null;
       const credits = getWorkbuddyCredits(account);
@@ -203,7 +218,7 @@ export function WorkbuddyAccountsPage() {
     },
     // 卡片内的模型受限标识（切号前一眼确认）：可点 × 关闭
     renderCardNotice: (account) => <WorkbuddyProbeNotice accountId={account.id} />,
-  }), [page.t, probeVersion]);
+  }), [page.openAddModal, page.t, probeVersion, reauthTarget]);
   const creditAccount = store.accounts.find((account) => account.id === creditAccountId);
 
   return (

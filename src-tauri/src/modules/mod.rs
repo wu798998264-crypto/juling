@@ -274,6 +274,7 @@ pub(crate) mod codex_proxy_direct_hosts;
 pub mod codex_proxy_targets;
 
 pub mod buddy_resource_api;
+mod buddy_quota_lookup;
 
 #[path = "../../../crates/juling-core/src/modules/qoder_usage.rs"]
 pub mod qoder_usage;

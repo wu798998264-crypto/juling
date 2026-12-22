@@ -161,6 +161,20 @@ async fn parity22_image_conversation_fallback_keeps_model_permissions_and_pool()
         id: "key".into(),
         label: "fixture".into(),
     };
+    // A dedicated source outside a restricted shared key's account pool is
+    // never implicitly authorized, even when its model is allowed.
+    for model in ["team/gpt-5.6-sol", "team/vendor/chat-model", "team/gpt-image-2.5-sunburst"] {
+        let denied = native_image_route_once(&host, &caller, image_model_request(model))
+            .await
+            .err()
+            .expect("restricted key cannot borrow an image account");
+        assert_eq!(denied.code, "image_source_unavailable", "{model}");
+    }
+    // Exercise the original model, alias, and pinning assertions with an
+    // explicit grant. The conversation account alone is still not an image source.
+    host.collection_override.as_mut().unwrap().api_keys[0]
+        .account_ids
+        .push("image".into());
     for model in [
         "team/gpt-5.6-sol",
         "team/vendor/chat-model",

@@ -141,7 +141,7 @@ impl IdentityStore {
         });
         // Hash/compress before the short publication transaction. No account
         // state or identity mutex is held while processing large transcripts.
-        let encoded = checkpoint_store::Encoded::prepare(
+        let encoded = checkpoint_store::Encoded::prepare_partial(
             &self.checkpoint_reader()?,
             &binding.caller,
             input,
