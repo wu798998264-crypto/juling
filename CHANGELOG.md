@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Improve Windows startup, single-instance handling and shutdown. In-app upgrades wait for the previous process to release its files. Portable copies link to the matching ZIP.
 - Preserve separate Codex model catalogs and defaults for ordinary accounts and API service profiles. Image generation and editing respect the key's account pool. Compatible native-only pools support remote context compaction V2.
 - Queue large uploads and bound transport recovery. Avoid replay after output, tool activity or ambiguous partial frames. Explicit input rejections such as oversized audio now reach the caller.
+- Keep local-only model connections off auto-detected system proxies so that cancelling a stream can close it immediately. Explicit account, service, global and environment proxy settings keep their priority.
 - Check quota before Codex wakeups, record exhausted accounts without credits as skipped and wait for all exhausted windows to reset. Countdown timers keep working offline.
 - Add Gemini Helium usage and deduplicate migrated Orca sessions. Keep exhausted weekly caps in effect across short-window resets. Antigravity can reauthorize a selected account and copy redacted errors.
 - Coalesce WorkBuddy and CodeBuddy CN balance lookups and handle expiry times in seconds or milliseconds. WorkBuddy preserves the last known balance on failure and checks the user and organization before replacing an authorization.

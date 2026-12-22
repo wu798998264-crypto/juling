@@ -145,6 +145,30 @@ struct NativeTransportContext<'a> {
     websocket_endpoint: Option<&'a native_contract::EndpointOverride>,
 }
 
+// A local model endpoint must not be sent through an auto-discovered system
+// proxy. In particular, a proxy can keep a cancelled SSE stream open. A client
+// can be shared by several endpoints, so only skip discovery for a local-only
+// route. Explicit user and environment policies are resolved before this check.
+fn native_loopback_only(context: &NativeTransportContext<'_>) -> bool {
+    fn local(raw: &str) -> bool {
+        let Ok(endpoint) = Url::parse(raw) else { return false };
+        if !matches!(endpoint.scheme(), "http" | "https" | "ws" | "wss") {
+            return false;
+        }
+        match endpoint.host() {
+            Some(url::Host::Domain(name)) => name.eq_ignore_ascii_case("localhost"),
+            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+            None => false,
+        }
+    }
+    local(context.base_url)
+        && [context.compact_endpoint, context.websocket_endpoint]
+            .into_iter()
+            .flatten()
+            .all(|target| local(&target.base_url))
+}
+
 fn native_transport_endpoint(raw: &str) -> String {
     Url::parse(raw)
         .map(|url| url.to_string())
@@ -294,6 +318,7 @@ async fn native_http_client(
         );
         if signature.proxy_source == UpstreamProxySource::SystemAuto
             && signature.proxy_url.is_none()
+            && !native_loopback_only(context)
         {
             let mut cache = host.system_proxy_cache.lock().await;
             if let Some((at, value)) = cache

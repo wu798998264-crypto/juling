@@ -48,6 +48,50 @@ fn native_proxy_bypass_case(test_name: &str, scenario: &str) {
 }
 
 #[test]
+fn native_auto_proxy_keeps_loopback_local_and_preserves_remote_routes() {
+    native_proxy_bypass_case(
+        "native_auto_proxy_keeps_loopback_local_and_preserves_remote_routes",
+        "system-loopback",
+    );
+}
+
+#[test]
+fn native_local_route_requires_loopback_on_every_declared_endpoint() {
+    let mut input = Inputs::new();
+    for url in [
+        "http://127.0.0.1:7785/v1",
+        "https://localhost:7785",
+        "ws://127.0.0.8/socket",
+        "wss://[::1]/v1",
+    ] {
+        input.base = url.into();
+        assert!(native_loopback_only(&input.context()), "{url}");
+    }
+    for url in [
+        "http://localhost.example.invalid",
+        "http://127.0.0.1@example.invalid",
+        "https://192.168.1.10",
+        "http://0.0.0.0",
+        "file://localhost/codex",
+        "bad url",
+    ] {
+        input.base = url.into();
+        assert!(!native_loopback_only(&input.context()), "{url}");
+    }
+    input.base = "http://127.0.0.1:7785".into();
+    let remote = native_contract::EndpointOverride {
+        base_url: "https://remote.example.invalid/v1".into(),
+        headers: Default::default(),
+    };
+    let mut ctx = input.context();
+    ctx.compact_endpoint = Some(&remote);
+    assert!(!native_loopback_only(&ctx));
+    ctx.compact_endpoint = None;
+    ctx.websocket_endpoint = Some(&remote);
+    assert!(!native_loopback_only(&ctx));
+}
+
+#[test]
 fn native_environment_proxy_honors_no_proxy_and_updates_cached_clients() {
     native_proxy_bypass_case(
         "native_environment_proxy_honors_no_proxy_and_updates_cached_clients",
@@ -114,6 +158,36 @@ async fn native_proxy_bypass_network_case(scenario: &str) {
             .unwrap()
     });
     let proxy_url = format!("http://{proxy_address}");
+    if scenario == "system-loopback" {
+        let host = NativeHostBridge::default();
+        let mut input = Inputs::new();
+        input.collection.upstream_proxy_url = None;
+        input.base = format!("http://{upstream_address}/v1");
+        *host.system_proxy_cache.lock().await = Some((Instant::now(), Some(proxy_url.clone())));
+        let (client, proxy, _, local_key) =
+            native_http_client(&host, &input.collection, &input.account, &input.context())
+                .await
+                .unwrap();
+        assert!(proxy.is_none());
+        let text = client
+            .get(format!("http://{upstream_address}/probe"))
+            .timeout(Duration::from_secs(2))
+            .send().await.unwrap().text().await.unwrap();
+        assert_eq!(text, "direct");
+        // Do not send anything off machine. The same cache must still supply
+        // its proxy to a non-local route and cannot reuse the direct pool.
+        input.base = "https://remote.example.invalid/v1".into();
+        *host.system_proxy_cache.lock().await = Some((Instant::now(), Some(proxy_url.clone())));
+        let (_, proxy, _, remote_key) =
+            native_http_client(&host, &input.collection, &input.account, &input.context())
+                .await
+                .unwrap();
+        assert_eq!(proxy.as_deref(), Some(proxy_url.as_str()));
+        assert_ne!(local_key, remote_key);
+        upstream_task.abort();
+        proxy_task.abort();
+        return;
+    }
     let explicit = matches!(scenario, "explicit" | "host-and-port");
     std::env::set_var("HTTPS_PROXY", &proxy_url);
     if scenario == "uppercase" {
